@@ -163,8 +163,17 @@ We choose to recycle Bernoullis with $r < 0.2$. As mentioned before, recycling c
 The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. The threshold makes sense since $r$ greater than fifty percent means that the tracker means it is more likely than not that the target exists, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.
 
 \subsubsection{Lagged, smoothed estimate}
-Online estimates are nice for 
-Finish later
+Online estimates are nice for real time information, but later information may cause other hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to hopefully get more stable tracks.
+\medskip
+
+The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother using the states from the same lineage. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
+
+\begin{figure}[htp]
+    \centering
+    \includegraphics[width=0.6\textwidth]{Images/fig13_lagged_estimate.pdf}
+    \caption{The lagged, smoothed estimate in one track tree, with lag $L = 3$. The track's leaf in the best global hypothesis at $t_k$ (blue) is followed back the tree to its ancestor at $t_{k-3}$ (orange), which is reported as the track's estimate for $t_{k-3}$. Its state is smoothed by the information along the same path. The online estimate at $t_{k-3}$ (faded) was the best hypothesis at the time, but has since been pruned.}
+    \label{fig:lagged_estimate}
+\end{figure}
 
 % =====================================================================
 \subsection{Parameters}

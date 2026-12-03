@@ -54,120 +54,38 @@
 \section{Multi-target tracking}
 \label{sec:mtt-overview}
 \label{sec:mtt}
-\begin{itemize}
-    \item Short opening: one paragraph that states the circle above, so the reader knows why each section follows the previous one.
-\end{itemize}
+
+Multi target tracking (MTT) or multi object tracking (MOT), as it is also called in literature, is the problem of tracking an unknown and changing number of targets in noisy environments and with uncertain measurement association. The following section aims to outline the problem and its common solutions in the context of maritime radar. We therefore narrow the field by assuming detection-based point target tracking. 
+\medskip
+
+We start by defining the problem and what makes it difficult (\ref{sec:formulation}, \ref{sec:difficulties}). \autoref{sec:anatomy} then explains how the difficulties of the problem lead to different blocks, each one aimed at handling some part of the problem. We also argue that the blocks can be somewhat independently developed and exchanged, leading to a lot of freedom in tracker implementation. \autoref{sec:complexity} covers why the exact solution to the MTT problem is not feasible and presents some common strategies to approximate it. \autoref{sec:families} explains how the choices made in block selection (\ref{sec:anatomy}) and posterior approximation (\ref{sec:complexity}) leads to named algorithms in the literature. Finally, \autoref{sec:mtt-choice} argues for the choice of algorithm used in this work. 
 
 % =====================================================================
 \subsection{Problem formulation}
 \label{sec:formulation}
-\begin{itemize}
-    \item Start from the scope in Section~\ref{sec:scope}: point targets, position-only detections from a detector treated as a black box.
-    \item State the model in general form, so the blocks in Section~\ref{sec:anatomy} have something to vary: survival $\PS(x)$, transition $f(x_k \mid x_{k-1})$, birth as a Poisson intensity $\lambda^b$, detection $\PD(x)$, likelihood $h(z \mid x)$, clutter as a Poisson point process with intensity $\lambda^c(z)$ (condense the definitions in Appendix~\ref{app:condense}).
-    \item Measurement set $Z_k = O_k \cup C_k$, origin of each measurement unknown (fix the set notation below).
-    \item Association hypothesis $\theta$: which measurement came from which target, a new target or clutter. Constraint: each target generates at most one measurement, and each measurement has exactly one origin.
-    \item Goal: the multi-target posterior $f(X_k \mid Z_{1:k})$, computed recursively, with estimates extracted from it. Two equations: prediction (multi-target Chapman--Kolmogorov) and update (Bayes). Replaces the MAP formulation (moved to the appendix).
-    \item Online versus batch: one sentence. This work is online; smoothing and batch methods are mentioned as further work.
-    \item End with the model used in this work (Section~\ref{sec:model-this-work}): the process model moved in from the old method chapter, plus a small table, ``in this work'': constant velocity in a local North-East plane, $H = [I\ 0]$, $R = \sigma^2 I$, constant $\PD$, constant clutter density, Poisson birth, survival per second.
-    \item Fix the notation here and use it in Chapter~\ref{sec:pmbm}: $\PD$, $\PS$, $h(z \mid x)$ as a likelihood, $\lambda^c$, $\lambda^b$, $\lambda^u$.
-\end{itemize}
+We adopt the detection-based point-target formulation common in the radar literature. The goal is to estimate the states of an unknown and time-varying number of targets from a sequence of sets of point detections. The states must be estimated and stitched together in a way that preserves target identity across scans. Let $X_k = \{\mathbf{x}_k^{1},\dots,\mathbf{x}_k^{N_k}\}$ denote the set of target states at time $k$. It consists of the targets that survived from time $k-1$ and the targets born at time $k$,
+\begin{equation}
+    X_k = S_k \cup B_k.
+\end{equation}
+At each time $k$ the sensor returns a set of measurements
+\begin{equation}
+    Z_k = O_k \cup C_k,
+\end{equation}
+where $O_k$ contains the target-generated measurements and $C_k$ the clutter (false alarms), i.e.\ detections that do not originate from any target. The origin of each measurement is unknown to the tracker. We make the following assumptions:
 
-The following problem statement is based on the commonly used Detection Based Tracking (DBT) paradigm. This formulation assumes that a detector supplies detections of objects in a sensors field of view (FOV)\footnote{The addition of clutter (false alarms) and probability of detection ($\PD$) less than one arises naturally from classical detection theory, where detecting noisy objects leads to an inevitable tradeoff between lots of clutter and a high $\PD$ \cite{detection_theory}.}.
-\medskip
-
-Let $X_k=\{\mathbf{x}_k^{1},\dots,\mathbf{x}_k^{N_k}\}$ be the set of target states at time $k$, with $N_k$ unknown and time-varying. Each target survives with probability $\PS$ and evolves as $\mathbf{x}_{k+1} \sim f(\mathbf{x}_{k+1} \vert \mathbf{x}_k)$. Each target is detected with probability $\PD$, producing $\mathbf{z}_k \sim h(\mathbf{z}_k \vert \mathbf{x}_k)$. New targets appear according to a birth model. 
-\medskip
-
-$Z_k = \{\mathbf{z}_k^{1},\dots,\mathbf{z}_k^{M_k} \bigcup \mathbf{C}_k\}$ is the set of measurements received.
-The set $Z_k$ contains both measurements generated by targets $\mathbf{z}_k^i$ and clutter $\mathbf{C}_k$, and the origin of each measurement is unknown. Clutter is generated according to a clutter model.
-\TODO{Rewrite: drop ``DBT'' (a vision term) for ``detection-based point-target tracking''. Write $Z_k = O_k \cup C_k$ (the $\cup$ is currently inside the braces, and $M_k$ is used for the number of target measurements).}
-
-\subsubsection{The model used in this work}
-\label{sec:model-this-work}
-\begin{itemize}
-    \item The process model below (moved from the method chapter). Write the state as position and velocity in a local North-East plane, $[p_N, v_N, p_E, v_E]$ or $[p, v]$, and use the same notation in Chapter~\ref{sec:nvector}.
-    \item Add the measurement model: $z = Hx + w$, $H = [I\ 0]$, $R = \sigma^2 I$.
-    \item Add constant $\PD$, constant clutter density $\lambda^c$, Poisson birth. Survival per second is an implementation choice (Chapter~\ref{sec:implementation}).
-    \item The sensor-specific noise models (EO, SAR, NRD) are generative models of the simulator (Chapter~\ref{sec:simulator}), not of the tracker.
-\end{itemize}
-
-The process model used in this project is the planar CV-model (constant velocity). To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\mathbf{\dot{x}} = \mathbf{Ax} + \mathbf{Gn}$ where $\mathbf{x}$ is the state vector and $\mathbf{n}$ is the process noise. The vectors and matrices are defined as the following.
-
-\[
-\begin{array}{c@{\qquad\qquad}c@{\qquad\qquad}c}
-\mathbf{x} = \begin{bmatrix} p_x \\ p_y \\ v_x \\ v_y \end{bmatrix}
-&
-\mathbf{A} = \begin{bmatrix}
-0 & 0 & 1 & 0 \\
-0 & 0 & 0 & 1 \\
-0 & 0 & 0 & 0 \\
-0 & 0 & 0 & 0
-\end{bmatrix}
-&
-\mathbf{G} =
-\begin{bmatrix}
-0 & 0 \\
-0 & 0 \\
-1 & 0 \\
-0 & 1
-\end{bmatrix}
-\end{array}
-\]
-The noise $\mathbf{n}$ is defined as
-\[
-\mathbf{n} \sim \mathcal{N}(\mathbf{0}, \mathbf{D}\delta(t - \tau)) \text{ where } \mathbf{D} = 
-\begin{bmatrix}
-    \sigma_a^2 & 0 \\
-    0 & \sigma_a^2
-\end{bmatrix}
-\]
-The continuous time model can then be discretized into the following using LTI equations and Van Loan's formula \cite{VanLoan}. The resulting discrete time model is shown below. Here, $T$ is the sampling time.
-
-\[
-x_{k} = F x_{k-1} + q_{k-1}, \qquad q_{k-1} \sim \mathcal{N}(0, Q),
-\]
-
-\[
-\begin{array}{c@{\qquad\qquad}c}
-F = \begin{bmatrix}
-1 & 0 & T & 0 \\
-0 & 1 & 0 & T \\
-0 & 0 & 1 & 0 \\
-0 & 0 & 0 & 1
-\end{bmatrix}
-&
-Q = \sigma_a^2
-\begin{bmatrix}
-\dfrac{T^3}{3} & 0 & \dfrac{T^2}{2} & 0 \\[2mm]
-0 & \dfrac{T^3}{3} & 0 & \dfrac{T^2}{2} \\[2mm]
-\dfrac{T^2}{2} & 0 & T & 0 \\[2mm]
-0 & \dfrac{T^2}{2} & 0 & T
-\end{bmatrix}
-\end{array}
-\]
+\begin{enumerate}
+    \item \textbf{Dynamics.} Each target in $X_{k-1}$ survives to time $k$ with probability $\PS(\mathbf{x})$. Given it survives, it then evolves independently of the other targets according to the Markov transition density $f(\mathbf{x}_k \mid \mathbf{x}_{k-1})$. The surviving targets form $S_k$.
+    \item \textbf{Birth.} The newborn targets $B_k$ form a random finite set, independent of $S_k$ and independent across time. The number of newborn targets $|B_k|$ follows a cardinality distribution $\rho^b(n)$, and given $|B_k| = n$, their states are drawn i.i.d.\ from a state density $p^b(\mathbf{x})$.
+    \item \textbf{Detection.} Each target is detected with probability $\PD(\mathbf{x})$, independently of the other targets. A detected target generates exactly one measurement with likelihood $h(\mathbf{z} \mid \mathbf{x})$, and measurements are conditionally independent given the target states.
+    \item \textbf{Point targets.} Each target generates at most one measurement per time step, and each measurement originates from at most one target.
+    \item \textbf{Clutter.} The clutter $C_k$ forms a random finite set, independent of the targets and of $O_k$ and independent across time. The number of clutter measurements $|C_k|$ follows a cardinality distribution $\rho^c(n)$, and given $|C_k| = n$, the measurements are drawn i.i.d.\ from a spatial density $p^c(\mathbf{z})$ over the measurement space.
+\end{enumerate}
 
 % =====================================================================
 \subsection{What makes MTT difficult}
 \label{sec:difficulties}
-\begin{itemize}
-    \item List the difficulties in prose. Their table moves to Section~\ref{sec:anatomy}, where it is merged with the design-space table.
-    \item Worked example: one target in clutter (condense from Appendix~\ref{app:condense}). The posterior is a mixture with $m_k+1$ terms per scan (missed detection plus one term per measurement), so after $k$ scans it has $\prod_i (m_i+1)$ terms.
-    \item With $n$ targets: the number of association hypotheses per scan grows combinatorially in $n$ and $m$. One formula or a small table of counts.
-    \item Hand-off: each block in Section~\ref{sec:anatomy} addresses one of the difficulties.
-\end{itemize}
 
-There are a handful of features which makes the MTT problem hard to solve. It is worth stating these explicitly, as the building blocks of an MTT algorithm are made to address different problems. \autoref{tab:challenges} lists the main difficulties and which parts of the tracker that addresses this difficulty.
-
-
-% =====================================================================
-\subsection{Anatomy of a tracker: the building blocks}
-\label{sec:anatomy}
-\begin{itemize}
-    \item Keep the pipeline figure and the paragraph after it.
-    \item Blocks are interchangeable \emph{in principle, with constraints}. Example: closed-form Gaussian-mixture implementations need linear-Gaussian models and a constant or piecewise-constant $\PD$.
-    \item Merge the two tables below into one: \emph{difficulty $\rightarrow$ block $\rightarrow$ options}. This table is the circle of the chapter. Use maritime options, drop the learned column, and keep learned long-horizon prediction as an option in the motion-model row.
-    \item Hypothesis representation is no longer a block: it is a property of the multiple-hypothesis family (Section~\ref{sec:families}) and is described with the PMBM in Section~\ref{sec:pmbm-representation}.
-\end{itemize}
+There are a handful of features which makes the MTT problem hard to solve. It is worth stating these explicitly, as the building blocks of an MTT algorithm are made to address different problems. \autoref{tab:challenges} lists the main difficulties and which parts of the tracker that addresses this difficulty. We see that some of the difficulties are partly addressed by processes already defined in the problem formulation. 
 
 \begin{table}[htbp]
 \centering\small
@@ -181,10 +99,21 @@ Unknown target count. The number of targets varies over time. & Existence, birth
 Missed detections ($\PD<1$) & Prediction, existence \\ \addlinespace
 Clutter. Random measurements can create or corrupt tracks. & Gating, association, existence \\ \addlinespace
 Origin uncertainty. One cannot tell which measurement corresponds to which target, or if they are clutter. & Data association \\ \addlinespace
+Estimate identities. How to preserve identities across scans. & Labeled RFS, track oriented formulations \\ \addlinespace
 Combinatorial explosion. Over time, the posterior will contain exponentially many hypotheses. & Hypothesis management (Sec.~\ref{sec:complexity}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+% =====================================================================
+\subsection{Anatomy of a tracker: the building blocks}
+\label{sec:anatomy}
+\begin{itemize}
+    \item Keep the pipeline figure and the paragraph after it.
+    \item Blocks are interchangeable \emph{in principle, with constraints}. Example: closed-form Gaussian-mixture implementations need linear-Gaussian models and a constant or piecewise-constant $\PD$.
+    \item Merge the two tables below into one: \emph{difficulty $\rightarrow$ block $\rightarrow$ options}. This table is the circle of the chapter. Use maritime options, drop the learned column, and keep learned long-horizon prediction as an option in the motion-model row.
+    \item Hypothesis representation is no longer a block: it is a property of the multiple-hypothesis family (Section~\ref{sec:families}) and is described with the PMBM in Section~\ref{sec:pmbm-representation}.
+\end{itemize}
 
 The following section will present the main building blocks of a multi target tracker. Note that the breakdown into blocks is most useful for describing online recursive tracking methods, which will become clear when characterizing named methods in literature based on block choices. Depending on the method, these blocks may be more or less intertwined or implicitly handled. This section will nonetheless express these blocks as easily interchangeable, since it can be a very useful abstraction. Thinking of a tracker in terms of building blocks is also useful since the blocks themselves tie back to the inherent difficulties of the tracking problem as presented in \autoref{tab:challenges}. All feasible algorithms aiming to solve the MTT problem need to address these difficulties in some way.
 
@@ -465,9 +394,66 @@ Method & Decision & Solver & Storage & Existence & RFS \\
 \end{tabularx}
 \end{table}
 
-% =====================================================================
-\subsection{Back to the problem: the choice for this work}
+\subsection{Model assumptions and choice for the project}
+\label{sec:model-this-work}
 \label{sec:mtt-choice}
+
+The problem formulation (\ref{sec:formulation}) was intentionally left general to motivate a broader review of the field. However, to choose the starting approach for this project, we make some further modelling assumptions.
+
+\subsubsection{Motion model}
+
+\begin{itemize}
+    \item The process model below (moved from the method chapter). Write the state as position and velocity in a local North-East plane, $[p_N, v_N, p_E, v_E]$ or $[p, v]$, and use the same notation in Chapter~\ref{sec:nvector}.
+    \item Add the measurement model: $z = Hx + w$, $H = [I\ 0]$, $R = \sigma^2 I$.
+    \item Add constant $\PD$, constant clutter density $\lambda^c$, Poisson birth. Survival per second is an implementation choice (Chapter~\ref{sec:implementation}).
+    \item The sensor-specific noise models (EO, SAR, NRD) are generative models of the simulator (Chapter~\ref{sec:simulator}), not of the tracker.
+\end{itemize}
+
+The motion model used in this project is the planar CV-model (constant velocity). We use the planar model since the aim is to track marine vessels on the earths surface and thus their elevation is assumed zero. The CV-model is linear and a common choice in tracking. To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\mathbf{\dot{x}} = \mathbf{Ax} + \mathbf{Gn}$ where $\mathbf{x}$ is the state vector and $\mathbf{n}$ is the process noise. The vectors and matrices are defined as the following.
+
+\[
+\begin{array}{c@{\qquad\qquad}c@{\qquad\qquad}c}
+\mathbf{x} = \begin{bmatrix} \mathbf{p} \\ \mathbf{v} \end{bmatrix}
+&
+\mathbf{A} = \begin{bmatrix}
+\mathbf{0}_2 & \mathbf{I}_2 \\
+\mathbf{0}_2 & \mathbf{0}_2
+\end{bmatrix}
+&
+\mathbf{G} = \begin{bmatrix}
+\mathbf{0}_2 \\
+\mathbf{I}_2
+\end{bmatrix}
+\end{array}
+\]
+where $\mathbf{p} = [p_N,\ p_E]^\top$ is the position and $\mathbf{v} = [v_N,\ v_E]^\top$ is the velocity. The noise $\mathbf{n}$ is defined as
+\[
+\mathbf{n} \sim \mathcal{N}(\mathbf{0}, \mathbf{D}\delta(t - \tau)), \qquad \text{where } \mathbf{D} = \sigma_a^2 \mathbf{I}_2.
+\]
+The continuous-time model can then be discretized using LTI theory and Van Loan's formula \cite{VanLoan}. The resulting discrete-time model is shown below. Here, $T$ is the sampling time.
+\[
+\mathbf{x}_{k} = \mathbf{F} \mathbf{x}_{k-1} + \mathbf{q}_{k-1}, \qquad \mathbf{q}_{k-1} \sim \mathcal{N}(\mathbf{0}, \mathbf{Q}),
+\]
+\[
+\begin{array}{c@{\qquad\qquad}c}
+\mathbf{F} = \begin{bmatrix}
+\mathbf{I}_2 & T\mathbf{I}_2 \\
+\mathbf{0}_2 & \mathbf{I}_2
+\end{bmatrix}
+&
+\mathbf{Q} = \sigma_a^2
+\begin{bmatrix}
+\dfrac{T^3}{3}\mathbf{I}_2 & \dfrac{T^2}{2}\mathbf{I}_2 \\[3mm]
+\dfrac{T^2}{2}\mathbf{I}_2 & T\,\mathbf{I}_2
+\end{bmatrix}
+\end{array}
+\]
+
+\subsubsection{Measurement model}
+
+
+\subsubsection{Clutter model}
+
 \begin{itemize}
     \item One row per block (a table): the choice made in this work and why, given the setting in Section~\ref{sec:scope}.
     \begin{itemize}
