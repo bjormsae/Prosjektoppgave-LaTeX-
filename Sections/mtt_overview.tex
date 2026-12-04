@@ -401,14 +401,6 @@ Method & Decision & Solver & Storage & Existence & RFS \\
 The problem formulation (\ref{sec:formulation}) was intentionally left general to motivate a broader review of the field. However, to choose the starting approach for this project, we make some further modelling assumptions.
 
 \subsubsection{Motion model}
-
-\begin{itemize}
-    \item The process model below (moved from the method chapter). Write the state as position and velocity in a local North-East plane, $[p_N, v_N, p_E, v_E]$ or $[p, v]$, and use the same notation in Chapter~\ref{sec:nvector}.
-    \item Add the measurement model: $z = Hx + w$, $H = [I\ 0]$, $R = \sigma^2 I$.
-    \item Add constant $\PD$, constant clutter density $\lambda^c$, Poisson birth. Survival per second is an implementation choice (Chapter~\ref{sec:implementation}).
-    \item The sensor-specific noise models (EO, SAR, NRD) are generative models of the simulator (Chapter~\ref{sec:simulator}), not of the tracker.
-\end{itemize}
-
 The motion model used in this project is the planar CV-model (constant velocity). We use the planar model since the aim is to track marine vessels on the earths surface and thus their elevation is assumed zero. The CV-model is linear and a common choice in tracking. To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\mathbf{\dot{x}} = \mathbf{Ax} + \mathbf{Gn}$ where $\mathbf{x}$ is the state vector and $\mathbf{n}$ is the process noise. The vectors and matrices are defined as the following.
 
 \[
@@ -450,9 +442,21 @@ The continuous-time model can then be discretized using LTI theory and Van Loan'
 \]
 
 \subsubsection{Measurement model}
+All measurement models used in this project are direct position measurements based on overhead detections. Here we state the general assumptions, while \autoref{sec:sim-sensors} argues for the details and choices of parameters. Using the state vector $\mathbf{x} = \begin{bmatrix} \mathbf{p} & \mathbf{v} \end{bmatrix}^\top$, we obtain the measurement model
 
+\[
+\mathbf{z} = H\mathbf{x} + v , \quad H = \begin{bmatrix} \mathbf{I}_2 & \mathbf{0}_2 \end{bmatrix}
+\]
+and the noise $v$ zero mean Gaussian with covariance $R$.
+\[
+v \sim \mathcal{N}(\mathbf{0}, \mathbf{R})
+\]
+The probability of detection is assumed constant.
 
 \subsubsection{Clutter model}
+We model the clutter generating process as a Poisson point process (PPP). It is a common and relatively simple clutter model that naturally arises from some common independence assumptions. We assume the number of clutter points to be Poisson distributed according to $|C_k| \sim \text{Po}(\lambda^c V)$, where $\lambda^c$ is the clutter intensity and $V$ is the surveillance area/volume. The clutter points are assumed i.i.d. according to a uniform distribution over the surveillance area. $\lambda^c$ is then the single parameter of the clutter process and refers to the expected number of targets per unit surveillance area. 
+
+\subsubsection{Tracker choice}
 
 \begin{itemize}
     \item One row per block (a table): the choice made in this work and why, given the setting in Section~\ref{sec:scope}.
