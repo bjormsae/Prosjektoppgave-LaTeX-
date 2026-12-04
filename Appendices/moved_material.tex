@@ -3,7 +3,7 @@
 % one level). Condense or delete before hand-in.
 \subsection{Material to condense into Chapter 2}
 \label{app:condense}
-Moved from the background chapter. Condense into Section~\ref{sec:formulation} (clutter, misdetection and measurement model) and Section~\ref{sec:difficulties} (the single-target result as the worked example).
+Moved from the background chapter. Condense into Section~\ref{sec:formulation} (clutter, misdetection and measurement model) and Section~\ref{sec:complexity} (the single-target result as the worked example).
 
 \subsubsection{Modeling clutter}
 Clutter are detections that originate from sources that is not a target we want to track. Clutter is assumed to be random and originate from noise in the detector. Consider a sensor with a field of view in $R^n$ of volume $V$. Let $\lambda$ denote the expected number of clutter detections per unit volume. It is then clear that the expected number of clutter measurements in the sensors FOV is $ \mathbb{E}[\vert C_k \vert] = \lambda V $. 
@@ -587,3 +587,47 @@ All points are answered by the new structure.
     \item See literary review feedback by Claude. Some points are repeated from here, but only the most important ones.
     \item To include or not to include testing using the SAR and NRD models?
 \end{itemize}
+
+\subsubsection{Old difficulty and design-space tables}
+\label{app:old-tables}
+Moved from Chapter~\ref{sec:mtt} on 2026-12-04, when the two tables were merged into Table~\ref{tab:blocks}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The core difficulties of MTT and the building block that addresses each.}
+\label{tab:challenges}
+\begin{tabularx}{\textwidth}{X l}
+\toprule
+Difficulty & Addressed by \\
+\midrule
+Unknown target count. The number of targets varies over time. & Existence, birth, death \\ \addlinespace
+Missed detections ($\PD<1$) & Prediction, existence \\ \addlinespace
+Clutter. Random measurements can create or corrupt tracks. & Gating, association, existence \\ \addlinespace
+Origin uncertainty. One cannot tell which measurement corresponds to which target, or if they are clutter. & Data association \\ \addlinespace
+Estimate identities. How to preserve identities across scans. & Labeled RFS, track oriented formulations \\ \addlinespace
+Combinatorial explosion. Over time, the posterior will contain exponentially many hypotheses. & Hypothesis management (Sec.~\ref{sec:complexity}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{The blocks from \autoref{fig:pipeline} decomposed into design choices. Options in different rows can in principle be combined, but some rows constrain others (e.g. the association decision determines which solvers apply, see \autoref{tab:solvers}), and some rows admit combinations (weighted association costs, IMM). The table includes examples of both classical and learned options for each block. Notice that data association has been decomposed (see \autoref{sec:anatomy-da}).}
+\label{tab:designspace}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} X >{\raggedright\arraybackslash}p{4.0cm}}
+\toprule
+Block & Classical options & \textcolor{accLRN}{Learned options} \\
+\midrule
+Front-end      & Thresholding, raw data (TBD) & CNN detectors (e.g.\ YOLO \cite{yolo}, CenterPoint \cite{centerpoint}) \\ \addlinespace
+Sensor model   & Constant $\PD$ and clutter rate & Learned $\PD$ / clutter maps \\ \addlinespace
+Motion model   & CV, CT, multiple models (IMM) & DiffMOT; learned dynamics \cite{learned_motion} \\ \addlinespace
+Filter         & KF, EKF, UKF, particle filter & KalmanNet-style learned gain \cite{kalmannet} \\ \addlinespace
+Gating         & Ellipsoidal (Mahalanobis), rectangular & Learned similarity thresholds \\ \addlinespace
+Association cost & Kinematic likelihood; Mahalanobis & Appearance / re-ID embeddings, learned affinity \\ \addlinespace
+Association decision & Hard, marginal (soft), deferred (multiple hypotheses) & (decided by the family, Sec.~\ref{sec:map}) \\ \addlinespace
+Association solver & Hungarian \cite{hungarian}, auction \cite{auction}, Murty $k$-best \cite{Murty}, Gibbs sampling \cite{gibbs_glmb}, LBP \cite{loopy_belief_prop} & Learnable graph matching \cite{learnable_graph_match} \\ \addlinespace
+Hypothesis representation & Track-oriented, hypothesis-oriented \TODO{Move} & -- \\ \addlinespace
+Existence, birth, death & M-of-N, score thresholds, existence probability, Poisson undetected & Learned confidence scores \\
+\bottomrule
+\end{tabularx}
+\end{table}

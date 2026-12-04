@@ -58,7 +58,7 @@
 Multi target tracking (MTT) or multi object tracking (MOT), as it is also called in literature, is the problem of tracking an unknown and changing number of targets in noisy environments and with uncertain measurement association. The following section aims to outline the problem and its common solutions in the context of maritime radar. We therefore narrow the field by assuming detection-based point target tracking. 
 \medskip
 
-We start by defining the problem and what makes it difficult (\ref{sec:formulation}, \ref{sec:difficulties}). \autoref{sec:anatomy} then explains how the difficulties of the problem lead to different blocks, each one aimed at handling some part of the problem. We also argue that the blocks can be somewhat independently developed and exchanged, leading to a lot of freedom in tracker implementation. \autoref{sec:complexity} covers why the exact solution to the MTT problem is not feasible and presents some common strategies to approximate it. \autoref{sec:families} explains how the choices made in block selection (\ref{sec:anatomy}) and posterior approximation (\ref{sec:complexity}) leads to named algorithms in the literature. Finally, \autoref{sec:mtt-choice} argues for the choice of algorithm used in this work. 
+We start by defining the problem and what makes it difficult (\ref{sec:formulation}). \autoref{sec:anatomy} then explains how the difficulties of the problem lead to different blocks, each one aimed at handling some part of the problem. We also argue that the blocks can be somewhat independently developed and exchanged, leading to a lot of freedom in tracker implementation. \autoref{sec:complexity} covers why the exact solution to the MTT problem is not feasible and presents some common strategies to approximate it. \autoref{sec:families} explains how the choices made in block selection (\ref{sec:anatomy}) and posterior approximation (\ref{sec:complexity}) leads to named algorithms in the literature. Finally, \autoref{sec:mtt-choice} argues for the choice of algorithm used in this work. 
 
 % =====================================================================
 \subsection{Problem formulation}
@@ -80,30 +80,22 @@ where $O_k$ contains the target-generated measurements and $C_k$ the clutter (fa
     \item \textbf{Point targets.} Each target generates at most one measurement per time step, and each measurement originates from at most one target.
     \item \textbf{Clutter.} The clutter $C_k$ forms a random finite set, independent of the targets and of $O_k$ and independent across time. The number of clutter measurements $|C_k|$ follows a cardinality distribution $\rho^c(n)$, and given $|C_k| = n$, the measurements are drawn i.i.d.\ from a spatial density $p^c(\mathbf{z})$ over the measurement space.
 \end{enumerate}
+\medskip
 
-% =====================================================================
-\subsection{What makes MTT difficult}
-\label{sec:difficulties}
+There are a handful of features which makes the MTT problem hard to solve. It is worth stating these explicitly, as the building blocks of an MTT algorithm are made to address different problems. \autoref{tab:blocks} lists the main difficulties and which parts of the tracker that addresses this difficulty. We see that some of the difficulties are partly addressed by processes already defined in the problem formulation.
 
-There are a handful of features which makes the MTT problem hard to solve. It is worth stating these explicitly, as the building blocks of an MTT algorithm are made to address different problems. \autoref{tab:challenges} lists the main difficulties and which parts of the tracker that addresses this difficulty. We see that some of the difficulties are partly addressed by processes already defined in the problem formulation. 
-
-\begin{table}[htbp]
-\centering\small
-\caption{The core difficulties of MTT and the building block that addresses each.}
-\label{tab:challenges}
-\begin{tabularx}{\textwidth}{X l}
-\toprule
-Difficulty & Addressed by \\
-\midrule
-Unknown target count. The number of targets varies over time. & Existence, birth, death \\ \addlinespace
-Missed detections ($\PD<1$) & Prediction, existence \\ \addlinespace
-Clutter. Random measurements can create or corrupt tracks. & Gating, association, existence \\ \addlinespace
-Origin uncertainty. One cannot tell which measurement corresponds to which target, or if they are clutter. & Data association \\ \addlinespace
-Estimate identities. How to preserve identities across scans. & Labeled RFS, track oriented formulations \\ \addlinespace
-Combinatorial explosion. Over time, the posterior will contain exponentially many hypotheses. & Hypothesis management (Sec.~\ref{sec:complexity}) \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\begin{itemize}
+    \item Each difficulty follows from an assumption above. List them, one line each (the descriptions are from the old difficulty table, parked in Appendix~\ref{app:old-tables}):
+    \begin{itemize}
+        \item Unknown target count: the number of targets varies over time (birth, assumption 2; survival, assumption 1).
+        \item Missed detections: $\PD < 1$ (assumption 3).
+        \item Clutter: random measurements can create or corrupt tracks (assumption 5).
+        \item Origin uncertainty: one cannot tell which measurement corresponds to which target, or if they are clutter (the origin is unknown to the tracker; assumption 4 only constrains it).
+        \item Identity: $X_k$ is a set, so it carries no identities. The tracker must preserve them across scans itself (Section~\ref{sec:anatomy-identity}).
+        \item Combinatorial explosion: together, these make the posterior a mixture over exponentially many association hypotheses (Section~\ref{sec:complexity}).
+    \end{itemize}
+    \item Hand-off: Table~\ref{tab:blocks} maps each difficulty to the blocks that address it. Combinatorial explosion has no block of its own.
+\end{itemize}
 
 % =====================================================================
 \subsection{Anatomy of a tracker: the building blocks}
@@ -111,11 +103,10 @@ Combinatorial explosion. Over time, the posterior will contain exponentially man
 \begin{itemize}
     \item Keep the pipeline figure and the paragraph after it.
     \item Blocks are interchangeable \emph{in principle, with constraints}. Example: closed-form Gaussian-mixture implementations need linear-Gaussian models and a constant or piecewise-constant $\PD$.
-    \item Merge the two tables below into one: \emph{difficulty $\rightarrow$ block $\rightarrow$ options}. This table is the circle of the chapter. Use maritime options, drop the learned column, and keep learned long-horizon prediction as an option in the motion-model row.
     \item Hypothesis representation is no longer a block: it is a property of the multiple-hypothesis family (Section~\ref{sec:families}) and is described with the PMBM in Section~\ref{sec:pmbm-representation}.
 \end{itemize}
 
-The following section will present the main building blocks of a multi target tracker. Note that the breakdown into blocks is most useful for describing online recursive tracking methods, which will become clear when characterizing named methods in literature based on block choices. Depending on the method, these blocks may be more or less intertwined or implicitly handled. This section will nonetheless express these blocks as easily interchangeable, since it can be a very useful abstraction. Thinking of a tracker in terms of building blocks is also useful since the blocks themselves tie back to the inherent difficulties of the tracking problem as presented in \autoref{tab:challenges}. All feasible algorithms aiming to solve the MTT problem need to address these difficulties in some way.
+The following section will present the main building blocks of a multi target tracker. Note that the breakdown into blocks is most useful for describing online recursive tracking methods, which will become clear when characterizing named methods in literature based on block choices. Depending on the method, these blocks may be more or less intertwined or implicitly handled. This section will nonetheless express these blocks as easily interchangeable, since it can be a very useful abstraction. Thinking of a tracker in terms of building blocks is also useful since the blocks themselves tie back to the inherent difficulties of the tracking problem as presented in \autoref{tab:blocks}. All feasible algorithms aiming to solve the MTT problem need to address these difficulties in some way.
 
 \begin{figure}[htbp]
 \centering
@@ -126,18 +117,20 @@ The following section will present the main building blocks of a multi target tr
               align=center, font=\small, fill=white},
   arr/.style={-{Latex[length=2mm]}, thick},
   node distance=0.7cm]
-\node[box] (fe)    {Front-end\\(detector)};
-\node[box, right=of fe]    (gate)  {Gating};
+\node[font=\small, align=center] (det) {Detections\\$Z_k$};
+\node[box, right=0.5cm of det] (gate)  {Gating};
 \node[box, right=of gate]  (assoc) {Data\\association\exnote{+ births}};
 \node[box, right=of assoc] (upd)   {State\\update\exnote{+ existence}};
 \node[box, right=of upd]   (red)   {Posterior reduction \\ (Hypothesis management)};
+\node[box, right=of red]   (est)   {Estimation\\\& identity};
 \node[box, below=1cm of assoc] (pred) {Prediction\\(motion model)\exnote{+ survival}};
-\node[right=0.5cm of red, font=\small] (out) {Tracks};
-\draw[arr] (fe) -- (gate);
+\node[right=0.5cm of est, font=\small] (out) {Tracks};
+\draw[arr] (det) -- (gate);
 \draw[arr] (gate) -- (assoc);
 \draw[arr] (assoc) -- (upd);
 \draw[arr] (upd) -- (red);
-\draw[arr] (red) -- (out);
+\draw[arr] (red) -- (est);
+\draw[arr] (est) -- (out);
 \draw[arr] (red.south) |- (pred.east);
 \draw[arr] (pred.west) -| (gate.south);
 \node[draw, dashed, rounded corners, fit=(assoc)(upd)(red), inner sep=7pt,
@@ -147,27 +140,24 @@ The following section will present the main building blocks of a multi target tr
 \label{fig:pipeline}
 \end{figure}
 
-\autoref{fig:pipeline} shows the building blocks and information flow of a recursive tracker. State predictions and detections are gated before doing inference. Inference is often broken down into data association, state update and hypothesis management. The leftover tracks are then predicted again until new detections arrive. Some factors like the sensor model have been omitted from the figure since it is used implicitly in multiple places in the pipeline. \autoref{fig:pipeline} should therefore be seen in combination with \autoref{tab:designspace}, where each block has been decomposed into the actual choices that can be made for each block. \autoref{tab:designspace} then includes examples of both classical and learned options for each choice.
+\autoref{fig:pipeline} shows the building blocks and information flow of a recursive tracker. State predictions and detections are gated before doing inference. Inference is often broken down into data association, state update and hypothesis management. The leftover tracks are then predicted again until new detections arrive. Some factors like the sensor model have been omitted from the figure since it is used implicitly in multiple places in the pipeline. \autoref{fig:pipeline} should therefore be seen in combination with \autoref{tab:blocks}, where each block has been decomposed into the actual choices that can be made for each block. \autoref{tab:blocks} then includes examples of both classical and learned options for each choice. \TODO{Update: the table now has no learned column, and lists the difficulties each block addresses.}
 \medskip
 
 \begin{table}[htbp]
 \centering\small
-\caption{The blocks from \autoref{fig:pipeline} decomposed into design choices. Options in different rows can in principle be combined, but some rows constrain others (e.g. the association decision determines which solvers apply, see \autoref{tab:solvers}), and some rows admit combinations (weighted association costs, IMM). The table includes examples of both classical and learned options for each block. Notice that data association has been decomposed (see \autoref{sec:anatomy-da}).}
-\label{tab:designspace}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.4cm} X >{\raggedright\arraybackslash}p{4.0cm}}
+\caption{The blocks of \autoref{fig:pipeline}, the difficulties from \autoref{sec:formulation} that each addresses, and common options. Options in different rows can in principle be combined, but some rows constrain others (e.g.\ the association decision determines which solvers apply), and some rows admit combinations (weighted association costs, IMM). Combinatorial explosion is not addressed by one block but by the reductions of \autoref{sec:complexity}.}
+\label{tab:blocks}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X}
 \toprule
-Block & Classical options & \textcolor{accLRN}{Learned options} \\
+Block & Addresses & Options \\
 \midrule
-Front-end      & Thresholding, raw data (TBD) & CNN detectors (e.g.\ YOLO \cite{yolo}, CenterPoint \cite{centerpoint}) \\ \addlinespace
-Sensor model   & Constant $\PD$ and clutter rate & Learned $\PD$ / clutter maps \\ \addlinespace
-Motion model   & CV, CT, multiple models (IMM) & DiffMOT; learned dynamics \cite{learned_motion} \\ \addlinespace
-Filter         & KF, EKF, UKF, particle filter & KalmanNet-style learned gain \cite{kalmannet} \\ \addlinespace
-Gating         & Ellipsoidal (Mahalanobis), rectangular & Learned similarity thresholds \\ \addlinespace
-Association cost & Kinematic likelihood; Mahalanobis & Appearance / re-ID embeddings, learned affinity \\ \addlinespace
-Association decision & Hard, marginal (soft), deferred (multiple hypotheses) & (decided by the family, Sec.~\ref{sec:map}) \\ \addlinespace
-Association solver & Hungarian \cite{hungarian}, auction \cite{auction}, Murty $k$-best \cite{Murty}, Gibbs sampling \cite{gibbs_glmb}, LBP \cite{loopy_belief_prop} & Learnable graph matching \cite{learnable_graph_match} \\ \addlinespace
-Hypothesis representation & Track-oriented, hypothesis-oriented \TODO{Move} & -- \\ \addlinespace
-Existence, birth, death & M-of-N, score thresholds, existence probability, Poisson undetected & Learned confidence scores \\
+Sensor model & Missed detections, clutter & Position measurement; constant or spatial $\PD$; Poisson clutter \\ \addlinespace
+Motion model and filter & Missed detections & CV, CT, IMM, mean-reverting, learned\newline KF, EKF, UKF, particle filter \\ \addlinespace
+Gating & Clutter & Ellipsoidal, rectangular \\ \addlinespace
+Data association & Origin uncertainty, clutter & Cost: likelihood, Mahalanobis\newline Decision: hard, soft, deferred\newline Solver: Hungarian, auction, Murty, Gibbs, LBP \\ \addlinespace
+Existence, birth and death & Unknown target count, missed detections, clutter & M-of-N, track score, existence probability, Poisson undetected \\ \addlinespace
+Estimation and identity & Identity & Best hypothesis, existence threshold\newline Online, lagged\newline Track IDs, labels, trajectories \\ \addlinespace
+-- & Combinatorial explosion & Gating, clustering, $k$-best, pruning, merging, recycling (\autoref{sec:complexity}) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -175,9 +165,9 @@ Existence, birth, death & M-of-N, score thresholds, existence probability, Poiss
 \subsubsection{Sensor model}
 \begin{itemize}
     \item Keep the text below; remove the reference to the front-end (moved to the appendix; the scope sentence in the introduction covers it).
-    \item Replace the radar-occlusion example (moved to the appendix) with $\PD(x) = 0$ outside the satellite footprint and over land.
+    \item Replace the radar-occlusion example (moved to the appendix) with $\PD(x) = 0$ outside the satellite footprint and over land. Clutter: uniform Poisson, or a clutter map that varies in space.
     \item Link to the existence block: undetected targets build up in areas that have not been observed, which is what the Poisson intensity of undetected targets represents.
-    \item Addresses the rows ``missed detections'' and ``clutter'' of Table~\ref{tab:challenges}.
+    \item Addresses ``missed detections'' and ``clutter'' (Table~\ref{tab:blocks}).
 \end{itemize}
 
 Following \autoref{sec:formulation}, we continue to use the Tracking-by-detection paradigm and move from front-end to the sensor model. This is natural, as we want our sensor model to reflect our front-end ``well enough'' for our tracker to make informed decisions. The idea is that if the tracker knows how measurements are likely generated, it will be better equipped to make good decisions regarding them. To achieve this, we need to model three things.
@@ -191,7 +181,7 @@ Firstly, given a present target, how is a measurement generated? That is, we nee
     \item Keep the text below.
     \item Constant velocity with continuous white-noise acceleration as the baseline; IMM for maneuvering targets.
     \item Long-horizon vessel prediction: Ornstein--Uhlenbeck mean-reverting models (Millefiori et al.\ 2016) \TODO{verify and add to bib}.
-    \item One paragraph on learned prediction from AIS trajectories: directly relevant to long revisit times, since better prediction means smaller gates.
+    \item One paragraph on learned prediction from AIS trajectories: directly relevant to long revisit times, since better prediction means smaller gates. Example of learned prediction in video MOT: DiffMOT \cite{learned_motion}; an AIS-based reference \TODO{reference}.
     \item One sentence on geometry: the filter works in a local flat plane, and over large areas the curvature of the Earth enters (Chapter~\ref{sec:nvector}).
 \end{itemize}
 
@@ -217,7 +207,8 @@ Points to make:
     \item The longest block paragraph. Present the association problem briefly here; the PMBM-specific cost matrix and Murty's method come in Section~\ref{sec:pmbm-da}.
     \item The constraint from Section~\ref{sec:formulation}, and the association problem as an assignment problem over a cost matrix (one paragraph, no PMBM details).
     \item What is decided: hard (commit to one assignment), marginal/soft (weight measurements by association probabilities and keep one hypothesis), or deferred (keep several global hypotheses).
-    \item How the cost is defined (kinematic likelihood, as in Section~\ref{sec:difficulties}), and how it is solved: exactly or approximately. Deferred decisions need $k$-best solvers.
+    \item How the cost is defined (kinematic likelihood, from $h(\mathbf{z} \mid \mathbf{x})$ in Section~\ref{sec:formulation}), and how it is solved: exactly or approximately. Deferred decisions need $k$-best solvers.
+    \item Solvers (citations moved from Table~\ref{tab:blocks}): Hungarian \cite{hungarian}, auction \cite{auction}, Murty $k$-best \cite{Murty}, Gibbs sampling \cite{gibbs_glmb}, loopy belief propagation \cite{loopy_belief_prop}.
     \item Modularity example (replaces StrongSORT, moved to the appendix): the PDA lineage. PDAF $\rightarrow$ JPDA (Fortmann, Bar-Shalom \& Scheffe 1983, sonar) $\rightarrow$ IPDA (Mu\v{s}icki et al.\ 1994) $\rightarrow$ JIPDA (Mu\v{s}icki \& Evans 2004). Each step changes exactly one block: multi-target association, then existence \TODO{verify and add to bib}.
     \item The solver table is dropped (moved to the appendix): the solver column of the family table (Section~\ref{sec:families}) and the complexity table (Section~\ref{sec:complexity}) cover it.
 \end{itemize}
@@ -252,6 +243,16 @@ Undetected targets & Not represented & Poisson intensity of undetected targets (
 \end{tabularx}
 \end{table}
 
+\subsubsection{Estimation and identity}
+\label{sec:anatomy-identity}
+\begin{itemize}
+    \item What is reported each scan: the posterior is a distribution over sets, so the tracker must extract one estimate. Which global hypothesis (e.g.\ the most likely), which tracks (e.g.\ existence above a threshold), and their states.
+    \item Identity: $X_k$ in Section~\ref{sec:formulation} is a set and carries no identities. Options: track IDs from the track structure (track-oriented MHT; the PMBM as implemented here, where the ID is the root of the track tree, Chapter~\ref{sec:implementation}), labels in the state (LMB, $\delta$-GLMB), or sets of trajectories (trajectory PMBM) \TODO{verify and add to bib}.
+    \item Three ways identity is lost, each tied to another block: a wrong association (two close targets swap), the best hypothesis flipping between scans (estimation), and a lost track born again with a new ID (gating and existence; more likely as the revisit time grows, RQ3).
+    \item Online or lagged: reporting a few scans late lets the hypotheses settle. This is the online and lagged estimate scored in Chapter~\ref{sec:experiments} (ID switches, purity).
+    \item Addresses ``identity'' (Table~\ref{tab:blocks}).
+\end{itemize}
+
 % =====================================================================
 \subsection{Managing complexity}
 \label{sec:complexity}
@@ -264,6 +265,7 @@ The exact multi-target posterior is a mixture over all association histories, an
     \item Explain that the amount of approximation is a tradeoff between cost and accuracy.
 \end{itemize}
 \begin{itemize}
+    \item Worked example (from the single-target material parked in Appendix~\ref{app:condense}): one target in clutter gives $m_k+1$ association hypotheses at scan $k$, so $\prod_k (m_k+1)$ over time. Lead-in to the growth table.
     \item Clustering is exact given the gates; cite Reid 1979 and Kurien 1990 \TODO{add to bib}.
     \item The chain that motivates this work: revisit time $\rightarrow$ predicted covariance (position variance grows as $\sigma_v^2 T^2 + q T^3/3$) $\rightarrow$ gate radius compared with vessel spacing $\rightarrow$ cluster size $\rightarrow$ cost of association (Murty: about $k \cdot n^3$ per prior hypothesis).
     \item Give the numbers with this project's parameters: a new track's gate radius is 1.8 / 5.5 / 15.8~km after 60 / 300 / 900~s (5~m/s velocity prior, $q = 0.1^2$~m$^2$/s$^3$). At satellite revisit times it reaches the 100~km scale.
