@@ -134,7 +134,7 @@ The following section will present the main building blocks of a multi target tr
 Block & Addresses & Options \\
 \midrule
 Sensor model & Missed detections, clutter & Position measurement; constant or spatial $\PD$; Poisson clutter \\ \addlinespace
-Motion model and filter & Missed detections & CV, CT, IMM, mean-reverting, learned\newline KF, EKF, UKF, particle filter \\ \addlinespace
+Motion model and filter & Missed detections & CV, CT, IMM, Ornstein-Uhlenbeck, deep learning\newline KF, EKF, UKF, particle filter \\ \addlinespace
 Gating & Clutter & Ellipsoidal, rectangular \\ \addlinespace
 Data association & Origin uncertainty, clutter & Cost: likelihood, Mahalanobis\newline Decision: hard, soft, deferred\newline Solver: Hungarian, auction, Murty, Gibbs, LBP \\ \addlinespace
 Existence, birth and death & Unknown target count, missed detections, clutter & M-of-N, track score, existence probability, Poisson undetected \\ \addlinespace
@@ -157,18 +157,16 @@ Secondly, we need the probability of a target generating a measurement, $P_D(\ma
 Finally, we need to model how the clutter $C_k$ is generated. The Poisson point process is a common choice. It can be parameterized by a spatial intensity, which offers a lot of modelling freedom. This is similar to the clutter map methods developed by \textcite{clutter_maps}, but the clutter maps can also be estimated and updated online.
 
 \subsubsection{Motion model and filter}
-\begin{itemize}
-    \item Keep the text below.
-    \item Constant velocity with continuous white-noise acceleration as the baseline; IMM for maneuvering targets.
-    \item Long-horizon vessel prediction: Ornstein--Uhlenbeck mean-reverting models (Millefiori et al.\ 2016) \TODO{verify and add to bib}.
-    \item One paragraph on learned prediction from AIS trajectories: directly relevant to long revisit times, since better prediction means smaller gates. Example of learned prediction in video MOT: DiffMOT \cite{learned_motion}; an AIS-based reference \TODO{reference}.
-    \item One sentence on geometry: the filter works in a local flat plane, and over large areas the curvature of the Earth enters (Chapter~\ref{sec:nvector}).
-\end{itemize}
-
-Contrary to the sensor model, the motion model and filter is usually the same as in standard filtering. This is because the standard Kalman filter equations appear in the Bayesian update step when white Gaussian noise and linear model assumptions are applied. This naturally motivates the usual extensions of the Kalman filter; the extended Kalman filter (EKF), unscented Kalman filter (UKF) or particle filtering.
+The motion model aims to address three points from the problem formulation. Measurements only arrive at some times $k$ and targets are not guaranteed to generate measurements (missed detections). We also need to differentiate target measurements from clutter and each other. A mechanism to predict a target's state forwards in time in order to make predictions of where we expect measurements to appear is therefore needed. The filter's job is then to tell us how to weigh the prediction versus the measurement.
 \medskip
 
-The motion model itself can often be more flexible than the Kalman update itself. One example is that multiple motion models can be considered simultaneously by using Interacting Multiple Models (IMM). It is also possible to use deep learning to predict motion. This can be combined with classic update steps as long as the prediction includes both a predicted state and its uncertainty.
+The state evolves according to the Markov transition density $f(\mathbf{x}_k \mid \mathbf{x}_{k-1})$, thus assuming that the future state is only dependent on its current state. As with the sensor model, it is common to model this density as a prediction function with additive noise, $\mathbf{x}_{k} = d(\mathbf{x}_{k-1}) + \mathbf{n_k}$. With a linear $d$ and Gaussian noise, the prediction has a closed form.
+\medskip
+
+Common choices for motion models in the tracking literature include the linear constant velocity (CV) and Singer acceleration models or the non-linear coordinated turn (CT) model \cite{motion_models}. Multiple models can be combined by introducing a Markov process between them. The resulting recursion is approximated by interacting multiple models (IMM) algorithms \cite{imm}, which have been applied to various tracking algorithms \cite{imm_ipda, imm_mht, ais_imm_pmbm, imm_vimmjipda}. A problem with using the classic motion models for predicting far into the future is that their positional uncertainty grows quickly with the time between scans. Long-term maritime vessel motion prediction is a field of research by itself. \textcite{long_term_pred} use the Ornstein-Uhlenbeck process to reduce the predicted uncertainty at long time horizons, while developments in deep learning in recent years and the large amount of public AIS data have led to data-driven approaches \cite{long_term_pred_trans, long_term_pred_rec}. Learned models can in principle be used in filtering as long as they output a predicted covariance alongside the predicted state.
+\medskip
+
+As previously stated, the choice of filter is highly dependent on the motion and measurement models. Linear models and Gaussian noise make the Kalman filter the exact solution of the recursion \cite{kalman}. Non-linear functions with additive noise, $\mathbf{x}_{k} = d(\mathbf{x}_{k-1}) + \mathbf{n_k}$, can be handled by the extended Kalman filter or the unscented Kalman filter \cite{UKF}. The general Bayesian recursion with transition density $f(\mathbf{x}_k \mid \mathbf{x}_{k-1})$ and measurement likelihood $h(\mathbf{z} \mid \mathbf{x})$, can be approximated by the particle filter \cite{particle_filter}.
 
 \subsubsection{Gating}
 Points to make:
