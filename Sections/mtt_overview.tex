@@ -216,16 +216,16 @@ The standard approach is to use ellipsoidal gating by computing the Mahalanobis 
 
 \subsubsection{Data association}
 \label{sec:anatomy-da}
-\begin{itemize}
-    \item The longest block paragraph. Present the association problem briefly here; the PMBM-specific cost matrix and Murty's method come in Section~\ref{sec:pmbm-da}.
-    \item The constraint from Section~\ref{sec:formulation}, and the association problem as an assignment problem over a cost matrix (one paragraph, no PMBM details).
-    \item What is decided: hard (commit to one assignment), marginal/soft (weight measurements by association probabilities and keep one hypothesis), or deferred (keep several global hypotheses).
-    \item How the cost is defined (kinematic likelihood, from $h(\mathbf{z} \mid \mathbf{x})$ in Section~\ref{sec:formulation}), and how it is solved: exactly or approximately. Deferred decisions need $k$-best solvers.
-    \item Solvers (citations moved from Table~\ref{tab:blocks}): Hungarian \cite{hungarian}, auction \cite{auction}, Murty $k$-best \cite{Murty}, Gibbs sampling \cite{gibbs_glmb}, loopy belief propagation \cite{loopy_belief_prop}.
-    \item Modularity example (replaces StrongSORT, moved to the appendix): the PDA lineage. PDAF $\rightarrow$ JPDA (Fortmann, Bar-Shalom \& Scheffe 1983, sonar) $\rightarrow$ IPDA (Mu\v{s}icki et al.\ 1994) $\rightarrow$ JIPDA (Mu\v{s}icki \& Evans 2004). Each step changes exactly one block: multi-target association, then existence \TODO{verify and add to bib}.
-    \item The solver table is dropped (moved to the appendix): the solver column of the family table (Section~\ref{sec:families}) and the complexity table (Section~\ref{sec:complexity}) cover it.
-\end{itemize}
+Data association is aimed at two difficulties of the MTT problem. Origin uncertainty means that we cannot be certain which measurements are clutter, which ones are generated from targets, and which specific target that generated the measurement. Exponential complexity means that the exact posterior is intractable so we need to approximate it. At the same time we want to keep as much probability mass as possible. Data association is the part of the approximation that focuses on optimizing likely target to measurement associations. This definition seems vague, but as we will soon see, the problem can be approached in very different ways. Solutions tend to differ along three main axes. 
+\medskip
 
+Firstly, how many association hypotheses to keep? This choice comes down to computational cost versus accuracy. Single hypothesis trackers are simpler and usually faster than multi hypothesis, but at the cost of having to simplify real measurement ambiguity. A single hypothesis can be kept in different ways. Either you can keep the single most probable association (hard decision) or you can weight different measurements by association probabilities (soft/marginal decision). The number of hypotheses to keep in a multi hypothesis tracker usually comes down to the same cost versus accuracy tradeoff.
+\medskip
+
+Secondly, how is the optimality of an association defined? An assignment is only optimal in regard to some measure, usually called the association cost. This is the cost of associating target $i$ to measurement $j$. The most common cost is kinematic likelihood. The kinematic likelihood $\ell_k^i(\mathbf{z^j})$ is the density of measurement $\mathbf{z}$ under the hypothesis that it came from a given target, found by averaging the measurement likelihood $h(\mathbf{z} \mid \mathbf{x})$ over the target's predicted state density $p_{k|k-1}(\mathbf{x})$. The kinematic likelihood is then compared to a clutter and new-target density so all options for a measurement is considered. In the image based tracking community there have been used modified association costs such as the added appearance features of deepSORT \cite{deepSORT} or learned costs \cite{learnable_graph_match}. These approaches could be extended to satellite imaging such as SAR.
+\medskip
+
+Lastly, is the problem solved exactly or approximately? The problem statement constrains a single measurement to a single target. This is a one to one optimal assignment problem that is solved by known algorithms. The Hungarian algorithm \cite{hungarian} finds the single best assignment while Murty's algorithm \cite{Murty} finds the $k$-best assignments. This is useful in the multi hypothesis case. Refined implementations of the Hungarian have computational complexity $O(n^3)$ while Murty has $O(k n^3)$, making them a potential bottleneck if the problems grow too large. Another approach is to approximate the solution of the assignment problem to some degree of certainty. \textcite{gibbs_glmb} used Gibbs sampling to handle data association in a GLMB filter implementation, while \textcite{loopy_belief_prop} used belief propagation to approximate the marginal association probabilities.
 
 \subsubsection{Existence: birth, death and undetected targets}
 \label{sec:anatomy-existence}
