@@ -227,31 +227,35 @@ Secondly, how is the optimality of an association defined? An assignment is only
 
 Lastly, is the problem solved exactly or approximately? The problem statement constrains a single measurement to a single target. This is a one to one optimal assignment problem that is solved by known algorithms. The Hungarian algorithm \cite{hungarian} finds the single best assignment while Murty's algorithm \cite{Murty} finds the $k$-best assignments. This is useful in the multi hypothesis case. Refined implementations of the Hungarian have computational complexity $O(n^3)$ while Murty has $O(k n^3)$, making them a potential bottleneck if the problems grow too large. Another approach is to approximate the solution of the assignment problem to some degree of certainty. \textcite{gibbs_glmb} used Gibbs sampling to handle data association in a GLMB filter implementation, while \textcite{loopy_belief_prop} used belief propagation to approximate the marginal association probabilities.
 
-\subsubsection{Existence: birth, death and undetected targets}
+\subsubsection{Birth, death and existence}
 \label{sec:anatomy-existence}
-Points to make:
-\begin{itemize}
-    \item Binary existence, example; existence represented by a single hypothesis and existence probabilities (LMB) or multiple hypotheses and binary existence (GLMB)
-    \item Birth to handle new targets arriving in the surveillance area; birth models
-    \item Death (survival) used to terminate objects that leave the area or erroneous tracks.
-    \item Low probability targets recycled back into the birth intensity (PMBM)
-    \item Heuristics vs probabilistic approaches to the problems.
-\end{itemize}
+
+The unknown and changing number of targets means we need to model three things. New targets can arrive to the surveillance area (birth), targets may leave the surveillance area (death) and we don't know if a chain of measurements belongs to a target or if they are clutter (existence). Birth and death are constructs of the problem formulation while existence is handled by the tracker and can take various forms.
+\medskip
+
+The general birth process is described similarly as the clutter generating process. Common choices for birth models therefore also include the Poisson point process with either a Gaussian mixture intensity or constant intensity \cite{garcia_2018_pmbm}. Multi-Bernoulli birth is also an option which assumes at most one target can be spawned from each birth component \cite{mbm_filter}. Both models come from the modern random finite set (RFS) formulations of the tracking problem while classic trackers use heuristics to initiate and terminate targets (\autoref{tab:existence}). A common issue with modelling birth is that you need to know a priori where targets are likely to appear. \textcite{adaptive_birth} aims to mitigate this issue by using an adaptive birth intensity.
+\medskip
+
+Target death is modeled through the probability of survival ($P_S(\mathbf{x})$). Its job is to terminate erroneous tracks or targets that have moved out of the area. Missed detections usually contribute more to track termination than the probability of survival. However, since $P_D(\mathbf{x})$ can be zero for occluded vessels or outside the surveillance area, $P_S(\mathbf{x})$ is needed to terminate these tracks. Classic trackers use the same heuristic approach outlined in \autoref{tab:existence}.
+\medskip
+
+Modern trackers model existence using one of two approaches. Option one is an existence probability that tells you the probability that the target exists, given the hypothesis. The other option is to make two hypotheses of binary existence (either the target exists or it does not). The existence probability is then encoded in the hypothesis probabilities themselves. Most classic trackers don't carry existence probabilities, but initiate and terminate based on heuristics listed in \autoref{tab:existence}
 
 \begin{table}[htbp]
 \centering\small
-\caption{Heuristic and probabilistic options for the existence block.
-  The two columns can be mixed, e.g.\ probabilistic termination with
-  heuristic initiation.}
+\caption{Heuristic and probabilistic options for the existence block.}
 \label{tab:existence}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.2cm} X X}
 \toprule
 Question & Heuristic & Probabilistic \\
 \midrule
-Initiation   & Tentative tracks from unassociated measurements; two-point initiation; sliding-window RANSAC (R-RANSAC) & Birth model (fixed or measurement-driven/adaptive) \\
-Confirmation & M-of-N logic; track age & Existence probability (IPDA, Bernoulli $r$) or track score (LLR) above a threshold \\
+Initiation   & Tentative tracks from unassociated measurements; two-point initiation & Birth model (fixed or measurement-driven/adaptive) \\
+\addlinespace
+Confirmation & M-of-N logic; track age & Existence probability or track score above a threshold \\
+\addlinespace
 Termination  & N consecutive misses; maximum coasting time & Existence decays through $\PS$ and $1-\PD$; removed when below a threshold \\
-Undetected targets & Not represented & Poisson intensity of undetected targets (PMBM); implicit in PHD \\
+%\addlinespace
+%Undetected targets & Not represented & Poisson intensity of undetected targets (PMBM); implicit in PHD \\
 \bottomrule
 \end{tabularx}
 \end{table}
