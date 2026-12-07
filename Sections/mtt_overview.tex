@@ -262,34 +262,57 @@ Termination  & N consecutive misses; maximum coasting time & Existence decays th
 
 \subsubsection{Estimation and identity}
 \label{sec:anatomy-identity}
-\begin{itemize}
-    \item What is reported each scan: the posterior is a distribution over sets, so the tracker must extract one estimate. Which global hypothesis (e.g.\ the most likely), which tracks (e.g.\ existence above a threshold), and their states.
-    \item Identity: $X_k$ in Section~\ref{sec:formulation} is a set and carries no identities. Options: track IDs from the track structure (track-oriented MHT; the PMBM as implemented here, where the ID is the root of the track tree, Chapter~\ref{sec:implementation}), labels in the state (LMB, $\delta$-GLMB), or sets of trajectories (trajectory PMBM) \TODO{verify and add to bib}.
-    \item Three ways identity is lost, each tied to another block: a wrong association (two close targets swap), the best hypothesis flipping between scans (estimation), and a lost track born again with a new ID (gating and existence; more likely as the revisit time grows, RQ3).
-    \item Online or lagged: reporting a few scans late lets the hypotheses settle. This is the online and lagged estimate scored in Chapter~\ref{sec:experiments} (ID switches, purity).
-    \item Addresses ``identity'' (Table~\ref{tab:blocks}).
-\end{itemize}
 
+In standard state estimation the estimate reporting itself is straightforward. In multi target tracking there are two main factors that make the estimation more complex. The posterior is a distribution over sets and carries no identities. This means that the model has no inherent way of linking targets at time $k-1$ to the same targets at time $k$. This is the identity problem and must therefore be addressed by the tracker. The second problem is the different hypotheses and existence probabilities. How many targets should be reported, which hypotheses to use, and what should their states be?
+\medskip
+
+There are two layers to the track identity problem. Firstly it has been argued that RFS based filters carry no information about target identity and that they lack a mechanism to link sets of estimates between scans \cite{labeled_rfs}. Labeled random finite sets were therefore introduced to allow for a rigorous way of keeping identity between scans \cite{labeled_rfs}. Actual implementations use structures such as track trees, which handles the target identities implicitly. The author therefore finds it somewhat amusing that the rigor of RFS-based trackers is a topic in the field when the implementations usually have similarities to the MHT \cite{mht_ffs}.
+\medskip
+
+The second and perhaps more practical concern is tied to measurement ambiguity. Target crossing can lead to identity swapping and lost targets get reborn with new identities. These are known issues that are hard to solve completely. Still, it is worth to keep in mind in a maritime surveillance setting, where useful track histories are of great interest.
+\medskip
+ 
+Optimal target estimation in multi hypothesis tracking is not a trivial problem. Optimality is only defined according to some metric. \textcite{birds_stone} finds an estimator that minimizes mean OSPA. This is great for localization, but tells us nothing about track swaps and continuity. \textcite{tpmbm} approach the continuity problem by estimating entire trajectories. The usual starting point however is usually the original MHT approach, where you take the estimates from the best global hypothesis \cite{reid_mht}. This is extended to trackers using existence probabilities by reporting targets with $r$ greater than some threshold \cite{garcia_2018_pmbm}. 
+\medskip
+
+Measurement ambiguity can often be resolved after additional measurements have arrived. This means that the best estimate at time $k$ is not necessarily the best three scans later \cite{reid_mht, to_mht}. Smoothing is another approach used to improve past estimates by using future information \cite{rts_smoothing}. For smoothing to make sense however, we need consistent track histories. Meaning, there should not be hypothesis swaps leading to big estimate shifts within the track history.
 % =====================================================================
 \subsection{Managing complexity}
 \label{sec:complexity}
 
-The exact multi-target posterior is a mixture over all association histories, and the number of these grows exponentially with time, targets and measurements. Every practical tracker therefore applies a chain of reductions (Fig.~\ref{fig:funnel}), and many design choices that look like modelling decisions are really complexity decisions.
+The exact multi-target posterior is a mixture over all association histories, and the number of these grows exponentially with time, targets and measurements. \autoref{tab:growth} puts this into numbers for a single scan. After each scan we multiply the total number of association histories by the value of $A(n,m)$. We have already looked at how both gating and data association is aimed at reducing the computational complexity of the tracker. In practice however, at least for multi hypothesis trackers, these two techniques are not enough to keep the algorithm tractable and further approximations are needed. In this section we present the most common approaches.
+\medskip
 
-\begin{itemize}
-    \item Maybe add the association growth table for $n$ targets and $m$ measurements.
-    \item Say something about clustering and that it is the only reduction that is exact given the gating, therefore it is useful in all tracking families. It is best utilized in sparse scenes. How clusters are merged and split belongs to Section~\ref{sec:pmbm-clustering}.
-    \item Explain that the amount of approximation is a tradeoff between cost and accuracy.
-\end{itemize}
-\begin{itemize}
-    \item Worked example (from the single-target material parked in Appendix~\ref{app:condense}): one target in clutter gives $m_k+1$ association hypotheses at scan $k$, so $\prod_k (m_k+1)$ over time. Lead-in to the growth table.
-    \item Clustering is exact given the gates; cite Reid 1979 and Kurien 1990 \TODO{add to bib}.
-    \item The chain that motivates this work: revisit time $\rightarrow$ predicted covariance (position variance grows as $\sigma_v^2 T^2 + q T^3/3$) $\rightarrow$ gate radius compared with vessel spacing $\rightarrow$ cluster size $\rightarrow$ cost of association (Murty: about $k \cdot n^3$ per prior hypothesis).
-    \item Give the numbers with this project's parameters: a new track's gate radius is 1.8 / 5.5 / 15.8~km after 60 / 300 / 900~s (5~m/s velocity prior, $q = 0.1^2$~m$^2$/s$^3$). At satellite revisit times it reaches the 100~km scale.
-    \item Hand-off: the families in Section~\ref{sec:families} differ mainly in where they stop on the funnel.
-\end{itemize}
+\begin{table}[htbp]
+\centering\small
+\caption{Number of single-scan association hypotheses $A(n,m) = \sum_{j=0}^{\min(n,m)} \binom{n}{j}\binom{m}{j}\, j!$ for $n$ targets and $m$ measurements \cite{chalmers_mot_course}. Over $K$ scans the number of association histories grows as about $A(n,m)^K$.}
+\label{tab:growth}
+\begin{tabular}{r rrrrr}
+\toprule
+ & \multicolumn{5}{c}{Measurements $m$} \\
+\cmidrule(l){2-6}
+Targets $n$ & 1 & 2 & 5 & 10 & 20 \\
+\midrule
+1  & 2  & 3   & 6                   & 11                  & 21 \\
+2  & 3  & 7   & 31                  & 111                 & 421 \\
+5  & 6  & 31  & 1\,546              & 63\,591             & $2.5 \times 10^{6}$ \\
+10 & 11 & 111 & 63\,591             & $2.3 \times 10^{8}$ & $1.6 \times 10^{12}$ \\
+20 & 21 & 421 & $2.5 \times 10^{6}$ & $1.6 \times 10^{12}$ & $1.7 \times 10^{21}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
+\autoref{fig:funnel} outlines the standard techniques that reduce the number of association hypotheses. They are ordered by when they occur during a tracker recursion and also by how specialized they are. The placement of merge and marginalize is misleading when talking about single hypothesis algorithms like JPDA, so the figure should be read from a multi hypothesis perspective.
+\medskip
 
+Gating has already been discussed in detail. It is the most common reduction in MTT and is applied in practically all tracking algorithms. Gating happens before the data association and is therefore an enabler for the second most general reduction: clustering. Introduced to multi hypothesis tracking by \textcite{reid_mht}, clustering splits the tracking problem into several independent problems that can be solved separately. Looking back at \autoref{fig:gating}, one can argue that as long as $x^3$ stays far away from $x^1$ and $x^2$, the two groups can be tracked independently. This is also the connection between gating and clustering. The gates set which targets are potentially connected through measurements, thus grouping targets into independent clusters. The most general form of clustering is therefore exact given the gates and not an approximation. One problem with the exact clustering is that targets remain connected through past measurement ambiguity. Clusters therefore tend to grow bigger as time goes on if additional approximations are not introduced.
+\medskip
+
+Next is the hypothesis generation itself which we already covered in \autoref{sec:anatomy-da}. Next pruning, capping and merging can be applied to simplify the posterior. Pruning is simply to remove components with probability below a threshold $p_{prune}$. This can be applied to both whole hypotheses or individual targets, but needs to be tuned based on your desired performance versus accuracy. Capping is simply to set an upper limit to the number of hypotheses the tracker considers. Hypotheses beyond $H_{max}$ are simply removed. Merging means to merge similar components in a way that minimizes the KL-divergence. It can be applied to various parts of the posterior, but can be complicated to implement in practice.
+\medskip
+
+The final reduction we mention is recycling. Recycling moves probability mass from the posterior to the birth process by moving low probability targets. Recycling is most effective in trackers where initialization is measurement driven. This is because targets with low probability of existence now has to prove their existence by matching future measurements instead of being reintroduced by default the next scan. As argued in \autoref{sec:anatomy-identity}, defining what constitutes a target can be complicated in a multi hypothesis setting. Moving low probability targets into the birth intensity can therefore be easier said than done, but the idea is nonetheless powerful.
+\medskip
 
 \begin{figure}[htbp]
 \centering
@@ -302,44 +325,25 @@ The exact multi-target posterior is a mixture over all association histories, an
   -0.75/6.2/{Gating}/{Drop unlikely target--measurement pairs},
   -1.5/5.4/{Clustering}/{Split into independent subproblems (exact given the gates)},
   -2.25/4.6/{$k$-best / sampling}/{Generate only the most likely new hypotheses (Murty, Gibbs)},
-  -3.0/3.8/{Prune / cap / N-scan}/{Drop low-weight hypotheses; bound their number and depth},
-  -3.75/3.0/{Merge / marginalise}/{Collapse similar hypotheses, or all into one (JPDA, PMB, LMB)},
+  -3.0/3.8/{Prune / cap}/{Drop low-weight hypotheses; bound their number and depth},
+  -3.75/3.0/{Merge / marginalize}/{Collapse similar hypotheses, or all into one (JPDA, PMB, LMB)},
   -4.5/2.2/{Recycle}/{Move unlikely tracks into the undetected/birth model}}{
   \node[st, minimum width=\w cm] at (0,\y) {\name};
   \node[ds] at (3.8,\y) {\desc};}
 \draw[-{Latex[length=2mm]}, thick] (-3.7,0) -- node[rotate=90, above, font=\scriptsize]{fewer hypotheses} (-3.7,-4.5);
 \end{tikzpicture}
-\caption{The complexity funnel. Each stage bounds the number of association hypotheses at some cost in accuracy. Families differ mainly in \emph{where} they stop: GNN keeps one hard hypothesis, JPDA-type methods marginalise every scan, and MHT/PMBM-type methods stop at pruning. Density-level reductions (mixture reduction, particle resampling) act inside each hypothesis.}
+\caption{The complexity funnel. Each stage bounds the number of association hypotheses at some cost in accuracy. Algorithms differ by which reductions they use. The ordering of the reductions is meant to reflect when they are applied in a tracker recursion. The narrowing of the funnel reflects fewer hypotheses, but also that the reduction is more specialized.}
 \label{fig:funnel}
 \end{figure}
 
-\begin{table}[htbp]
-\centering\small
-\caption{Complexity-management techniques, what they bound, and where
-  they are used. \TODO{Verify the ``used by'' column.}}
-\label{tab:complexity}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{3.4cm} c X}
-\toprule
-Technique & Bounds & Exact? & Typical users \\
-\midrule
-Gating            & Candidate pairs           & $\approx$ & All \\
-Clustering        & Problem size              & \cmark  & JPDA, MHT, PMBM, $\delta$-GLMB \\
-$k$-best (Murty)  & New global hypotheses     & \xmark  & MHT, PMBM, $\delta$-GLMB \\
-Gibbs sampling    & New global hypotheses     & \xmark  & $\delta$-GLMB, PMBM \\
-Pruning           & Hypotheses, Bernoullis, mixture components & \xmark & All multi-hypothesis methods, GM-PHD \\
-Capping           & Maximum number (hard memory/time bound) & \xmark & MHT, PMBM, $\delta$-GLMB \\
-N-scan pruning    & Hypothesis depth          & \xmark  & Track-oriented MHT, PMBM \\
-Merging           & Similar hypotheses/components & \xmark & MHT, GM-PHD \\
-Marginalisation   & All hypotheses into one   & \xmark  & JPDA, JIPDA, PMB, LMB \\
-Recycling         & Low-existence Bernoullis into Poisson/birth & \xmark & PMBM, LMB \\
-Monte Carlo / mixtures & Density representation & \xmark & Particle filters, SMC-/GM-PHD \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Except for clustering, all reductions covered in this section are approximations of the posterior to lower the computational complexity. This tradeoff should be the key takeaway from this section as we move towards the named algorithms in \autoref{sec:families}. All implementations rely on some subset of these approximations, using them in more or less sophisticated ways to maximize the accuracy and minimize the computational cost. 
 
 % =====================================================================
 \subsection{Association families and two traditions}
 \label{sec:families}
+
+Two axes, RFS versus classic and TO vs HO. Leads to named algorithms. Often presented as drastically different, but can be shown to be identical in some cases.
+
 \begin{itemize}
     \item One family table, built from the table below: decision, solver, existence, representative methods from both traditions in the same cell. Drop the RFS column. Useful cells from the family cards and the comparison table (both in the appendix) go into it.
     \item Place each family on the funnel of Figure~\ref{fig:funnel}: hard (GNN) stops at one hypothesis, soft (JPDA, JIPDA, PMB, LMB) marginalizes every scan, deferred (MHT, PMBM, $\delta$-GLMB) stops at pruning. PHD as a short note.

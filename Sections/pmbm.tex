@@ -230,7 +230,7 @@ For each measurement $z^j_k$ inside the gate of local hypothesis $a^i$, a detect
 
 \begin{align}
   w^{i,(a^i,j)}_{k|k} &= w^{i,a^i}_{k|k-1}\, r^{i,a^i}_{k|k-1}
-    \int p_D(x)\, g(z^j_k \mid x)\, p^{i,a^i}_{k|k-1}(x)\,\mathrm{d}x, \label{eq:upd_mbm_d_w}\\
+    \int p_D(x)\, h(z^j_k \mid x)\, p^{i,a^i}_{k|k-1}(x)\,\mathrm{d}x, \label{eq:upd_mbm_d_w}\\
   r^{i,(a^i,j)}_{k|k} &= 1, \label{eq:upd_mbm_d_r}\\
   p^{i,(a^i,j)}_{k|k}(x) &= \frac{p_D(x)\, h(z^j_k \mid x)\, p^{i,a^i}_{k|k-1}(x)}
     {\int p_D(x')\, g(z^j_k \mid x')\, p^{i,a^i}_{k|k-1}(x')\,\mathrm{d}x'}. \label{eq:upd_mbm_d_p}
