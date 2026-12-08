@@ -17,7 +17,7 @@ The following section will be an overview of the PMBM filter. We will start by d
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{Images/pmbm_flow.pdf}
-    \caption{One recursion of the PMBM filter: prediction, update and reduction. Figure taken from \cite{chalmers_mot_course}.}
+    \caption{One recursion of the PMBM filter: prediction, update and reduction. Figure recreated from \cite{chalmers_mot_course}.}
     \label{fig:pmbm_flow}
 \end{figure}
 
@@ -260,7 +260,7 @@ Under linear Gaussian assumptions and constant $p_D$, this is a standard Kalman 
     \item A global hypothesis is a look-up table: one leaf per track, or none.
     \item Why it scales: a leaf is stored once and shared by many global hypotheses; pruning a global hypothesis removes the leaves nobody references any more.
     \item The hybrid: track-oriented storage, hypothesis-oriented generation (Murty per prior global hypothesis, Section~\ref{sec:pmbm-da}), as in \cite{garcia_2018_pmbm} and in this work.
-    \item New figure: one small PMBM example drawn as hypothesis trees, with the table of global hypotheses as look-ups into the leaves. The HO/TO comparison figure is in Section~\ref{sec:families}.
+    \item The track trees are shown in \autoref{fig:hyprep}.
 \end{itemize}
 
 % =====================================================================

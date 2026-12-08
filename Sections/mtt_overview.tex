@@ -339,92 +339,72 @@ The final reduction we mention is recycling. Recycling moves probability mass fr
 Except for clustering, all reductions covered in this section are approximations of the posterior to lower the computational complexity. This tradeoff should be the key takeaway from this section as we move towards the named algorithms in \autoref{sec:families}. All implementations rely on some subset of these approximations, using them in more or less sophisticated ways to maximize the accuracy and minimize the computational cost. 
 
 % =====================================================================
-\subsection{Association families and two traditions}
+\subsection{Named methods and two traditions}
 \label{sec:families}
 
-Two axes, RFS versus classic and TO vs HO. Leads to named algorithms. Often presented as drastically different, but can be shown to be identical in some cases.
+So far the focus has been on the choices each block offers and how they tie back to the MTT problem. Now we tie these choices to the named algorithms in the literature. We look at how the classic trackers compare to the RFS-derived ones and discuss track oriented versus hypothesis oriented implementations.
+\medskip
 
-\begin{itemize}
-    \item One family table, built from the table below: decision, solver, existence, representative methods from both traditions in the same cell. Drop the RFS column. Useful cells from the family cards and the comparison table (both in the appendix) go into it.
-    \item Place each family on the funnel of Figure~\ref{fig:funnel}: hard (GNN) stops at one hypothesis, soft (JPDA, JIPDA, PMB, LMB) marginalizes every scan, deferred (MHT, PMBM, $\delta$-GLMB) stops at pruning. PHD as a short note.
-    \item Keep GNN, JIPDA and MHT as the alternatives that were rejected, so the choice of PMBM is not arbitrary.
-    \item Hypothesis-oriented versus track-oriented: the same posterior if represented exactly, but different as approximations, because they differ in what is propagated, how new hypotheses are generated and what pruning acts on.
-    \begin{itemize}
-        \item HOMHT (Reid) propagates global hypotheses and expands each parent (Cox \& Hingorani: Murty per parent). A pruned global hypothesis never returns.
-        \item Classic TOMHT propagates track trees and re-forms global hypotheses each scan, often by multi-frame assignment (Blackman 2004). Pruning acts on tracks (scores, N-scan).
-        \item PMBM in practice is a hybrid: track-oriented storage, hypothesis-oriented generation (Section~\ref{sec:pmbm-representation}).
-        \item PMBM versus $\delta$-GLMB is not a HO/TO difference: Poisson versus labelled multi-Bernoulli birth, an explicit model of undetected targets, labels.
-    \end{itemize}
-    \item Two traditions that converge (a small timeline figure): the track-based line (Reid 1979, Bar-Shalom, Kurien 1990, Blackman 2004, JIPDA) and the RFS line (Mahler's PHD 2003, CB-MeMBer, Vo \& Vo 2013, PMBM). Convergence: Williams 2015, Brekke \& Chitre 2018, Garc\'ia-Fern\'andez et al.\ 2018. Equivalence holds under specific assumptions, not in general.
-    \item What the RFS line contributed that this work uses: the Poisson intensity of undetected targets, recycling based on it, principled birth, and GOSPA.
-    \item \TODO{Verify all references above and add them to the bib.}
-    \item The figure below (moved from Chapter~\ref{sec:pmbm}) illustrates HO versus TO storage.
-\end{itemize}
-
-\begin{figure}[htbp]
-\centering\small
-\begin{minipage}[t]{0.44\textwidth}\centering
-\textbf{Hypothesis-oriented}\par\medskip
-\begin{tabular}{l l}
-\toprule
-Global hyp. & Tracks (each stored in full) \\
-\midrule
-$H_1$ & $\tau_1^{a},\ \tau_2^{a}$ \\
-$H_2$ & $\tau_1^{b},\ \tau_2^{a}$ \\
-$H_3$ & $\tau_1^{a},\ \tau_2^{b},\ \tau_3^{a}$ \\
-\bottomrule
-\end{tabular}\par\medskip
-\textit{e.g.\ Reid's MHT, $\delta$-GLMB}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.52\textwidth}\centering
-\textbf{Track-oriented}\par\medskip
-\begin{tabular}{l l @{\qquad} l c c c}
-\toprule
-Target & Leaves & Global hyp. & $1$ & $2$ & $3$ \\
-\midrule
-$1$ & $\tau_1^{a},\tau_1^{b}$ & $H_1$ & $a$ & $a$ & -- \\
-$2$ & $\tau_2^{a},\tau_2^{b}$ & $H_2$ & $b$ & $a$ & -- \\
-$3$ & $\tau_3^{a}$            & $H_3$ & $a$ & $b$ & $a$ \\
-\bottomrule
-\end{tabular}\par\medskip
-\textit{e.g.\ track-oriented MHT, PMBM}
-\end{minipage}
-\caption{Two ways to store the same three global hypotheses. Left: each hypothesis holds full copies of its tracks. Right: single-target hypotheses are stored once per target, and global hypotheses are index tuples into them.}
-\label{fig:hyprep}
-\end{figure}
+\autoref{tab:recipes} outlines the standard versions of the most common tracking methods in the literature. They are sorted by how they handle hypotheses and which framework they have been derived from. We have argued that viewing trackers by their specific blocks is a useful decomposition. Still, it is useful to understand the named algorithms, their strengths and weaknesses, and the context they were developed in. Doing so, gives us a solid foundation to build a solution upon while knowing that blocks can be tweaked or replaced according to the problem at hand.
 
 \begin{table}[htbp]
-\centering\footnotesize
-\caption{Named methods as recipes of block choices.
-  \TODO{Verify each cell against the original papers.}}
+\centering\small
+\caption{Named methods by tradition. \emph{Keeps}: the number of association hypotheses carried between scans (\autoref{sec:anatomy-da}).}
 \label{tab:recipes}
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.7cm} >{\raggedright\arraybackslash}p{1.3cm} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{1.9cm} X c}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}X}
 \toprule
-Method & Decision & Solver & Storage & Existence & RFS \\
+Method & Keeps & Sets it apart \\
 \midrule
-\rowcolor{famSH!15}  GNN       & Hard     & Hungarian/auction & -- & M-of-N, miss count & \xmark \\
-\rowcolor{famSH!15}  SORT-family & Hard   & Hungarian (IoU / re-ID cost) & -- & Track age, miss count & \xmark \\
-\rowcolor{famSM!15}  JPDA      & Marginal & Enumeration or approx.\ marginals & -- & External logic & \xmark \\
-\rowcolor{famSM!15}  JIPDA     & Marginal & Approx.\ marginals & -- & Existence probability & \xmark \\
-\rowcolor{famSM!15}  PMB       & Marginal & LBP or $k$-best, then marginalise & -- & Bernoulli $r$ + Poisson undetected & \cmark \\
-\rowcolor{famSM!15}  LMB       & Marginal & Gibbs/$k$-best, then marginalise & -- & Labelled Bernoulli $r$ & \cmark \\
-\rowcolor{famMH!15}  HOMHT     & Deferred & $k$-best (Murty) & Hyp.-oriented & Track score, heuristics & \xmark \\
-\rowcolor{famMH!15}  TOMHT     & Deferred & $k$-best, multi-frame & Track-oriented & Track score (LLR) & \xmark \\
-\rowcolor{famMH!15}  $\delta$-GLMB & Deferred & Murty or Gibbs & Hyp.-oriented & Label sets, birth model & \cmark \\
-\rowcolor{famMH!15}  PMBM      & Deferred & Murty or Gibbs & Track-oriented & Bernoulli $r$ + Poisson undetected & \cmark \\
-\rowcolor{famIMP!15} PHD/CPHD  & None     & -- & -- & Intensity (+ cardinality for CPHD) & \cmark \\
+\multicolumn{3}{l}{\textit{Classic}} \\
+\rowcolor{famSH!15}  GNN      & One, hard & Commits to the best assignment each scan \\
+\addlinespace
+\rowcolor{famSM!15}  JPDA     & One, soft & Updates each track with all gated measurements, weighted by association probability \\
+\rowcolor{famSM!15}  JIPDA    & One, soft & JPDA with an existence probability per track \\
+\addlinespace
+\rowcolor{famMH!15}  HOMHT    & Many      & Propagates global hypotheses and expands each one every scan \\
+\rowcolor{famMH!15}  TOMHT    & Many      & Propagates track trees and re-forms the global hypotheses every scan \\
+\addlinespace
+\multicolumn{3}{l}{\textit{Random finite sets}} \\
+\rowcolor{famIMP!15} PHD, CPHD & None     & Propagates an intensity (and a cardinality distribution); no tracks \\
+\addlinespace
+\rowcolor{famSM!15}  PMB      & One, soft & PMBM marginalized to one multi-Bernoulli every scan \\
+\rowcolor{famSM!15}  LMB      & One, soft & Labelled multi-Bernoulli; labels give track identity \\
+\addlinespace
+\rowcolor{famMH!15}  MBM      & Many      & Multi-Bernoulli birth; no undetected targets \\
+\rowcolor{famMH!15}  PMBM     & Many      & Multi-Bernoulli mixture plus a Poisson intensity of undetected targets \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+Some methods keep no association hypotheses at all. Derived using the RFS framework, the PHD filter \cite{PHD} propagates the first moment of the multi-target density. Association is summed out inside the update, so the filter has no explicit data association block. It is a filter with low computationally cost, but it carries no tracks, so states must be extracted from the peaks of the intensity. No mechanism exists for target identity making the filter a poor fit for maritime surveillance.
+\medskip
+
+Simple are also the single hypothesis methods. Global nearest neighbor (GNN) commits to the best assignment each scan \cite[p.~338]{blackman_popoli} while JPDA \cite{JPDA} marginalizes over all feasible measurements. \textcite{JIPDA} extends JPDA by introducing existence probabilities per target. From the RFS-formulation, PMB \cite{williams_pmbm_2015} and LMB \cite{LMB} belong to the same family as JIPDA. \textcite{williams_pmbm_2015} finds that the derivation of the PMB yields an algorithm nearly identical to the standard JIPDA. While single hypothesis trackers are simpler to implement and generally cheaper computationally, they struggle in challenging scenes. GNN tends to be overconfident and commits to promising hypotheses which can often be wrong down the line. Soft association filters on the other hand can be overly cautious and blur the estimates of closely spaced targets. What both have in common is that the decision is final and later measurements cannot correct an earlier mistake. This motivates the multi-hypothesis methods.
+\medskip
+
+Multi hypothesis tracking was introduced under the name MHT by \textcite{reid_mht}. Multi hypothesis trackers can defer association decision until later scans, but pays the price in complexity and the growth of \autoref{tab:growth}. MHT is only tractable through reductions (\autoref{sec:complexity}), which needs to be tuned for the desired performance. A similar RFS derived approach is the PMBM filter \cite{williams_pmbm_2015, garcia_2018_pmbm}. The PMBM adds a Poisson intensity of undetected targets. This is essentially the birth process, but renamed to emphasize that track initialization is measurement driven. The MBM filter \cite{mbm_filter} is similar, but with a multi-Bernoulli birth process instead. \textcite{mht_ffs} show that the MHT itself can be derived from finite set statistics, given the common modelling assumptions.
+\medskip
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{Images/fig14_ho_vs_to.pdf}
+\caption{Two ways to store the same three global hypotheses $H_1$, $H_2$, $H_3$ after one scan with measurements $z_1^k$ and $z_2^k$. Nodes are named by the measurement they use, or $\emptyset$ for a miss. Notice how the hypothesis oriented representation stores the same combinations multiple times. The example is purely illustrative and not realistic, with $z_1^k$ not being considered a new target the same scan it is born.}
+\label{fig:hyprep}
+\end{figure}
+
+Multi-hypothesis trackers are sometimes labeled as track oriented (TO) or hypothesis oriented (HO). In the HO form of \textcite{reid_mht}, each hypothesis holds its own copy of every track and every hypothesis is expanded into its most likely associations. In the TO form \cite{to_mht}, each target track is a tree of single-target hypotheses that branches every scan. Hypotheses are formed by pointing to leaves of the tree, each corresponding to a current hypothesis of a single target. This difference is illustrated in \autoref{fig:hyprep}.
+\medskip
+
+Classic TOMHT does not keep the global hypotheses between scans, but reforms them from the surviving leaves \cite{to_mht}. Forming the best global hypothesis over the last $N$ scans is a multidimensional assignment problem, solved approximately by Lagrangian relaxation \cite{multiscan_assignment}. Multi-scan assignment becomes expensive quickly, so many implementations use the standard single-scan assignment discussed in \autoref{sec:anatomy-da}, but take advantage of the track tree structure from TOMHT \cite{garcia_2018_pmbm}. The tree structure enables more efficient storage, pruning and naturally solves part of the identity problem raised by the set-formulation.
 
 \subsection{Model assumptions and choice for the project}
 \label{sec:model-this-work}
 \label{sec:mtt-choice}
 
-The problem formulation (\ref{sec:formulation}) was intentionally left general to motivate a broader review of the field. However, to choose the starting approach for this project, we make some further modelling assumptions.
+So far we have kept the MTT discussion fairly general, which has enabled a broad overview of the solution space. However, to choose the starting approach for this project, we make some further modelling assumptions.
 
 \subsubsection{Motion model}
-The motion model used in this project is the planar CV-model (constant velocity). We use the planar model since the aim is to track marine vessels on the earths surface and thus their elevation is assumed zero. The CV-model is linear and a common choice in tracking. To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\mathbf{\dot{x}} = \mathbf{Ax} + \mathbf{Gn}$ where $\mathbf{x}$ is the state vector and $\mathbf{n}$ is the process noise. The vectors and matrices are defined as the following.
+The motion model used in this project is the planar CV-model. The model is linear, which combined with a linear sensor model gives the Kalman filter equations. It is also a common starting point in tracking applications. We use the planar model since the aim is to track marine vessels on the earths surface and thus their elevation is assumed zero. To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\mathbf{\dot{x}} = \mathbf{Ax} + \mathbf{Gn}$ where $\mathbf{x}$ is the state vector and $\mathbf{n}$ is the process noise. The vectors and matrices are defined as the following.
 
 \[
 \begin{array}{c@{\qquad\qquad}c@{\qquad\qquad}c}
@@ -481,16 +461,7 @@ We model the clutter generating process as a Poisson point process (PPP). It is 
 
 \subsubsection{Tracker choice}
 
-\begin{itemize}
-    \item One row per block (a table): the choice made in this work and why, given the setting in Section~\ref{sec:scope}.
-    \begin{itemize}
-        \item Sensor model: constant $\PD$ and clutter density in this project; $\PD(x)$ with footprints in the thesis.
-        \item Motion model and filter: constant velocity, Kalman filter in local North-East planes (n-vector, Chapter~\ref{sec:nvector}).
-        \item Gating: Mahalanobis.
-        \item Association: deferred, $k$-best with Murty's method.
-        \item Existence: Bernoulli existence probabilities and a Poisson intensity of undetected targets, with recycling.
-        \item Complexity: gating, clustering, capping, recycling.
-    \end{itemize}
-    \item The result is the PMBM filter (Chapter~\ref{sec:pmbm}).
-    \item Open problem: complexity at long revisit times (Section~\ref{sec:complexity}), the thread through the results and the thesis.
-\end{itemize}
+Under the assumptions of \autoref{sec:formulation}, with Poisson birth, the PMBM is a conjugate prior for the multi-target filtering problem \cite{williams_pmbm_2015, garcia_2018_pmbm}. Assuming the prior is a PMBM, so are the predicted and the updated densities. The filter is therefore exact up to the reductions applied to it. This means that every approximation is a deliberate choice rather than one built into the tracker representation. When we also assume linear Gaussian models and a constant $\PD$, the recursion also has a closed form. This is the main argument for using the PMBM as a starting point. It solves the modelled problem exactly, and the remaining work is to make it tractable.
+\medskip
+
+The PMBM also makes sense in the problem setting. Part of the goal in maritime surveillance is useful track histories. A multi hypothesis tracker that defers association decisions is therefore preferred. An added bonus with the PMBM is that its Poisson intensity of undetected targets enables recycling. An TO hybrid implementation also existed \cite{ais_imm_pmbm}, so this work could focus on scaling, geometry and identity.
