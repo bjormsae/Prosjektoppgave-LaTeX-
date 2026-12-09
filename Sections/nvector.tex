@@ -88,7 +88,7 @@ Use the predicted position and velocity, $n^{E}_{k+1|k}$ and $v^N_{k+1 \vert k}$
 Step~4 of \autoref{sec:tracking_n_vector} moves the position along the great circle and mentions that velocity should be re-expressed in the new frame. The same holds for the covariance $P_{k+1|k}$, which is expressed in the same axes. The equations of this procedure are not shown in \cite{b_gade_2024} so we derive them here.
 \medskip
 
-To see why the correction is needed we imagine a target moving East at high latitude. As you move along the great circle your compass will start drifting. This is because the direction of North will shift relative to your direction of travel, which is illustrated in \autoref{fig:nvector_frame_turn}. To correct the velocity and covariance we need to find the angle by which the North-East frame has rotated during prediction. Since we assume constant velocity (and direction), we can compare frames through this great circle direction (blue in \autoref{fig:nvector_frame_turn}). In this section we define the local North-East frame expressed in world coordinates as the vectors $\hat{N}^E$ and $\hat{E}^E$.
+To see why the correction is needed we imagine a target moving East at high latitude. As we move along the great circle our compass will start drifting. This is because the direction of North will shift relative to your direction of travel, which is illustrated in \autoref{fig:nvector_frame_turn}. To correct the velocity and covariance we need to find the angle by which the North-East frame has rotated during prediction. Since we assume constant velocity (and direction), we can compare frames through this great circle direction (blue in \autoref{fig:nvector_frame_turn}). In this section we define the local North-East frame expressed in world coordinates as the vectors $\hat{N}^E$ and $\hat{E}^E$.
 
 \begin{figure}[htbp]
     \centering
@@ -102,14 +102,14 @@ To see why the correction is needed we imagine a target moving East at high lati
 We denote the N-vector representing North as $e^E_{\mathrm{pole}}$. At any N-vector we can form the North-East frame $\hat{N}^E$ and $\hat{E}^E$ by noting that $\hat{E}^E$ must be perpendicular to your position ($n^E$) and North ($e^E_{\mathrm{pole}}$). $\hat{N}^E$ must then be perpendicular to your position ($n^E$) and $\hat{E}^E$.
 
 \begin{equation}
-    \hat{E}^E = \operatorname{unit}\big(e^E_{\mathrm{pole}} \times n^E\big), \qquad \hat{N}^E = n^E \times \hat{E}^E,
+    \hat{E}^E = \operatorname{unit}\big(e^E_{\mathrm{pole}} \times n^E\big), \qquad \hat{N}^E = n^E \times \hat{E}^E
     \label{eq:ne_axes}
 \end{equation}
 
-We can also construct the vector perpendicular to the great circle direction $\nu^E$ by crossing the posterior at time $k$ ($n^E_{k|k}$) and its great circle prediction ($n^E_{k+1|k}$). 
+We can also construct the vector perpendicular to the plane of the great circle $\nu^E$ by crossing the posterior at time $k$ ($n^E_{k|k}$) and its great circle prediction ($n^E_{k+1|k}$). 
 
 \begin{equation}
-    \nu^E = \operatorname{unit}\big(n^E_{k|k} \times n^E_{k+1|k}\big),
+    \nu^E = \operatorname{unit}\big(n^E_{k|k} \times n^E_{k+1|k}\big)
     \label{eq:circle_axis}
 \end{equation}
 
@@ -120,7 +120,7 @@ The direction of travel tangent vector $t^E$, can then be found for both points 
     \label{eq:circle_direction}
 \end{equation}
 
-We now have the travel directions before ($t^E_k$) and after ($t^E_{k+1}$) and their local North-East frames. Since all are unit vectors, we remember that the dot product of two unit vectors equals the cosine of the angle between them. Also remember that $\sin(x) = \cos(90\deg - x)$. \autoref{fig:nvector_heading} illustrates the two frames.
+We now have the travel directions before ($t^E_k$) and after ($t^E_{k+1}$) and their local North-East frames. Since all are unit vectors, we remember that the dot product of two unit vectors equals the cosine of the angle between them. Also remember that $\sin(x) = \cos(90^\circ - x)$. \autoref{fig:nvector_heading} illustrates the two frames.
 
 \begin{equation}
     \big(\hat{N}^E_{k}\big)^T t^E_{k} = \cos\alpha_k, \quad
@@ -128,7 +128,7 @@ We now have the travel directions before ($t^E_k$) and after ($t^E_{k+1}$) and t
     \label{eq:projections}
 \end{equation}
 
-\autoref{eq:projections} also hold for the predicted states, leading to the two angles $\alpha_k$ and $\alpha_{k+1}$ being found by \autoref{eq:headings}. Since the direction of travel is the same, any difference in $\alpha$ must be due to a rotation of the local North-East frame. 
+\autoref{eq:projections} also holds for the predicted states, leading to the two angles $\alpha_k$ and $\alpha_{k+1}$ being found by \autoref{eq:headings}. Since the direction of travel is the same, any difference in $\alpha$ must be due to a rotation of the local North-East frame. 
 
 \begin{equation}
     \alpha_k = \operatorname{atan2}\Big(\big(\hat{E}^E_{k}\big)^T t^E_{k},\ \big(\hat{N}^E_{k}\big)^T t^E_{k}\Big), \qquad
@@ -149,7 +149,7 @@ Having found the rotation of the local frame $\Delta\psi = \alpha_{k+1} - \alpha
 
 \begin{equation*}
     T = \begin{bmatrix} \cos\Delta\psi & -\sin\Delta\psi \\ \sin\Delta\psi & \cos\Delta\psi 
-    \end{bmatrix},
+    \end{bmatrix}
 \end{equation*} 
 
 Since the covariance is a four by four matrix, we construct the corresponding block diagonal matrix $\mathcal{T} = \operatorname{blkdiag}(T, T)$. Velocity and covariance is then finally re-expressed by \autoref{eq:final_rotation}. Here the velocity is simply rotated while the covariance is re-expressed by the standard transformation of a tensor.
