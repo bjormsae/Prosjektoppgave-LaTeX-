@@ -1,7 +1,7 @@
 \section{Tracking on a sphere}
 \label{sec:nvector}
 
-We aim to develop a tracker that can cover large geographical areas. This chapter outlines the geometric part of our approach to this problem. \autoref{sec:nvector-representation} presents N-vector as a consistent representation of global position. A potential issue of tracking moving vessels over large geographical areas is error introduced by flat projections of the earth's curvature. \autoref{sec:tracking_n_vector} outlines an algorithm by \textcite{b_gade_2024} which extends the CV model to predict along the earth's curvature. In \autoref{sec:nvector-transport} we supply the detailed equations left out by \cite{b_gade_2024}. Together, these sections provide the equations needed to implement the N-vector position and exact CV-model in a tracker. In later experiments (\autoref{sec:res-geometry}) we investigate whether the N-vector geometry improves tracking accuracy. This is tested in relation to long revisit times and large geographical areas. \autoref{sec:nvector-gating} shows how gating can be sped up using N-vector geometry. \TODO{novel?}
+We aim to develop a tracker that can cover large geographical areas. This chapter outlines the geometric part of our approach to this problem. \autoref{sec:nvector-representation} presents N-vector as a consistent representation of global position. A potential issue of tracking moving vessels over large geographical areas is error introduced by flat projections of the earth's curvature. \autoref{sec:tracking_n_vector} outlines an algorithm by \textcite{b_gade_2024} which extends the CV model to predict along the earth's curvature. In \autoref{sec:nvector-transport} we supply the detailed equations left out by \cite{b_gade_2024}. Together, these sections provide the equations needed to implement the N-vector position and exact CV-model in a tracker. In later experiments (\autoref{sec:res-geometry}) we investigate whether the N-vector geometry improves tracking accuracy. This is tested in relation to long revisit times and large geographical areas. \autoref{sec:nvector-gating} explains how \textcite{b_gade_2024} perform cheap test using N-vector geometry to speed up gating. We then show how this can be adapted to a PMBM, which is an addition of this work.
 
 \subsection{N-vector as a position representation}
 \label{sec:nvector-representation}
@@ -85,55 +85,128 @@ Use the predicted position and velocity, $n^{E}_{k+1|k}$ and $v^N_{k+1 \vert k}$
 % =====================================================================
 \subsection{Re-expressing velocity and covariance along the great circle}
 \label{sec:nvector-transport}
-\begin{itemize}
-    \item What this section does: it completes step 4. \autoref{eq:great_circle_prediction} moves the position; the velocity $v^N_{k|k}$ is still in North-East components at $n^E_{k|k}$, and must be re-expressed in the frame at $n^E_{k+1|k}$. The same holds for $P_{k+1|k}$, which is expressed in the same axes.
-    \item Why the two frames differ: the North-East frame belongs to its point. North points along the local meridian towards the pole, and the meridians converge towards the poles. A target that moves East at 60$^\circ$\,N arrives at a point where North points in a different direction than where it started.
-    \item The two frames lie in different tangent planes, so ``the angle between them'' needs a common reference. The great circle the target moves along gives one: under the constant-velocity model on the sphere, the target keeps moving along this circle at the same speed. Measure each frame against the direction of the circle at its own point.
-    \item Heading at the start, from the North-East components of $v^N_{k|k}$:
-    \begin{equation*}
-        \alpha_k = \operatorname{atan2}\big(v_E,\, v_N\big).
-    \end{equation*}
-    \item Heading at the predicted point: the direction of the circle at $n^E_{k+1|k}$ is the time derivative of \autoref{eq:great_circle_prediction}, normalized,
-    \begin{equation*}
-        t_{k+1} = -\,n^E_{k|k} \sin\theta + \operatorname{unit}\big(v^E_{k|k}\big) \cos\theta, \qquad \theta = \frac{\lvert v_{k|k}\rvert\, \Delta t}{r},
-    \end{equation*}
-    and its azimuth in the axes $\hat{N}_{k+1}$, $\hat{E}_{k+1}$ at $n^E_{k+1|k}$ (Section~\ref{sec:nvector-representation}) is
-    \begin{equation*}
-        \alpha_{k+1} = \operatorname{atan2}\big(\hat{E}_{k+1}^{\mathsf{T}} t_{k+1},\, \hat{N}_{k+1}^{\mathsf{T}} t_{k+1}\big).
-    \end{equation*}
-    \item Relative to the path, the frame has turned by $\Delta\psi = \alpha_{k+1} - \alpha_k$. The velocity keeps its speed and points along the circle, so its components are rotated by $\Delta\psi$:
-    \begin{equation*}
-        v^N_{k+1|k} = T\, v^N_{k|k}, \qquad
-        T = \begin{bmatrix} \cos\Delta\psi & -\sin\Delta\psi \\ \sin\Delta\psi & \cos\Delta\psi \end{bmatrix}
-        \quad \text{(components ordered North, East).}
-    \end{equation*}
-    This replaces the ``re-expressed in the new N-frame'' equation of step 4. A target at rest does not move, and $T = I$.
-    \item Covariance: the whole frame has turned, so every direction turns by the same $\Delta\psi$, the position block of $P$ as well as the velocity block (the position uncertainty is a North-East offset around the predicted point). With the state ordered $[\mathbf{p};\, \mathbf{v}]$ as in Section~\ref{sec:model-this-work} and $\mathcal{T} = \operatorname{blkdiag}(T, T)$:
-    \begin{equation*}
-        P_{k+1|k} = \mathcal{T} \big(F P_{k|k} F^{\mathsf{T}} + Q\big) \mathcal{T}^{\mathsf{T}} = F \big(\mathcal{T} P_{k|k} \mathcal{T}^{\mathsf{T}}\big) F^{\mathsf{T}} + Q.
-    \end{equation*}
-    The second form holds because each block of $F$ and $Q$ is a scalar times $I_2$ (Section~\ref{sec:model-this-work}, $\mathbf{D} = \sigma_a^2 I_2$), so they commute with $\mathcal{T}$ and $\mathcal{T} Q \mathcal{T}^{\mathsf{T}} = Q$. The process noise is isotropic and does not care about the turn; only the uncertainty carried from $P_{k|k}$ is turned. (The commuting is also used by the smoother in the code, NVECTOR.md \S3.10.)
-    \item Size of the turn for a short step of length $s = \lvert v \rvert \Delta t$: $\Delta\psi \approx (s/r)\tan(\text{lat})\sin(\alpha_k)$. Zero for North-South travel and at the equator, largest for East-West travel at high latitude: 3.9$^\circ$ after 250~km heading East at 60$^\circ$\,N (NVECTOR.md \S1 and \S6: 3.89$^\circ$).
-    \item Optional reference for the rate: in inertial navigation the turn of the local North-East-Down frame is the ``transport rate'', with vertical component $v_E \tan(\text{lat})/r$, which is $\Delta\psi$ per unit time. Candidates: Groves, \emph{Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems}; Fossen's handbook of marine craft. Not checked: verify the equation before adding a bib entry. The derivation above stands without it.
-    \item What is lost without the turn (NVECTOR.md \S6, test values):
-    \begin{itemize}
-        \item keeping the North and East components fixed holds a constant compass heading instead of the great circle: 17.3~km off the great circle after 60 steps of 600~s (360~km) heading East at 60$^\circ$\,N;
-        \item the covariance is wrongly oriented: 3.4\,\% / 6.9\,\% error after 100 / 200~km of travel, against a Monte Carlo through the exact spherical map.
-    \end{itemize}
-    \item Great circle versus rhumb line: vessels on autopilot hold a compass heading, which is closer to a rhumb line. The two differ by about $s^2 \tan(\text{lat}) \sin(\alpha)/(2r)$: about 14~m after 10~km, 180~m after 36~km and 17~km after 360~km of travel at 60$^\circ$\,N (NVECTOR.md \S7). State the choice made here (great circle, as the paper) and leave the decision on AIS data to the thesis.
-    \item Figure (planned, one point: the North axis turns along the path): a great circle at high latitude between $n^E_{k|k}$ and $n^E_{k+1|k}$, the North and East axes at both points, the circle's direction at both, the headings $\alpha_k$, $\alpha_{k+1}$ and the turn $\Delta\psi$. Exaggerate the step so the turn is visible.
-    \item The verification (against the nvector library and a Monte Carlo through the exact spherical map; with the turn the covariance error is 0.17\,\% / 0.30\,\%, Monte Carlo noise 0.22\,\%) belongs in Chapter~\ref{sec:implementation}.
-\end{itemize}
+Step~4 of \autoref{sec:tracking_n_vector} moves the position along the great circle and mentions that velocity should be re-expressed in the new frame. The same holds for the covariance $P_{k+1|k}$, which is expressed in the same axes. The equations of this procedure are not shown in \cite{b_gade_2024} so we derive them here.
+\medskip
+
+To see why the correction is needed we imagine a target moving East at high latitude. As you move along the great circle your compass will start drifting. This is because the direction of North will shift relative to your direction of travel, which is illustrated in \autoref{fig:nvector_frame_turn}. To correct the velocity and covariance we need to find the angle by which the North-East frame has rotated during prediction. Since we assume constant velocity (and direction), we can compare frames through this great circle direction (blue in \autoref{fig:nvector_frame_turn}). In this section we define the local North-East frame expressed in world coordinates as the vectors $\hat{N}^E$ and $\hat{E}^E$.
+
+\begin{figure}[htbp]
+    \centering
+    % generated by Code/fig_frame_turn.py
+    \includegraphics[width=\textwidth]{Images/nvector_frame_turn.pdf}
+    \caption{The North-East frame turning along a great circle prediction. (a) The great circle (blue) from $n^E_{k|k}$ to $n^E_{k+1|k}$, with the North and East axes and the direction of travel $t$ (red) at both points. The direction of North (dashed), points in different directions. (b) The plane of the great circle seen from the side. $\nu^E$ is the axis perpendicular to the great circle. $t = \nu^E \times n^E$ is the tangent direction at each point.}
+    \label{fig:nvector_frame_turn}
+\end{figure}
+\medskip
+
+We denote the N-vector representing North as $e^E_{\mathrm{pole}}$. At any N-vector we can form the North-East frame $\hat{N}^E$ and $\hat{E}^E$ by noting that $\hat{E}^E$ must be perpendicular to your position ($n^E$) and North ($e^E_{\mathrm{pole}}$). $\hat{N}^E$ must then be perpendicular to your position ($n^E$) and $\hat{E}^E$.
+
+\begin{equation}
+    \hat{E}^E = \operatorname{unit}\big(e^E_{\mathrm{pole}} \times n^E\big), \qquad \hat{N}^E = n^E \times \hat{E}^E,
+    \label{eq:ne_axes}
+\end{equation}
+
+We can also construct the vector perpendicular to the great circle direction $\nu^E$ by crossing the posterior at time $k$ ($n^E_{k|k}$) and its great circle prediction ($n^E_{k+1|k}$). 
+
+\begin{equation}
+    \nu^E = \operatorname{unit}\big(n^E_{k|k} \times n^E_{k+1|k}\big),
+    \label{eq:circle_axis}
+\end{equation}
+
+The direction of travel tangent vector $t^E$, can then be found for both points by noting that the tangent vector must be perpendicular to the N-vector and $\nu^E$. See \autoref{eq:circle_direction} and \autoref{fig:nvector_frame_turn} (b).
+
+\begin{equation}
+    t^E_k = \nu^E \times n^E_{k|k}, \qquad t^E_{k+1} = \nu^E \times n^E_{k+1|k}.
+    \label{eq:circle_direction}
+\end{equation}
+
+We now have the travel directions before ($t^E_k$) and after ($t^E_{k+1}$) and their local North-East frames. Since all are unit vectors, we remember that the dot product of two unit vectors equals the cosine of the angle between them. Also remember that $\sin(x) = \cos(90\deg - x)$. \autoref{fig:nvector_heading} illustrates the two frames.
+
+\begin{equation}
+    \big(\hat{N}^E_{k}\big)^T t^E_{k} = \cos\alpha_k, \quad
+    \big(\hat{E}^E_{k}\big)^T t^E_{k} = \cos\big(90^\circ - \alpha_k\big) = \sin\alpha_k
+    \label{eq:projections}
+\end{equation}
+
+\autoref{eq:projections} also hold for the predicted states, leading to the two angles $\alpha_k$ and $\alpha_{k+1}$ being found by \autoref{eq:headings}. Since the direction of travel is the same, any difference in $\alpha$ must be due to a rotation of the local North-East frame. 
+
+\begin{equation}
+    \alpha_k = \operatorname{atan2}\Big(\big(\hat{E}^E_{k}\big)^T t^E_{k},\ \big(\hat{N}^E_{k}\big)^T t^E_{k}\Big), \qquad
+    \alpha_{k+1} = \operatorname{atan2}\Big(\big(\hat{E}^E_{k+1}\big)^T t^E_{k+1},\ \big(\hat{N}^E_{k+1}\big)^T t^E_{k+1}\Big).
+    \label{eq:headings}
+\end{equation}
+
+\begin{figure}[htbp]
+    \centering
+    % generated by Code/fig_heading.py
+    \includegraphics[width=0.7\textwidth]{Images/nvector_heading.pdf}
+    \caption{An illustration of the heading of \autoref{eq:headings} being changed after prediction. The effect is greatly overstated.}
+    \label{fig:nvector_heading}
+\end{figure}
+\medskip
+
+Having found the rotation of the local frame $\Delta\psi = \alpha_{k+1} - \alpha_k$, we can correct the velocity and covariance by defining the following rotation matrix.
+
+\begin{equation*}
+    T = \begin{bmatrix} \cos\Delta\psi & -\sin\Delta\psi \\ \sin\Delta\psi & \cos\Delta\psi 
+    \end{bmatrix},
+\end{equation*} 
+
+Since the covariance is a four by four matrix, we construct the corresponding block diagonal matrix $\mathcal{T} = \operatorname{blkdiag}(T, T)$. Velocity and covariance is then finally re-expressed by \autoref{eq:final_rotation}. Here the velocity is simply rotated while the covariance is re-expressed by the standard transformation of a tensor.
+
+\begin{equation}
+    v^N_{k+1|k} = T\, v^N_{k|k}, \qquad P_{k+1|k} = F \big(\mathcal{T} P_{k|k} \mathcal{T}^T\big) F^T + Q^N.
+    \label{eq:final_rotation}
+\end{equation}
 
 % =====================================================================
 \subsection{Gating using N-vector}
 \label{sec:nvector-gating}
-Gating is important.
-\begin{itemize}
-    \item Chapter~\ref{sec:mtt} already introduces gating and the cheap angle test of \cite{b_gade_2024} (Section~\ref{sec:anatomy}); here only how it works on the sphere. Keep it short.
-    \item The exact test: the Mahalanobis distance of the innovation from step 1, in the local frame of the predicted position, $(\epsilon^N_k)^{\mathsf{T}} S_k^{-1} \epsilon^N_k < \gamma$ (\cite[Sec.~III, eq.~16]{b_gade_2024}).
-    \item Before it, a cheap test on the angle between the predicted n-vector and the measurement, against the largest possible gate radius: a measurement beyond it is clearly outside, and the Mahalanobis test is skipped (eq.~15 and the flowchart). The cosine of the angle is one dot product of n-vectors.
-    \item Angles are computed as $\operatorname{atan2}(\lVert a \times b \rVert,\, a \cdot b)$, which is accurate also for small angles. One sentence, no comparison with the paper.
-    \item The paper also forms clusters from borders on the sphere and gates measurement pairs for initiation (Sec.~III.B--D). One sentence; why this PMBM needs neither is in Chapter~\ref{sec:implementation}.
-    \item Novel?
-\end{itemize}
+The exact gate on the sphere is the ellipsoidal gate of \autoref{sec:anatomy}. A measurement falls inside the gate of a predicted target if the squared Mahalanobis distance of the innovation is below a threshold $\gamma$,
+\begin{equation}
+    d^2 = \big(\epsilon^N_k\big)^T S_k^{-1}\, \epsilon^N_k < \gamma,
+    \label{eq:nvector_gate}
+\end{equation}
+where $\epsilon^N_k$ is the local North-East innovation of step~1 and $S_k$ its covariance from step~2 \cite[eq.~16]{b_gade_2024}. Evaluating \autoref{eq:nvector_gate} for every pair of target and measurement is expensive when both number in the thousands. A common remedy is to gate in stages, where a cheap and coarse test discards clearly distant pairs before the exact test \cite[p.~335]{blackman_popoli}. \textcite{b_gade_2024} propose such a staged gate on the sphere and combine it with clustering.
+\medskip
+
+Their algorithm builds on the clustering of \textcite{reid_mht}, where a new measurement joins a cluster if it falls inside the gate of a track or of an earlier measurement in the cluster. Each cluster is given a border, a circle on the sphere around its tracks and earlier measurements that is wide enough to contain their gates. A measurement outside the border cannot belong to the cluster. To avoid predicting every track each time a border is computed, the gate radius of a track is widened by the distance a vessel can travel at its maximum speed since the track was last predicted. For a measurement inside the border, the angle between the measurement and each track, or each earlier measurement, is compared to the sum of their gate radii, expressed as angles. If the angle is larger, the measurement is clearly outside the gate. Only the remaining pairs are tested with \autoref{eq:nvector_gate}.
+
+\subsubsection{An adaptation to the PMBM}
+
+In a PMBM, this scheme can be simplified, and the rest of this section is our adaptation of it. Three of its parts are not needed. First, every object, whether a Bernoulli leaf or a Poisson component, is predicted to the scan time before gating (\autoref{sec:pmbm}). The widening by the maximum speed is therefore not needed. Second, new targets are initiated from the Poisson intensity. Each measurement is gated against the Poisson components rather than against earlier measurements, so no measurement-to-measurement gate is needed. Third, clusters are formed from the result of the gate (\autoref{sec:pmbm-clustering}), not the other way around, so there are no cluster borders to test against. What remains is a cheap test of each object against each measurement, followed by \autoref{eq:nvector_gate}.
+\medskip
+
+Let $n^E$ be the predicted position of an object, $z^E$ a measurement and $\theta$ the angle between them. Since the PMBM gates with the combined covariance $S = HPH^T + R^N$, we use a single radius computed from $S$, instead of one radius for the object and one for the measurement. The measurement is clearly outside the gate if
+\begin{equation}
+    \theta \geq \rho, \qquad \rho = \frac{\sqrt{\gamma\, \lambda_{\max}(S)}}{r},
+    \label{eq:nvector_pretest}
+\end{equation}
+where $\lambda_{\max}(S)$ is the largest eigenvalue of $S$, so that $\sqrt{\gamma\, \lambda_{\max}(S)}$ is the longest semi-axis of the gate ellipse. Since $(n^E)^T z^E = \cos\theta$, the test only requires a dot product: $\theta \geq \rho$ exactly when $(n^E)^T z^E \leq \cos\rho$.
+\medskip
+
+The pre-test never discards a measurement that \autoref{eq:nvector_gate} would keep. Since $S$ is symmetric and positive definite, $d^2 \geq \lVert\epsilon\rVert^2 / \lambda_{\max}(S)$. A measurement inside the gate therefore has $\lVert\epsilon\rVert < \sqrt{\gamma\, \lambda_{\max}(S)} = r\rho$. When the innovation is computed as the distance along the sphere, $\lVert\epsilon\rVert = r\theta$, and thus $\theta < \rho$.\footnote{If the innovation is instead computed as the horizontal part of the straight-line difference (Example~1 in \cite{ffi_nvector}), then $\lVert\epsilon\rVert = r\sin\theta$, and the same argument holds with $\rho = \arcsin\big(\sqrt{\gamma\, \lambda_{\max}(S)}/r\big)$.} The pre-test thus removes work, not measurements: the gated set is the same as when \autoref{eq:nvector_gate} is evaluated for every pair. The single radius is also never larger than the sum of separate radii for the object and the measurement, since $\lambda_{\max}(HPH^T + R^N) \leq \lambda_{\max}(HPH^T) + \lambda_{\max}(R^N)$ and $\sqrt{a + b} \leq \sqrt{a} + \sqrt{b}$. How the test is evaluated for all pairs at once, and how it was verified, is covered in \autoref{sec:impl-nvector}.
+
+%\begin{itemize}
+%    \item Structure: first the scheme of \cite[Sec.~III]{b_gade_2024}, cited; then, in its own part opened by ``In a PMBM'', the adaptation of this work. No sentence mixes the two.
+%    \item Not novel as an idea: gating in stages, a cheap coarse test before the exact one, is standard (\cite[p.~335]{blackman_popoli}, rectangular before ellipsoidal; the paper says so itself). Do not list the adaptation as a contribution.
+%    \item \textbf{The paper's scheme}
+%    \begin{itemize}
+%        \item The exact test: the ellipsoidal gate of Section~\ref{sec:anatomy}, $d^2 = \epsilon^{\mathsf{T}} S^{-1} \epsilon < \gamma$, with the innovation of step 1 in the local frame of the predicted position (eq.~16).
+%        \item The aim: compute the Mahalanobis distance as few times as possible when there are thousands of targets.
+%        \item Built on the clustering of \textcite{reid_mht}: a measurement joins a cluster if it falls in the gate of a track or of an earlier measurement in the cluster.
+%        \item Cluster border (III.B--C): a circle on the sphere around the tracks and earlier measurements of a cluster, wide enough to hold their gates. A measurement outside it cannot belong to the cluster. A track's radius includes $v_{\max}(t - t_b)$, so the tracks need not be predicted each time a border is computed.
+%        \item Inside the border: a gate against earlier measurements (III.D, for initiation) and against tracks (III.E). Track $b$ and measurement $m$: clearly outside if the angle between them exceeds $q_b + q_m$, the longest radii of the track's and the measurement's gate ellipses divided by $r$ (eq.~15). Only the remaining pairs get the Mahalanobis test.
+%    \end{itemize}
+%    \item \textbf{The adaptation to the PMBM} (this work)
+%    \begin{itemize}
+%        \item Every object, Bernoulli leaf or Poisson component, is predicted to the scan time before gating (Section~\ref{sec:pmbm-update}), so the $v_{\max}$ term is not needed.
+%        \item New targets come from the Poisson intensity: each measurement is gated against the Poisson components, not against earlier measurements. No measurement-to-measurement gate.
+%        \item Clusters are formed from the result of the gate (Section~\ref{sec:pmbm-clustering}), not the other way round. No cluster borders.
+%        \item What remains: one angle test per object and measurement, then the Mahalanobis test.
+%        \item The pre-test: clearly outside if $\theta \geq \rho$, with $\theta$ the angle between the predicted n-vector and the measurement and $\rho = \sqrt{\gamma\, \lambda_{\max}(S)}/r$. One radius from $S = HPH^{\mathsf{T}} + R$, since the PMBM gates with the combined covariance. Needs only the dot product: $\theta \geq \rho \Leftrightarrow n^{\mathsf{T}} z \leq \cos\rho$. Angles computed as $\operatorname{atan2}(\lVert a \times b \rVert, a \cdot b)$ where needed (accurate for small angles).
+%        \item It never discards a measurement the exact test keeps: $d^2 \geq \lVert\epsilon\rVert^2/\lambda_{\max}(S)$, so $d^2 < \gamma$ gives $\lVert\epsilon\rVert < r\rho$; with the innovation as a distance along the sphere, $\lVert\epsilon\rVert = r\theta$, so $\theta < \rho$. Footnote: with the straight-line difference of Example~1 in \cite{ffi_nvector}, $\lVert\epsilon\rVert = r\sin\theta$ and $\rho = \arcsin(\sqrt{\gamma \lambda_{\max}(S)}/r)$.
+%        \item The radius is never larger than the sum of two radii: $\lambda_{\max}(HPH^{\mathsf{T}} + R) \leq \lambda_{\max}(HPH^{\mathsf{T}}) + \lambda_{\max}(R)$ and $\sqrt{a + b} \leq \sqrt{a} + \sqrt{b}$. State as a fact, not ``better than the paper''.
+%        \item Result: the gated set of the Mahalanobis test on every pair. How all pairs are tested at once, and the verification (0 mismatches over 4609 gated pairs), in Section~\ref{sec:impl-nvector}.
+%    \end{itemize}
+%\end{itemize}
