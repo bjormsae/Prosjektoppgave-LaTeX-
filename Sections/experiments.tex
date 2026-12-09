@@ -190,6 +190,6 @@ R & Recycling (Section~\ref{sec:impl-recycling}): the tracker of every other run
         \item the time limits keep the campaign within a night: without them, the stock code at 100~km and $10^{-7}$~m$^{-2}$ alone would take about 8~h. S and C are not run there (3300 measurements per scan) \TODO{source: method.md s5.2}. % source: D12
     \end{itemize}
     \item Lane revisit runs: the same 240~min at every revisit time, so every point sees the same vessels; a warm-up of 5 scans, since confirming a track takes detections, not time, and 900~s gives only 16 scans. % source: D11; campaign plan, study 3a
-    \item Mid-coast runs: by the error budget (Section~\ref{sec:nvector-error}) the single plane's error needs hundreds of km and long gaps between scans; 3 seeds, since the comparison is paired on the same measurements. % source: D11, D12; method.md s5.1
+    \item Mid-coast runs: by the error budget (Section~\ref{sec:res-geometry-error}) the single plane's error needs hundreds of km and long gaps between scans; 3 seeds, since the comparison is paired on the same measurements. % source: D11, D12; method.md s5.1
     \item Time-of-day runs: start times instead of seeds, to cover more of the AIS data. Only the default start times were checked for AIS gaps. % source: D11; campaign plan, study 4b
 \end{itemize}

@@ -1,41 +1,32 @@
 \section{Tracking on a sphere}
 \label{sec:nvector}
-\begin{itemize}
-    \item Rule for this chapter: theory only. The n-vector formulation of \cite{b_gade_2024} as the paper states it, with the missing rotation of velocity and covariance added (Section~\ref{sec:nvector-transport}).
-    \item How it is implemented (an equivalent direct form with an anchor per Gaussian) and how it is wired into the PMBM is in Chapter~\ref{sec:implementation}.
-    \item Opening: why geometry matters for wide areas and long revisits, and the link to RQ2 (Section~\ref{sec:rq}).
-\end{itemize}
+
+We aim to develop a tracker that can cover large geographical areas. This chapter outlines the geometric part of our approach to this problem. \autoref{sec:nvector-representation} presents N-vector as a consistent representation of global position. A potential issue of tracking moving vessels over large geographical areas is error introduced by flat projections of the earth's curvature. \autoref{sec:tracking_n_vector} outlines an algorithm by \textcite{b_gade_2024} which extends the CV model to predict along the earth's curvature. In \autoref{sec:nvector-transport} we supply the detailed equations left out by \cite{b_gade_2024}. Together, these sections provide the equations needed to implement the N-vector position and exact CV-model in a tracker. In later experiments (\autoref{sec:res-geometry}) we investigate whether the N-vector geometry improves tracking accuracy. This is tested in relation to long revisit times and large geographical areas. \autoref{sec:nvector-gating} shows how gating can be sped up using N-vector geometry. \TODO{novel?}
 
 \subsection{N-vector as a position representation}
-When tracking objects on earth over large distances, we require some way of representing global position. One of the most popular representations is latitude/longitude. However, this representation suffers from singularities at the poles and is discontinuous at the Date line. An alternative representation is N-vector \parencite{k_gade_2010}. It is defined as a 3D unit normal vector to the surface of earth and is expressed in an earth fixed coordinate frame $E$. Further descriptions will therefore use $n^E$ to denote n-vectors in coordinate frame $E$. N-vectors does not suffer from discontinuities or singularities, and many problems can be solved by simple vector algebra \parencite{k_gade_2010}. 
-\begin{itemize}
-    \item The operations used in the rest of the chapter: the angle between two n-vectors (the $\operatorname{atan2}$ form, accurate for small angles), the local North-East frame at a point, and the conversions between n-vectors and local North-East offsets (the examples in \cite{ffi_nvector}).
-    \item Spherical Earth with mean radius $r = 6371$~km; the ellipsoid changes distances by about 0.3\,\%, ignored as in \cite{b_gade_2024}.
-\end{itemize}
+\label{sec:nvector-representation}
+When tracking objects on earth over large distances, we require some way of representing global position. One of the most popular representations is latitude/longitude. However, this representation suffers from singularities at the poles and is discontinuous at the Date line. An alternative representation is N-vector \parencite{k_gade_2010}. It is defined as a 3D unit normal vector to the surface of earth and is expressed in an earth fixed coordinate frame $E$. Further descriptions will therefore use $n^E$ to denote n-vectors in coordinate frame $E$. N-vectors does not suffer from discontinuities or singularities, and many problems can be solved by simple vector algebra \parencite{k_gade_2010}.
+%\begin{itemize}
+%    \item The operations used in the rest of the chapter: the angle between two n-vectors (the $\operatorname{atan2}$ form, accurate for small angles), the local North-East frame at a point, and the conversions between n-vectors and local North-East offsets (the examples in \cite{ffi_nvector}).
+%    \item The local axes at $n^E$, needed in Section~\ref{sec:nvector-transport}: $\hat{E} = \operatorname{unit}(k^E \times n^E)$, $\hat{N} = n^E \times \hat{E}$, with $k^E$ the direction of the North pole (code: \texttt{nvector\_utils.axes}; check the form against \cite{k_gade_2010} or \cite{ffi_nvector} before citing). A vector $v^E$ in the tangent plane has North-East components $v^N = [\hat{N}\ \hat{E}]^{\mathsf{T}} v^E$.
+%    \item Spherical Earth with mean radius $r = 6371$~km; the ellipsoid changes distances by about 0.3\,\%, ignored as in \cite{b_gade_2024}.
+%\end{itemize}
 
 \subsection{Tracking using N-vector}
 \label{sec:tracking_n_vector}
-One of the issues of tracking moving vessels over large geographical areas is error introduced by the curvature of the earth. One might think that such errors are way too small to be worth compensating for, but consider a case with a fast moving vessel and infrequent measurements. A satellite based measurement might only arrive every 1.5 hours and a fast moving vessel can cover 50 to 80 kilometers during that time. DEFINE THE AMOUNT OF ERROR. A tempting approach is therefore to do the Chapman - Kolmogorov prediction along the earths' curvature, and only use flat earth approximations for the local Bayes update. The following description of a prediction and Kalman update using N-vector formulation is outlined in \parencite{b_gade_2024}, so this is merely a presentation of that work. I will now present a single step of the estimation cycle using a single measurement. It is worth noting that there is a sign convention difference between the algorithm presented in \parencite{b_gade_2024} and what will be presented here. This is due to the way the error state is defined, but it makes no difference in the actual implementation.
-\begin{itemize}
-    \item Replace ``DEFINE THE AMOUNT OF ERROR'' with a pointer to Section~\ref{sec:nvector-error}.
-    \item Present the paper's formulation in one consistent version. Where the paper is ambiguous or inconsistent, add a short note or footnote:
-    \begin{itemize}
-        \item the frame the velocity correction is expressed in (the paper says the frame at $n_{k+1|k}$; it is the frame at $n_{k|k-1}$);
-        \item the sign of the correction (the innovation and the error-state gain use opposite conventions);
-        \item the step 4 re-expression of the velocity, which the paper does not specify, and the covariance, which it does not re-express (Section~\ref{sec:nvector-transport}).
-    \end{itemize}
-\end{itemize}
-
+We now present the algorithm outlined by \textcite{b_gade_2024}. It is based on the idea that long revisit times means that vessels are predicted over large distances. A tempting approach is therefore to do the prediction along the earths' curvature, and only use flat earth approximations for a local Bayes update. The equations cover the prediction and Kalman update using N-vector for a single target measurement correspondence. As covered in \autoref{sec:pmbm}, this is enough to cover everything needed by the PMBM filter, since targets are predicted independently and local hypotheses are just updated with a single measurement. $F$ and $Q^N$ are the CV model matrices derived in \autoref{sec:model-this-work} where $N$ is added to emphasize that the noise is defined in the local North-East frame. It is worth noting that there is a sign convention difference between the algorithm presented in \parencite{b_gade_2024} and what will be presented here. This is due to the way the error state is defined, but it makes no difference in the actual implementation.
 \medskip
 
 \textbf{Step 0: The prior} \\
 From the last estimation cycle we have predicted position $n^E_{k \vert k-1}$ as an N-vector. A measurement $n^E_{k, meas}$ is received. The measurement is expressed in the same global N-vector frame as the predicted position.
+\medskip
 
 \textbf{Step 1: The innovation} \\
-The measurement and predicted position is assumed close enough so that their difference can be expressed in the local East - North frame centered around the predicted position $n^E_{k \vert k-1}$. This can trivially be achieved by following the steps in Example 1 at \parencite{ffi_nvector}. We denote this local East - North innovation by $\epsilon^N_k$
+The measurement and predicted position is assumed close enough so that their difference can be expressed in the local North-East frame centered around the predicted position $n^E_{k \vert k-1}$. Gating ensures that this assumption holds. Their difference can trivially be computed by following the steps in Example 1 at \parencite{ffi_nvector}. We denote this local North-East innovation by $\epsilon^N_k$
+\medskip
 
 \textbf{Step 2: Local Kalman update} \\
-Using the 2D innovation $\epsilon^N_k$ we can do a standard Kalman filter update calculation. The resulting states, $\widehat{\delta p}_{k \vert k-1}$ and $\widehat{\delta v}_{k \vert k-1}$, can be thought of as the estimated error in position and velocity. For completeness the equations will be stated explicitly. 
+Using the 2D innovation $\epsilon^N_k$ we can do a standard Kalman filter update calculation. The resulting states, $\widehat{\delta p}_{k \vert k-1}$ and $\widehat{\delta v}_{k \vert k-1}$, can be thought of as the estimated error in position and velocity. For completeness the equations will be stated explicitly.
 
 \begin{align}
 S_k &= H P_{k|k-1} H^T + R^N_k, \\[4pt]
@@ -48,18 +39,20 @@ K_k &= P_{k|k-1} H^T S_k^{-1}, \\[4pt]
 P_{k|k} &= (I - K_k H)\, P_{k|k-1}.
 \end{align}
 
-Two things worth noting; for a positional measurement, as we have in this example, we simply use $H = [I \: 0]$. Also, the measurement covariance matrix $R^N_k$ should be defined in the local East - North frame, the same as $\epsilon^N_k$.
+Two things worth noting; for a positional measurement, we simply use $H = \begin{bmatrix} I & 0 \end{bmatrix}$ (\autoref{sec:model-this-work}). Also, the measurement covariance matrix $R^N_k$ should be defined in the local North-East frame, the same as $\epsilon^N_k$.
+\medskip
 
 \textbf{Step 3: injection} \\
-Using the error estimates $\widehat{\delta p}_{k \vert k-1}$ and $\widehat{\delta v}_{k \vert k-1}$, we can now update the predicted states $n^E_{k \vert k-1}$ and $v^N_{k \vert k-1}$. Injection of the velocity is straightforward while the corrected position is obtained by following Example 2 in \parencite{ffi_nvector}. This operation is denoted by the function $g$.
+Using the error estimates $\widehat{\delta p}_{k \vert k-1}$ and $\widehat{\delta v}_{k \vert k-1}$, we can now update the predicted states $n^E_{k \vert k-1}$ and $v^N_{k \vert k-1}$. Injection of the velocity is straightforward while the corrected position is obtained by following Example 2 in \parencite{ffi_nvector}. This operation is denoted by the function $\operatorname{move}$.
 
 \begin{align}
     v^N_{k \vert k} &= v^N_{k \vert k-1} + \widehat{\delta v}_{k \vert k-1} \\
-    n^E_{k \vert k} &= g(n^E_{k \vert k-1}, \widehat{\delta p}_{k \vert k-1})
+    n^E_{k \vert k} &= \operatorname{move}(n^E_{k \vert k-1}, \widehat{\delta p}_{k \vert k-1})
 \end{align}
+\medskip
 
 \textbf{Step 4: Great circle prediction} \\
-Prediction is done using a constant velocity model along the curvature of the earth. The predicted N-vector is given by \autoref{eq:great_circle_prediction} while the velocity is unchanged. However, we still need to reexpress the velocity in the local East - North frame of the new predicted point $n^E_{k+1 \vert k}$.
+Prediction is done using a constant velocity model along the curvature of the earth. The predicted N-vector is given by \autoref{eq:great_circle_prediction} while the velocity is unchanged. However, we still need to re-express the velocity and the covariance in the local North-East frame of the new predicted point $n^E_{k+1 \vert k} (\autoref{sec:nvector-transport})$.
 
 \begin{equation}
     n^{E}_{k+1|k} = n^{E}_{k|k} \cdot \cos \left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r} \right)
@@ -77,14 +70,15 @@ Note that $\lvert v_{k|k}\rvert$ is independent of frame. This is because the le
 The covariance $P_{k+1 \vert k}$ is also predicted. This is done by the standard Kalman filter prediction with the standard constant velocity matrix $F$.
 
 \begin{equation}
-    P_{k+1 \vert k} = F P_{k \vert k} F^T + Q^N , \quad 
+    P_{k+1 \vert k} = F P_{k \vert k} F^T + Q^N , \quad
     F = \begin{bmatrix}
         I & \Delta t I \\
-        0 & I 
+        0 & I
     \end{bmatrix}
 \end{equation}
 
 The convoluted position prediction alongside the simple covariance prediction might look dubious at first glance, but the underlying constant velocity model is the same. It is just mapped to the great circle approximation of the earth in the position. The covariance is still defined in the 2D plane locally.
+\medskip
 
 \textbf{Step 5: Repeat} \\
 Use the predicted position and velocity, $n^{E}_{k+1|k}$ and $v^N_{k+1 \vert k}$, as inputs to the next estimation cycle when a new measurement is received.
@@ -92,30 +86,54 @@ Use the predicted position and velocity, $n^{E}_{k+1|k}$ and $v^N_{k+1 \vert k}$
 \subsection{Re-expressing velocity and covariance along the great circle}
 \label{sec:nvector-transport}
 \begin{itemize}
-    \item The addition to \cite{b_gade_2024}: it completes step 4.
-    \item The local North-East frame turns as it moves along the great circle. Its North axis rotates by $\Delta\psi \approx (s/r)\tan(\text{lat})\sin(\text{az})$ after a distance $s$ (3.9$^\circ$ after 250~km at 60$^\circ$\,N).
-    \item The velocity and the covariance must therefore be rotated by $\Delta\psi$ whenever the position moves to a new frame: $v \leftarrow T v$ and $P \leftarrow T P T^{\mathsf{T}}$, with $T$ the rotation acting on the position and velocity blocks.
-    \item Without the rotation, keeping the North and East components fixed gives a constant-heading path: 17~km off the great circle after 360~km at 60$^\circ$\,N, and 3.4\,\% / 6.9\,\% error in $P$ after 100 / 200~km.
-    \item Great circle versus rhumb line: vessels on autopilot hold a compass heading, which is closer to a rhumb line. State the choice made here (great circle, as the paper) and leave the decision on AIS data to the thesis.
-    \item The verification (against the nvector library and a Monte Carlo through the exact spherical map) belongs in Chapter~\ref{sec:implementation} or the results.
+    \item What this section does: it completes step 4. \autoref{eq:great_circle_prediction} moves the position; the velocity $v^N_{k|k}$ is still in North-East components at $n^E_{k|k}$, and must be re-expressed in the frame at $n^E_{k+1|k}$. The same holds for $P_{k+1|k}$, which is expressed in the same axes.
+    \item Why the two frames differ: the North-East frame belongs to its point. North points along the local meridian towards the pole, and the meridians converge towards the poles. A target that moves East at 60$^\circ$\,N arrives at a point where North points in a different direction than where it started.
+    \item The two frames lie in different tangent planes, so ``the angle between them'' needs a common reference. The great circle the target moves along gives one: under the constant-velocity model on the sphere, the target keeps moving along this circle at the same speed. Measure each frame against the direction of the circle at its own point.
+    \item Heading at the start, from the North-East components of $v^N_{k|k}$:
+    \begin{equation*}
+        \alpha_k = \operatorname{atan2}\big(v_E,\, v_N\big).
+    \end{equation*}
+    \item Heading at the predicted point: the direction of the circle at $n^E_{k+1|k}$ is the time derivative of \autoref{eq:great_circle_prediction}, normalized,
+    \begin{equation*}
+        t_{k+1} = -\,n^E_{k|k} \sin\theta + \operatorname{unit}\big(v^E_{k|k}\big) \cos\theta, \qquad \theta = \frac{\lvert v_{k|k}\rvert\, \Delta t}{r},
+    \end{equation*}
+    and its azimuth in the axes $\hat{N}_{k+1}$, $\hat{E}_{k+1}$ at $n^E_{k+1|k}$ (Section~\ref{sec:nvector-representation}) is
+    \begin{equation*}
+        \alpha_{k+1} = \operatorname{atan2}\big(\hat{E}_{k+1}^{\mathsf{T}} t_{k+1},\, \hat{N}_{k+1}^{\mathsf{T}} t_{k+1}\big).
+    \end{equation*}
+    \item Relative to the path, the frame has turned by $\Delta\psi = \alpha_{k+1} - \alpha_k$. The velocity keeps its speed and points along the circle, so its components are rotated by $\Delta\psi$:
+    \begin{equation*}
+        v^N_{k+1|k} = T\, v^N_{k|k}, \qquad
+        T = \begin{bmatrix} \cos\Delta\psi & -\sin\Delta\psi \\ \sin\Delta\psi & \cos\Delta\psi \end{bmatrix}
+        \quad \text{(components ordered North, East).}
+    \end{equation*}
+    This replaces the ``re-expressed in the new N-frame'' equation of step 4. A target at rest does not move, and $T = I$.
+    \item Covariance: the whole frame has turned, so every direction turns by the same $\Delta\psi$, the position block of $P$ as well as the velocity block (the position uncertainty is a North-East offset around the predicted point). With the state ordered $[\mathbf{p};\, \mathbf{v}]$ as in Section~\ref{sec:model-this-work} and $\mathcal{T} = \operatorname{blkdiag}(T, T)$:
+    \begin{equation*}
+        P_{k+1|k} = \mathcal{T} \big(F P_{k|k} F^{\mathsf{T}} + Q\big) \mathcal{T}^{\mathsf{T}} = F \big(\mathcal{T} P_{k|k} \mathcal{T}^{\mathsf{T}}\big) F^{\mathsf{T}} + Q.
+    \end{equation*}
+    The second form holds because each block of $F$ and $Q$ is a scalar times $I_2$ (Section~\ref{sec:model-this-work}, $\mathbf{D} = \sigma_a^2 I_2$), so they commute with $\mathcal{T}$ and $\mathcal{T} Q \mathcal{T}^{\mathsf{T}} = Q$. The process noise is isotropic and does not care about the turn; only the uncertainty carried from $P_{k|k}$ is turned. (The commuting is also used by the smoother in the code, NVECTOR.md \S3.10.)
+    \item Size of the turn for a short step of length $s = \lvert v \rvert \Delta t$: $\Delta\psi \approx (s/r)\tan(\text{lat})\sin(\alpha_k)$. Zero for North-South travel and at the equator, largest for East-West travel at high latitude: 3.9$^\circ$ after 250~km heading East at 60$^\circ$\,N (NVECTOR.md \S1 and \S6: 3.89$^\circ$).
+    \item Optional reference for the rate: in inertial navigation the turn of the local North-East-Down frame is the ``transport rate'', with vertical component $v_E \tan(\text{lat})/r$, which is $\Delta\psi$ per unit time. Candidates: Groves, \emph{Principles of GNSS, Inertial, and Multisensor Integrated Navigation Systems}; Fossen's handbook of marine craft. Not checked: verify the equation before adding a bib entry. The derivation above stands without it.
+    \item What is lost without the turn (NVECTOR.md \S6, test values):
+    \begin{itemize}
+        \item keeping the North and East components fixed holds a constant compass heading instead of the great circle: 17.3~km off the great circle after 60 steps of 600~s (360~km) heading East at 60$^\circ$\,N;
+        \item the covariance is wrongly oriented: 3.4\,\% / 6.9\,\% error after 100 / 200~km of travel, against a Monte Carlo through the exact spherical map.
+    \end{itemize}
+    \item Great circle versus rhumb line: vessels on autopilot hold a compass heading, which is closer to a rhumb line. The two differ by about $s^2 \tan(\text{lat}) \sin(\alpha)/(2r)$: about 14~m after 10~km, 180~m after 36~km and 17~km after 360~km of travel at 60$^\circ$\,N (NVECTOR.md \S7). State the choice made here (great circle, as the paper) and leave the decision on AIS data to the thesis.
+    \item Figure (planned, one point: the North axis turns along the path): a great circle at high latitude between $n^E_{k|k}$ and $n^E_{k+1|k}$, the North and East axes at both points, the circle's direction at both, the headings $\alpha_k$, $\alpha_{k+1}$ and the turn $\Delta\psi$. Exaggerate the step so the turn is visible.
+    \item The verification (against the nvector library and a Monte Carlo through the exact spherical map; with the turn the covariance error is 0.17\,\% / 0.30\,\%, Monte Carlo noise 0.22\,\%) belongs in Chapter~\ref{sec:implementation}.
 \end{itemize}
 
 % =====================================================================
 \subsection{Gating using N-vector}
+\label{sec:nvector-gating}
 Gating is important.
 \begin{itemize}
-    \item The gating of \cite[Sec.~III]{b_gade_2024}: the Mahalanobis test in the local frame of the predicted position (paper eq.~16), preceded by a cheap ``clearly outside'' test on the angle between n-vectors against the largest possible gate radius (eq.~15 and the flowchart).
-    \item Use the $\operatorname{atan2}$ form for angles: $\cos^{-1}$ loses accuracy for small angles, and eq.~12 compares a chord with an arc.
-    \item The paper's cluster borders (III.B--C) and measurement-to-measurement gate (III.D): describe briefly. Why they are not needed in this PMBM is an implementation matter (Chapter~\ref{sec:implementation}).
-\end{itemize}
-
-% =====================================================================
-\subsection{How large is the curvature error?}
-\label{sec:nvector-error}
-\begin{itemize}
-    \item Analytic statement, no experiment: compare a single flat plane at the region centre with the great circle.
-    \item Constant velocity in one plane versus the great circle: at most 2~m after 36~km of travel within 100~km of the plane centre, 14~m at 300~km from it, and about 100~m after 360~km of travel at 100~km from it.
-    \item The paper's ``$\approx$\,5~km'' (Fig.~9) is a straight line in 3-D ECEF: almost all of it is height above the surface (0.13~km horizontal after 250~km).
-    \item Consequence: no measurable gain is expected at the scale of this project (radius up to 100~km, revisits up to 900~s); a gain needs hundreds of km of travel between updates or long gaps. This is the expectation that the results test (RQ2).
-    \item The error-budget figure itself goes in the results.
+    \item Chapter~\ref{sec:mtt} already introduces gating and the cheap angle test of \cite{b_gade_2024} (Section~\ref{sec:anatomy}); here only how it works on the sphere. Keep it short.
+    \item The exact test: the Mahalanobis distance of the innovation from step 1, in the local frame of the predicted position, $(\epsilon^N_k)^{\mathsf{T}} S_k^{-1} \epsilon^N_k < \gamma$ (\cite[Sec.~III, eq.~16]{b_gade_2024}).
+    \item Before it, a cheap test on the angle between the predicted n-vector and the measurement, against the largest possible gate radius: a measurement beyond it is clearly outside, and the Mahalanobis test is skipped (eq.~15 and the flowchart). The cosine of the angle is one dot product of n-vectors.
+    \item Angles are computed as $\operatorname{atan2}(\lVert a \times b \rVert,\, a \cdot b)$, which is accurate also for small angles. One sentence, no comparison with the paper.
+    \item The paper also forms clusters from borders on the sphere and gates measurement pairs for initiation (Sec.~III.B--D). One sentence; why this PMBM needs neither is in Chapter~\ref{sec:implementation}.
+    \item Novel?
 \end{itemize}

@@ -355,6 +355,18 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
     \item Runs: the lane revisit and Mid-coast runs (Table~\ref{tab:exp-runs}): the baseline (one plane) and the n-vector tracker on the same measurements.
 \end{itemize}
 
+\subsubsection{The single plane's error}
+\label{sec:res-geometry-error}
+\begin{itemize}
+    \item Moved from Chapter~\ref{sec:nvector}. Here it explains the finding; it is not presented as an expectation set before the runs.
+    \item Analytic statement, no experiment: compare a single flat plane at the region centre with the great circle.
+    \item The error comes from using one fixed plane, not from flat prediction as such: a flat constant-velocity step from the vessel's own position, in a plane centered there, follows the great circle exactly (to $10^{-9}$~m, NVECTOR.md \S3.2). The baseline uses one plane at the center of the field of view for all tracks, so its error grows with the distance from the center.
+    \item Constant velocity in one plane versus the great circle: at most 2~m after 36~km of travel within 100~km of the plane centre, 14~m at 300~km from it, and about 100~m after 360~km of travel at 100~km from it.
+    \item The paper's ``$\approx$\,5~km'' (Fig.~9) is a straight line in 3-D ECEF: almost all of it is height above the surface (0.13~km horizontal after 250~km).
+    \item Consequence: a visible difference needs hundreds of km of travel between updates or long gaps; the Mid-coast window was chosen for this (Section~\ref{sec:exp-runs}).
+    \item The error-budget figure, if any: the error against the distance from the center. Only if it makes one clear point.
+\end{itemize}
+
 \subsubsection{Windows of 35--40~km}
 
 \begin{itemize}
@@ -367,7 +379,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 
 \begin{itemize}
     \item Mid-coast runs: 250~km, about 770 moving vessels, revisit 300, 900 and 1800~s.
-    \item Over the distances a vessel travels between scans, the error budget of Section~\ref{sec:nvector-error} puts the single plane's prediction error at up to about 14~m at the window's edge.
+    \item Over the distances a vessel travels between scans, the error budget of Section~\ref{sec:res-geometry-error} puts the single plane's prediction error at up to about 14~m at the window's edge.
     \item The scores of the two modes agree within the spread over seeds at every revisit time, for both estimates (Table~\ref{tab:res-3b}).
 \end{itemize}
 
