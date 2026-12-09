@@ -319,7 +319,7 @@ Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmb
 where each cluster $l$ has its own global hypotheses and weights that sum to one. The Poisson intensity is shared by all clusters, since an undetected target can be detected anywhere.
 \medskip
 
-The benefit of clustering is twofold. Smaller cost matrices makes Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster gives better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large or sparse scenes.
+The benefit of clustering is twofold. Smaller cost matrices makes Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster gives better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large scenes with well separated targets.
 
 % =====================================================================
 \subsection{Estimation}
@@ -338,4 +338,4 @@ Estimator two finds the MAP estimate for the number of targets $n^*$ by the card
 Estimator three is similar to estimator one. It also picks a single global hypothesis, but reports the Bernoullis with $r \geq 0.5$. This is where existence becomes more likely than non-existence. Where it differs is how the hypothesis is chosen. Where estimator one picks the highest weight hypothesis, we here weigh existence up against the local hypothesis weights such that certain existence is rewarded.
 \medskip
 
-All three estimators are unique while relying on a single global hypothesis. This shows the amount of creativity that can be had in designing estimators for multi hypothesis trackers \textcite{garcia_2018_pmbm} reports that estimator one gave the lowest error for $\PD \geq 0.9$, while estimator two gave the lowest error for lower $\PD$. We use estimator one in this work.
+All three estimators are unique while relying on a single global hypothesis. This shows the amount of creativity that can be had in designing estimators for multi hypothesis trackers \textcite{garcia_2018_pmbm} reports that estimator one gave the lowest error for $\PD \geq 0.9$, while estimator two gave the lowest error for lower $\PD$. We build upon estimator one in this work.
