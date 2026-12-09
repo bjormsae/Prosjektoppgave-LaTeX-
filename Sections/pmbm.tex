@@ -1,10 +1,11 @@
 \section{The PMBM filter}
 \label{sec:pmbm}
-\begin{itemize}
-    \item Rule for this chapter: the standard PMBM as the literature defines it (\cite{garcia_2018_pmbm}). The choices and deviations of this work go in Chapter~\ref{sec:implementation}.
-    \item Add a notation table that matches Section~\ref{sec:formulation}.
-    \item The flow figure is taken from \cite{chalmers_mot_course}: redraw it, or make sure the caption and permission are in order.
-\end{itemize}
+%\begin{itemize}
+%    \item Rule for this chapter: the standard PMBM as the literature defines it (\cite{garcia_2018_pmbm}). The choices and deviations of this work go in Chapter~\ref{sec:implementation}.
+%    \item Add a notation table that matches Section~\ref{sec:formulation}. The two chapters clash now: Section~\ref{sec:formulation} writes a single state as $\mathbf{x}$ and the set as $X_k$, this chapter writes the set as $\mathbf{x}_k$ and a single state as $x$ (the convention of \cite{garcia_2018_pmbm}). Pick one, or state the switch in the table.
+%    \item The opening paragraph repeats the conjugate-prior argument of Section~\ref{sec:mtt-choice}. One sentence with a back-reference is enough here.
+%    \item The flow figure is taken from \cite{chalmers_mot_course}: redraw it, or make sure the caption and permission are in order.
+%\end{itemize}
 
 Introduced by \textcite{williams_pmbm_2015}, the PMBM filter is the exact conjugate prior for the standard model assumptions in recursive multi target tracking. \textcite{garcia_2018_pmbm} and \textcite{garcia_2017_pmbm} finds that, with standard reduction techniques, the PMBM filter can be implemented and yields better performance than comparable RFS-filters on challenging tracking scenarios. 
 \medskip
@@ -130,12 +131,14 @@ When applying linear Gaussian and constant $P_S$ assumptions, the integral simpl
 
 \subsection{PMBM update}
 \label{sec:pmbm-update}
-\begin{itemize}
-    \item Fix the notation: \autoref{eq:upd_mbm_d_w} and \autoref{eq:upd_mbm_d_p} mix $g(z \mid x)$ and $h(z \mid x)$; use $h$ as in Section~\ref{sec:formulation}. Use $\PD$ and $\PS$ consistently instead of $p_D$ and $p_S$.
-    \item State at the start that this section gives the \emph{single-target} (local) hypotheses; how they combine into global hypotheses follows in Section~\ref{sec:pmbm-da}.
-\end{itemize}
+%\begin{itemize}
+%    \item Fix the notation: \autoref{eq:upd_mbm_d_w} and \autoref{eq:upd_mbm_d_p} mix $g(z \mid x)$ and $h(z \mid x)$; use $h$ as in Section~\ref{sec:formulation}. Use $\PD$ and $\PS$ consistently instead of $p_D$ and $p_S$.
+%    \item State at the start that this section gives the \emph{single-target} (local) hypotheses; how they combine into global hypotheses follows in Section~\ref{sec:pmbm-da}.
+%    \item Gating lives here (moved from the reduction section): the gate itself is in Section~\ref{sec:anatomy}; here, define the sets it produces. $\mathcal{H}^j$ (the Poisson components that gate $z^j_k$) is used in the equations below but never defined, and the measurements gated by local hypothesis $a^i$ need a symbol too.
+%    \item Checked in \cite[Alg.~1]{garcia_2018_pmbm}: a new Bernoulli is created only for a measurement that gates at least one Poisson component. So the standard algorithm already does what Chapter~\ref{sec:implementation} lists as deviation D1. The exact update (\autoref{eq:upd_ppp_d_w}) would still give such a measurement a Bernoulli with $r = 0$ and weight $\lambda^c(z^j_k)$ (clutter). Say this here, and reword D1 in Chapter~\ref{sec:implementation} as ``as in Algorithm~1 of the paper, an approximation of the exact update''.
+%\end{itemize}
 
-Having used birth, survival and a motion model to predict in the absence of measurement, we will now move on to inference from measurements. \autoref{fig:pmbm_flow} introduces the vocabulary for the section: detections and missed detections. This is also the way hypotheses evolve, as each measurement can come from an existing target, a new target or clutter. 
+Having used birth, survival and a motion model to predict in the absence of measurement, we will now move on to inference from measurements. \autoref{fig:pmbm_flow} introduces the vocabulary for the section: detections and missed detections. This is also the way hypotheses evolve, as each measurement can come from an existing target, a new target or clutter. The updates outlined in this section are the single target updates given some data association. How these relate to data association and global hypotheses is outlined in \autoref{sec:pmbm-da}.
 \medskip
 
 To limit the number of new hypotheses generated, gating must be performed to discard very unlikely measurement $\leftrightarrow$ target combinations. This is a prerequisite to the update, so only gated measurements will be used in each specific update.
@@ -233,7 +236,7 @@ For each measurement $z^j_k$ inside the gate of local hypothesis $a^i$, a detect
     \int p_D(x)\, h(z^j_k \mid x)\, p^{i,a^i}_{k|k-1}(x)\,\mathrm{d}x, \label{eq:upd_mbm_d_w}\\
   r^{i,(a^i,j)}_{k|k} &= 1, \label{eq:upd_mbm_d_r}\\
   p^{i,(a^i,j)}_{k|k}(x) &= \frac{p_D(x)\, h(z^j_k \mid x)\, p^{i,a^i}_{k|k-1}(x)}
-    {\int p_D(x')\, g(z^j_k \mid x')\, p^{i,a^i}_{k|k-1}(x')\,\mathrm{d}x'}. \label{eq:upd_mbm_d_p}
+    {\int p_D(x')\, h(z^j_k \mid x')\, p^{i,a^i}_{k|k-1}(x')\,\mathrm{d}x'}. \label{eq:upd_mbm_d_p}
 \end{align}
 
 Under linear Gaussian assumptions and constant $p_D$, this is a standard Kalman filter update, where the weight is scaled by the predicted measurement likelihood.
@@ -251,65 +254,88 @@ Under linear Gaussian assumptions and constant $p_D$, this is a standard Kalman 
 
 
 % =====================================================================
-\subsection{Track-oriented representation}
-\label{sec:pmbm-representation}
-\label{sec:anatomy-hyp}
-\begin{itemize}
-    \item Builds on the HO/TO discussion in Section~\ref{sec:families}; the PMBM stores its hypotheses track-oriented.
-    \item Each track is a tree of single-target hypotheses, one level per scan; the leaves are its current local hypotheses.
-    \item A global hypothesis is a look-up table: one leaf per track, or none.
-    \item Why it scales: a leaf is stored once and shared by many global hypotheses; pruning a global hypothesis removes the leaves nobody references any more.
-    \item The hybrid: track-oriented storage, hypothesis-oriented generation (Murty per prior global hypothesis, Section~\ref{sec:pmbm-da}), as in \cite{garcia_2018_pmbm} and in this work.
-    \item The track trees are shown in \autoref{fig:hyprep}.
-\end{itemize}
-
-% =====================================================================
 \subsection{Global hypotheses and data association}
 \label{sec:pmbm-da}
-\begin{itemize}
-    \item The local hypotheses of Section~\ref{sec:pmbm-update} combine into global hypotheses: each prior global hypothesis picks one child per track, and each measurement is used exactly once, either by an existing track or by its own new Bernoulli (new target or clutter).
-    \item The weight of a new global hypothesis is the product of the chosen local weights, normalized over all global hypotheses.
-    \item The number of new global hypotheses grows combinatorially, so only the $k$ best are generated.
-    \item The assignment formulation (\cite{garcia_2018_pmbm}): a cost matrix with one row per measurement, a block of existing tracks and a diagonal block of new Bernoullis, with $-\infty$ (infeasible) outside the gates and off the diagonal. Costs are normalized by the missed-detection weights, so ``no measurement'' is implicit.
-    \item $k$-best assignments with Murty's method \cite{Murty}, run once per prior global hypothesis, with a budget proportional to the prior's weight.
-    \item Cost: about $k \cdot n^3$ per prior hypothesis, so large clusters are expensive (link to Section~\ref{sec:complexity}). Alternative: Gibbs sampling \cite{gibbs_glmb}.
-\end{itemize}
+% Rule: Section sec:families and fig:hyprep already explain track trees, HO versus TO and the hybrid;
+% Section sec:anatomy-da explains Murty, its O(kn^3) cost and Gibbs sampling. Refer back, do not repeat.
+% Here: how the PMBM's own parameters map onto that structure, and the assignment problem the PMBM gives.
+\autoref{sec:pmbm-update} gave the new local hypotheses of each track. This includes one per gated measurement, one for missed detection and a new target hypothesis. In this section we outline how data association is solved in the PMBM and how local hypotheses are formed into global hypotheses.
+\medskip
 
+The mentioning of local versus global hypotheses hints at a track oriented structure. This follows the algorithm described by \textcite{garcia_2018_pmbm} and is a good choice given the benefits discussed in \autoref{sec:families}. Local hypotheses (Bernoullis) form tracks by building track trees that branch deeper for every scan. In the PMBM, each tree's root is a measurement, since every measurement starts a new track. This can be used to solve the identity problem mentioned in \autoref{sec:anatomy-identity}. 
+\medskip
 
+Global hypotheses are formed by selecting one leaf node per track tree. The weight of a valid global hypothesis is the product of the weights of its leaves, normalized over all global hypotheses (\autoref{eq:weights}). However, not all combinations constitute a valid hypothesis. Every measurement must be assigned to exactly one track and no measurement can be left out. This is one place where the PMBM differs from MHT. In the PMBM formulation of \textcite{garcia_2018_pmbm}, you don't have an explicit association hypothesis that the measurement is clutter. Instead, you assign a new track to that measurement and adjust the existence probability by the likelihood that the measurement is clutter (\autoref{eq:upd_ppp_d_r}).
+\medskip
+
+The PMBM finds the best new global hypotheses by formulating the assignment problem. This is the HO-TO-hybrid described in \autoref{sec:families}, where storage is TO while the assignment problem is solved for a single scan as in HO. The assignment problem is solved by Murty's algorithm by constructing the following cost matrix.
+\begin{equation}
+  C = -\big[\, \ln W_{\mathrm{ot}},\ \ln W_{\mathrm{nt}} \,\big],
+  \label{eq:da_cost}
+\end{equation}
+where the old-track block $W_{\mathrm{ot}}$ and the new-track block $W_{\mathrm{nt}}$ have the elements
+\begin{align}
+  \big[W_{\mathrm{ot}}\big]_{j,i} &= \frac{w^{i,(a^i,j)}_{k|k}}{w^{i,(a^i,0)}_{k|k}}
+    = \frac{r^{i,a^i}_{k|k-1}\, \PD\, \mathcal{N}\big(z^j_k;\, \hat z^{i,a^i}_{k|k-1},\, S^{i,a^i}_k\big)}{1 - r^{i,a^i}_{k|k-1}\, \PD}, \label{eq:da_weights}\\
+  W_{\mathrm{nt}} &= \mathrm{diag}\big(e^1_k + \lambda^c(z^1_k),\ \dots,\ e^m_k + \lambda^c(z^m_k)\big). \label{eq:da_weights_nt}
+\end{align}
+\medskip
+
+Murty's algorithm returns the $k$-best assignments, and we need to run the algorithm for each of the current global hypotheses. How many new hypotheses should each global hypothesis then generate? \textcite{garcia_2018_pmbm} weighs $k$ by the probability weight of each global hypothesis by setting $k = \lceil N_h\, w^a \rceil$. This ensures that approximately $N_h$ global hypotheses exist after the association and that more probable hypotheses generate more new ones.
 
 % =====================================================================
 \subsection{PMBM reduction}
 \label{sec:pmbm-reduction}
-\begin{itemize}
-    \item Gating (introduced in Section~\ref{sec:anatomy}): Mahalanobis gate, gate probability $P_G$, and what is lost by ignoring it.
-    \item Pruning: remove global hypotheses whose weight is below a threshold.
-    \item Capping: keep at most $N_h$ global hypotheses.
-    \item Bernoulli pruning: remove Bernoullis with existence probability below a threshold.
-    \item N-scan pruning versus limiting the tree depth (the latter forgets history without forcing a decision).
-    \item Recycling \cite{williams_pmbm_2015}: Bernoullis with low existence are approximated as Poisson components. Mass is moved, not lost, and the number of Bernoullis and hypotheses falls.
-    \item Poisson intensity: prune small components; merge similar components (mixture reduction).
-    \item Moment matching of new Bernoullis (already in Section~\ref{sec:pmbm-update}) is also a reduction; refer back to it.
-\end{itemize}
+% Rule: Section sec:complexity explains each reduction in general; here only what each one does to the
+% PMBM parameters (w, r, p, lambda^u), and whether probability mass is lost or moved.
+% Gating is in Section sec:pmbm-update (it defines the gated sets used there).
+% Moved out: the tree-depth limit is this work's choice (Chapter sec:implementation, D_max); N-scan pruning,
+% if needed, goes there as the contrast to it.
+The PMBM is an algorithm that can make use of all the reductions mentioned in \autoref{sec:complexity}. This section will first list the reductions used by \textcite{garcia_2018_pmbm}. Then we explain how clustering and recycling can be added to the PMBM alongside other possible reductions.
+\medskip
 
-% =====================================================================
-\subsection{Clustering}
+First we cover pruning. In the PPP, birth component are added every scan while undetected objects over time decay by $P_S$ in prediction (\autoref{eq:lg_ppp_pred}) and $1-P_D$ in update (\autoref{eq:upd_ppp_md}). We therefore simply discard components with weights below a threshold. In the MBM, global hypotheses beyond $N_h$ are discarded and weights renormalized. Then local Bernoullis with existence probabilities below a threshold are removed alongside Bernoullis that no global hypothesis references.
+\medskip
+
+Merging is partially used in the PMBM by moment matching Poisson component for new target initialization (\autoref{sec:pmbm-update}). While merging is nontrivial in the MBM, it could be used further in the PPP. With recycling or a birth intensity with a lot of components, the number of PPP components can quickly grow. Further merging of similar components could therefore be employed.
+
+\subsubsection{Recycling}
+
+While not implemented in \textcite{garcia_2018_pmbm}, recycling fits perfect into the PMBM because of the undetected target intensity. Low probability targets can be moved to a cheaper representation and must gate new measurements before being considered targets again. While the idea sounds great in theory, it suffers from the same complicating factors discussed around estimation in \autoref{sec:anatomy-identity} and merging in \autoref{sec:complexity}. In order to move a target we first need to define the target and moving it constitutes some merging of its representation. This is not simple when targets are represented by multiple hypotheses in the MBM and maybe why \textcite{garcia_2018_pmbm} doesn't implement recycling.
+\medskip
+
+\textcite{williams_2012_recycling} states that a Poisson component with intensity $r\,p(x)$ is the best Poisson approximation of a Bernoulli in the Kullback--Leibler (KL) sense. This makes intuitive sense in the single Bernoulli case and something we make use of in \autoref{sec:impl-recycling}.
+
+\subsubsection{Clustering}
 \label{sec:pmbm-clustering}
-\begin{itemize}
-    \item Given the gates, tracks that share no measurement are independent: the MBM factorizes into a product of per-cluster MBMs, each with its own list of global hypotheses. The Poisson intensity is shared.
-    \item Exact given the gating; only the truncation of each list is an approximation.
-    \item Benefit: one short hypothesis list per cluster instead of one list over the product of all clusters; capping applies per cluster.
-    \item Merge: clusters that gate a common measurement form one group, whose hypothesis list is the product of the clusters' lists.
-    \item Split: when tracks no longer share a measurement in their histories, they become independent again (Kurien's rule).
-    \item Breaking clusters up again is what keeps them small; it works best in sparse scenes (moved here from Section~\ref{sec:complexity}).
-    \item The concrete merge and split rules of this work, and their approximations, are in Chapter~\ref{sec:implementation}.
-\end{itemize}
+% Rule: Section sec:complexity already introduces clustering (exact given the gates, clusters grow
+% through past ambiguity). Here only the PMBM-specific statement. Merge and split rules: Section sec:impl-clustering.
+Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmbm}, but it is a standard reduction of MHT \cite{reid_mht}. In \autoref{sec:complexity} we argued that track that do not share any measurement history or gate the same measurements can be treated independently. Formally this can be stated as the MBM factorizing into $L$ independent MBMs, one per cluster (\autoref{eq:mbm_clusters}).
+
+\begin{equation}
+  \mathcal{MBM}_{k|k}(\mathbf{x}^d_k) = \sum_{\mathbf{x}^{1} \uplus \cdots \uplus \mathbf{x}^{L} = \mathbf{x}^d_k} \prod_{l=1}^{L} \mathcal{MBM}^{l}_{k|k}(\mathbf{x}^{l}),
+  \label{eq:mbm_clusters}
+\end{equation}
+where each cluster $l$ has its own global hypotheses and weights that sum to one. The Poisson intensity is shared by all clusters, since an undetected target can be detected anywhere.
+\medskip
+
+The benefit of clustering is twofold. Smaller cost matrices makes Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster gives much better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy.
 
 % =====================================================================
 \subsection{Estimation}
 \label{sec:pmbm-estimation}
-\begin{itemize}
-    \item The usual estimator: take the best global hypothesis and report the Bernoullis with existence probability above a threshold (\cite{garcia_2018_pmbm}).
-    \item Alternatives: estimators based on the MAP cardinality, or on existence-weighted (marginal) probabilities.
-    \item Track identity is the root of the tree. A trajectory is stitched from per-scan estimates, so a switch of the best hypothesis can create track switches.
-    \item Trajectory PMBM as an alternative: one sentence, further work.
-\end{itemize}
+% Rule: Section sec:anatomy-identity already covers the general estimator choices, MOSPA, trajectory PMBM
+% and identity swaps. Here only the three estimators of garcia_2018_pmbm, Sec. VI, and identity.
+Estimation is discussed generally in \autoref{sec:anatomy-identity}. \textcite{garcia_2018_pmbm} outlines and compare three estimators for the PMBM which we will relay here. All of them are based on picking a single global hypothesis and reporting the means of some of its Bernoullis.
+\medskip
+
+Estimator one picks the single most likely global hypothesis and reports Bernoullis with existence probabilities greater than some threshold $\Gamma_{\mathrm{e}}$. This is one of the estimators discussed in \autoref{sec:anatomy-identity} and the simplest to implement.
+\medskip
+
+Estimator two finds the MAP estimate for the number of targets $n^*$ by the cardinality distribution of the MBM. It then finds the global hypothesis which best explains exactly $n^*$ targets existing and reports the means of the $n^*$ most likely targets of this hypothesis.
+\medskip
+
+Estimator three is similar to estimator one in that it also picks a single hypothesis and reports Bernoullis with existence probability above a threshold $\Gamma_{\mathrm{e}}$. Where it differs is how the hypothesis is chosen. Where estimator one picks the highest weight hypothesis, we here weigh existence up against the local hypothesis weights such that certain existence is rewarded.
+\medskip
+
+All three estimators are unique while relying on a single global hypothesis. This shows the amount of creativity that can be had in designing estimators for multi hypothesis trackers \textcite{garcia_2018_pmbm} reports that estimator one gave the lowest error for $\PD \geq 0.9$, while estimator two gave the lowest error for lower $\PD$. 

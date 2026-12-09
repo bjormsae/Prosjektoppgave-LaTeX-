@@ -33,7 +33,7 @@ While valuable as a working starting point, initial testing showed that the impl
 \label{sec:impl-deviations}
 \begin{itemize}
     \item One table: deviation, inherited or introduced, effect, status.
-    \item Deviations from the equations: no new Bernoulli for a measurement outside every Poisson gate (D1, no effect while the birth covers the field of view); birth as one Gaussian at the centre instead of uniform (D3); low-existence Bernoullis removed without renormalizing.
+    \item Deviations from the equations: no new Bernoulli for a measurement outside every Poisson gate (D1, no effect while the birth covers the field of view; note: Algorithm~1 of \cite{garcia_2018_pmbm} does the same, so this is a deviation from the exact update, not from the paper's algorithm); birth as one Gaussian at the center instead of uniform (D3); low-existence Bernoullis removed without renormalizing.
     \item Scaling limits of the original (the motivation for Sections~\ref{sec:impl-clustering}--\ref{sec:impl-other}): one global hypothesis list, the $\epsilon$-auction inside Murty, the reward matrix rebuilt per prior hypothesis, no recycling.
     \item Implementation defects: one paragraph here, the list in Appendix~\ref{app:defects}.
 \end{itemize}
@@ -53,9 +53,9 @@ While valuable as a working starting point, initial testing showed that the impl
     \item Implemented in an equivalent direct form: each Gaussian (Bernoulli leaf, Poisson component) carries an anchor n-vector, the origin of its own North-East plane; the state is an offset in that plane. Why: the Kalman equations and the state layout stay unchanged.
     \item The innovation is the measurement in the anchor's plane minus $Hx$; after an update the anchor moves onto the posterior mean.
     \item Gaussian mixtures across planes: a new Bernoulli's moment matching (Section~\ref{sec:pmbm-update}) needs every gated Poisson component re-anchored into the measurement's plane first.
-    \item Birth anchored at the centre of the field of view.
+    \item Birth anchored at the center of the field of view.
     \item Gating: one matrix product of all anchors against all measurements per scan discards far pairs, then the exact Mahalanobis test; the gated set equals brute force. The paper's cluster borders and measurement-to-measurement gate are not needed, because clusters are formed from the gated measurements.
-    \item The single-plane baseline: the same tracker on measurements projected into one North-East plane at the centre of the field of view.
+    \item The single-plane baseline: the same tracker on measurements projected into one North-East plane at the center of the field of view.
     \item Verification: unit tests against the nvector library and an exact spherical Monte Carlo.
     \item From the old notes:
     \begin{itemize}
