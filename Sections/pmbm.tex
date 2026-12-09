@@ -10,10 +10,10 @@
 Introduced by \textcite{williams_pmbm_2015}, the PMBM filter is the exact conjugate prior for the standard model assumptions in recursive multi target tracking. \textcite{garcia_2018_pmbm} and \textcite{garcia_2017_pmbm} finds that, with standard reduction techniques, the PMBM filter can be implemented and yields better performance than comparable RFS-filters on challenging tracking scenarios. 
 \medskip
 
-The following section will be an overview of the PMBM filter. We will start by defining the density that is carried, and how it is composed. We will then go over how the different components is predicted and updated given some data association. Lastly, we will go over the common reduction techniques used to keep the implementation feasible. This overview will skip the derivations, but present the resulting equations. The equations will first be stated generally, then for linear Gaussian assumptions. For further details, the reader is referred to \cite{garcia_2018_pmbm} or \cite{chalmers_mot_course}.
+The following section will be an overview of the PMBM filter. We will start by defining the density that is carried, and how it is composed. We will then go over how the different components is predicted and updated given some data association. Then we cover how hypotheses are managed and stored. Lastly, we will go over the common reduction techniques used to keep the implementation feasible and how estimates can be extracted from the PMBM. This overview will skip the derivations, but present the resulting equations. The equations will first be stated generally, then for linear Gaussian assumptions. For further details, the reader is referred to \cite{garcia_2018_pmbm} or \cite{chalmers_mot_course}.
 \medskip
 
-\autoref{fig:pmbm_flow} shows how the densities are propagated through one recursion of the PMBM filter. We will refer back to this figure throughout as the concepts are explained further.
+\autoref{fig:pmbm_flow} shows how the densities are propagated through one recursion of the PMBM filter. We will refer back to this figure as the concepts are explained further.
 
 \begin{figure}[htbp]
     \centering
@@ -262,13 +262,13 @@ Under linear Gaussian assumptions and constant $p_D$, this is a standard Kalman 
 \autoref{sec:pmbm-update} gave the new local hypotheses of each track. This includes one per gated measurement, one for missed detection and a new target hypothesis. In this section we outline how data association is solved in the PMBM and how local hypotheses are formed into global hypotheses.
 \medskip
 
-The mentioning of local versus global hypotheses hints at a track oriented structure. This follows the algorithm described by \textcite{garcia_2018_pmbm} and is a good choice given the benefits discussed in \autoref{sec:families}. Local hypotheses (Bernoullis) form tracks by building track trees that branch deeper for every scan. In the PMBM, each tree's root is a measurement, since every measurement starts a new track. This can be used to solve the identity problem mentioned in \autoref{sec:anatomy-identity}. 
+The mentioning of local versus global hypotheses hints at a track oriented structure. This follows the algorithm described by \textcite{garcia_2018_pmbm} and is a good choice given the benefits discussed in \autoref{sec:families}. Local hypotheses (Bernoullis) form tracks by building track trees that branch deeper for every scan. In the PMBM, each tree's root is a measurement, since every measurement starts a new track. This gives each track a natural identity which was part of the problem mentioned in \autoref{sec:anatomy-identity}. 
 \medskip
 
 Global hypotheses are formed by selecting one leaf node per track tree. The weight of a valid global hypothesis is the product of the weights of its leaves, normalized over all global hypotheses (\autoref{eq:weights}). However, not all combinations constitute a valid hypothesis. Every measurement must be assigned to exactly one track and no measurement can be left out. This is one place where the PMBM differs from MHT. In the PMBM formulation of \textcite{garcia_2018_pmbm}, you don't have an explicit association hypothesis that the measurement is clutter. Instead, you assign a new track to that measurement and adjust the existence probability by the likelihood that the measurement is clutter (\autoref{eq:upd_ppp_d_r}).
 \medskip
 
-The PMBM finds the best new global hypotheses by formulating the assignment problem. This is the HO-TO-hybrid described in \autoref{sec:families}, where storage is TO while the assignment problem is solved for a single scan as in HO. The assignment problem is solved by Murty's algorithm by constructing the following cost matrix.
+The PMBM finds the best new global hypotheses by formulating the assignment problem. This is the HO-TO-hybrid described in \autoref{sec:families}, where storage is TO while the assignment problem is solved for a single scan as in HO. The assignment problem is solved by Murty's algorithm by constructing the following cost matrix \cite{garcia_2018_pmbm}.
 \begin{equation}
   C = -\big[\, \ln W_{\mathrm{ot}},\ \ln W_{\mathrm{nt}} \,\big],
   \label{eq:da_cost}
@@ -301,7 +301,7 @@ Merging is partially used in the PMBM by moment matching Poisson component for n
 
 \subsubsection{Recycling}
 
-While not implemented in \textcite{garcia_2018_pmbm}, recycling fits perfect into the PMBM because of the undetected target intensity. Low probability targets can be moved to a cheaper representation and must gate new measurements before being considered targets again. While the idea sounds great in theory, it suffers from the same complicating factors discussed around estimation in \autoref{sec:anatomy-identity} and merging in \autoref{sec:complexity}. In order to move a target we first need to define the target and moving it constitutes some merging of its representation. This is not simple when targets are represented by multiple hypotheses in the MBM and maybe why \textcite{garcia_2018_pmbm} doesn't implement recycling.
+While not implemented in \textcite{garcia_2018_pmbm}, recycling fits perfect into the PMBM because of the undetected target intensity. Low probability targets can be moved to a cheaper representation and must gate new measurements before being considered targets again. Since probability mass is moved instead of cut, recycling can operate with significantly higher thresholds than pruning \cite{williams_2012_recycling}. While the idea sounds great in theory, it suffers from the same complicating factors discussed around estimation in \autoref{sec:anatomy-identity} and merging in \autoref{sec:complexity}. In order to move a target we first need to define the target and moving it constitutes some merging of its representation. This is not simple when targets are represented by multiple hypotheses in the MBM. \textcite{williams_2012_recycling} defines recycling for a filter where each track is a single Bernoulli, doesn't treat the multi-hypothesis case.
 \medskip
 
 \textcite{williams_2012_recycling} states that a Poisson component with intensity $r\,p(x)$ is the best Poisson approximation of a Bernoulli in the Kullback--Leibler (KL) sense. This makes intuitive sense in the single Bernoulli case and something we make use of in \autoref{sec:impl-recycling}.
@@ -319,7 +319,7 @@ Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmb
 where each cluster $l$ has its own global hypotheses and weights that sum to one. The Poisson intensity is shared by all clusters, since an undetected target can be detected anywhere.
 \medskip
 
-The benefit of clustering is twofold. Smaller cost matrices makes Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster gives much better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy.
+The benefit of clustering is twofold. Smaller cost matrices makes Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster gives better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large or sparse scenes.
 
 % =====================================================================
 \subsection{Estimation}
@@ -335,7 +335,7 @@ Estimator one picks the single most likely global hypothesis and reports Bernoul
 Estimator two finds the MAP estimate for the number of targets $n^*$ by the cardinality distribution of the MBM. It then finds the global hypothesis which best explains exactly $n^*$ targets existing and reports the means of the $n^*$ most likely targets of this hypothesis.
 \medskip
 
-Estimator three is similar to estimator one in that it also picks a single hypothesis and reports Bernoullis with existence probability above a threshold $\Gamma_{\mathrm{e}}$. Where it differs is how the hypothesis is chosen. Where estimator one picks the highest weight hypothesis, we here weigh existence up against the local hypothesis weights such that certain existence is rewarded.
+Estimator three is similar to estimator one. It also picks a single global hypothesis, but reports the Bernoullis with $r \geq 0.5$. This is where existence becomes more likely than non-existence. Where it differs is how the hypothesis is chosen. Where estimator one picks the highest weight hypothesis, we here weigh existence up against the local hypothesis weights such that certain existence is rewarded.
 \medskip
 
-All three estimators are unique while relying on a single global hypothesis. This shows the amount of creativity that can be had in designing estimators for multi hypothesis trackers \textcite{garcia_2018_pmbm} reports that estimator one gave the lowest error for $\PD \geq 0.9$, while estimator two gave the lowest error for lower $\PD$. 
+All three estimators are unique while relying on a single global hypothesis. This shows the amount of creativity that can be had in designing estimators for multi hypothesis trackers \textcite{garcia_2018_pmbm} reports that estimator one gave the lowest error for $\PD \geq 0.9$, while estimator two gave the lowest error for lower $\PD$. We use estimator one in this work.
