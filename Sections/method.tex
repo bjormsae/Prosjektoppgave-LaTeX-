@@ -155,15 +155,6 @@ Two main reasons makes this cluster splitting scheme powerful. The first is that
 % =====================================================================
 \subsection{Recycling}
 \label{sec:impl-recycling}
-\begin{itemize}
-    \item Add the consequences the results rely on: % source: TRACKER.md s2 (R1), s5; method.md s3
-    \begin{itemize}
-        \item the component gates the vessel's next detection with a covariance far narrower than the birth's, so that detection starts a Bernoulli with a much higher $r$: initiation takes two detections;
-        \item a track that is recycled and confirmed again gets a new index: a new-track switch in the continuity metrics (Table~\ref{tab:exp-continuity}), and a fragmentation if scans were missed;
-        \item a recycled component loses a factor $1 - \PD$ per scan and is deleted below $w = 10^{-5}$ (R1), so it lives at most 5 scans; Poisson components are never merged or capped. This explains the Poisson pool of Section~\ref{sec:res-phases}.
-    \end{itemize}
-\end{itemize}
-
 
 We introduced the idea of recycling in \autoref{sec:complexity} and why it can be difficult to implement generally in \autoref{sec:pmbm-reduction}. We do not attempt to implement general recycling in this tracker, but will rather investigate if recycling can be effective in a far simpler special case.
 \medskip
@@ -186,11 +177,6 @@ The online estimate is presented after each measurement update. Each cluster tak
 Online estimates are nice for real time information, but later information may cause competing hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to hopefully get more stable tracks.
 \medskip
 
-The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother \cite{rts_smoothing} using the states from the same history. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
-\medskip
-
-One benefit of smoothing along the track tree is that we know the states follow from each other. Smoothing an arbitrary online track risks that the global hypothesis has changed drastically along that track. The Bernoullis would then come from different parts if the track tree and have no direct relation to each other.
-
 \begin{figure}[htp]
     \centering
     \includegraphics[width=0.6\textwidth]{Images/fig13_lagged_estimate.pdf}
@@ -198,57 +184,28 @@ One benefit of smoothing along the track tree is that we know the states follow 
     \label{fig:lagged_estimate}
 \end{figure}
 
+The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother \cite{rts_smoothing} using the states from the same history. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
+\medskip
+
+One benefit of smoothing along the track tree is that we know the states follow from each other. Smoothing an arbitrary online track risks that the global hypothesis has changed drastically along that track. The Bernoullis would then come from different parts if the track tree and have no direct relation to each other.
+
 % =====================================================================
-\subsection{Other changes and deviations}
+\subsection{Other changes}
 \label{sec:impl-other}
 \label{sec:impl-deviations}
-\begin{itemize}
-    \item Text around Table~\ref{tab:impl-changes}: one paragraph each on the rows marked ``Here'' that need more than the table gives. Defects and speed-ups: one sentence each.
-    \item On the missing Bernoulli: Algorithm~1 of \cite{garcia_2018_pmbm} does the same, so it is a deviation from the exact update, not from the paper's algorithm.
-    \item Deterministic ordering: the comparison of O and S in Section~\ref{sec:res-scale} refers here.
-    \item From the old notes:
-    \begin{itemize}
-    \item Birth and survival rate are now per second. This is done for consistency and to allow for different measurement intervals.
-    \item Multiple small bug fixes that either led to a speed-up or fixed crashes from scaling.
-    \end{itemize}
-\end{itemize}
 
-% source: method.md s1, s3, s3.1; TRACKER.md R2, R7; NVECTOR.md
-\begin{table}[htbp]
-\centering
-\caption{Every change to the 2024 implementation \cite{ais_imm_pmbm} and every deviation from the standard PMBM of Chapter~\ref{sec:pmbm}. Kind: inherited from the 2024 code, new in this work, or a fix. Where: the section that describes it; ``Here'': this section.}
-\label{tab:impl-changes}
-\small
-\begin{tabularx}{\textwidth}{Y{1.05} l Y{1.35} l}
-\toprule
-Change & Kind & Effect & Where \\
-\midrule
-\multicolumn{4}{l}{\emph{Model}} \\
-One constant-velocity mode; the IMM is not used & New & Simpler; no turn model on the sphere needed & \ref{sec:impl-start} \\
-AIS measurements not used & New & AIS is the ground truth (Chapter~\ref{sec:simulator}) & \ref{sec:impl-start} \\
-Anchors; prediction along the great circle with velocity and covariance rotated & New & No single-plane distortion; Kalman equations and state layout unchanged & \ref{sec:impl-nvector} \\
-Constant $R = \sigma^2 I$; the 2024 model made $R$ depend on the range to an ownship & New & A satellite has no ownship; EO noise is constant & Here \\
-Birth as one Gaussian at the center of the field of view & New & About 22\,\% of the birth mass lies outside the field of view, and at the edge, where vessels enter, the density is about 3 times below uniform. Known problem (Chapter~\ref{sec:further-work}) & Here \\
-Birth rate and survival per second, not per scan & New & Consistent when the scan interval varies; identical at a fixed interval & Here \\
-\addlinespace
-\multicolumn{4}{l}{\emph{Update and reduction}} \\
-No new Bernoulli for a measurement outside every Poisson gate & Inherited & None while the birth gates every measurement in the field of view; must change with a narrower or uniform birth & Here \\
-Bernoullis with $r < 10^{-6}$ removed, weights not renormalized (R6) & Inherited & Probability mass lost \TODO{standard pruning in Chapter~\ref{sec:pmbm}: check \cite{garcia_2018_pmbm} and make the two agree} & Here \\
-Poisson gate with $S = HPH^{\mathsf{T}} + R$; was the position block of $P$ & New & Needed by recycling: a component with 120~m position std gated 57\,\% of its own vessel's detections without $R$, 99.9\,\% with it & Here \\
-Clustering & New & The MBM a product over clusters, 100 hypotheses each; with one cluster it equals the stock PMBM & \ref{sec:impl-clustering} \\
-Recycling & New & One-track clusters with $r < 0.2$ moved into the Poisson intensity & \ref{sec:impl-recycling} \\
-Exact assignment inside Murty instead of the $\epsilon$-auction ($\epsilon = 0.01$) & New & Exact $k$-best; only the tie-breaking changes & Here \\
-\addlinespace
-\multicolumn{4}{l}{\emph{Output and code}} \\
-Lineage, and the lagged, smoothed estimate & New & A second output; the online estimate is unchanged & \ref{sec:impl-estimation} \\
-Deterministic ordering of new Bernoullis & New & Runs reproducible bit for bit; two identical runs of the 2024 code differed by up to 340~m & Here \\
-Defects & Fix & Crashes beyond about 40 and 75 measurements per scan, among others & App.~\ref{app:defects} \\
-Speed-ups & New & Identical estimates on the regression references & App.~\ref{app:speedups} \\
-\bottomrule
-\end{tabularx}
-\end{table}
+We already mentioned how the original 2024 code did not scale to hundreds of measurements. We made multiple smaller changes that were aimed at small bugs or speeding up the implementation. These are listed in Appendix~\ref{app:defects} and Appendix~\ref{app:speedups}, alongside their effect. In this section we simply list the other changes to the tracker that are yet to be covered in this chapter.
+\medskip
 
+% source: method.md s3, s3.1 (constant R, per second, Poisson gate, exact assignment, ordering)
+\textbf{Modelling changes.}
+Two modelling changes were made. Firstly, the 2024 code gave the birth rate per scan. This was changed to ``per second'' to make the model consistent when revisit time varies. Secondly, when gating measurements against a Poisson component, the 2024 code used only the position block of its covariance $P$, without the measurement noise $R$. This was not discovered and made no difference before attempting to implement recycling. Without the full innovation covariance $S = HPH^{\mathsf{T}} + R$, the recycled targets did not consistently gate their own vessel's detections.
+\medskip
+
+\textbf{Comparison and reproducibility.} Murty's algorithm solves a sequence of assignment problems. The 2024 code solved each with an $\epsilon$-auction, which is approximate. We replaced it with an exact solver, which made it possible to meaningfully compare with and without the N-vector geometry. The 2024 code also kept new Bernoullis in a Python set. The ordering decides ties in the assignment, so switching to a deterministic ordering made runs reproducible.
+\medskip
 % =====================================================================
+\newpage
 \subsection{Parameters}
 \label{sec:impl-parameters}
 

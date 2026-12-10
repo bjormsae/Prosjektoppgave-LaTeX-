@@ -1,15 +1,53 @@
 % Real appendices (kept in the final report).
-\subsection{Implementation defects fixed}
+\subsection{Implementation bugs fixed}
 \label{app:defects}
-\begin{itemize}
-    \item One table: defect, effect, fix. The int8 index overflow, the underflow error from the global error setting, removal while iterating, the measurement hash on two components, non-deterministic set ordering, cost and solution pairing in Murty.
-\end{itemize}
+
+% source: method.md s3, s3.1; SCALING_BOTTLENECKS.md s1-2 (archived, 75d1272)
+\begin{table}[!ht]
+\centering
+\caption{Small bugs found in the 2024 code fixed in this work. The 2024 code in the comparisons of Chapter~\ref{sec:results} carries the first two fixes only. $m$: measurements per scan.}
+\label{tab:app-defects}
+\small
+\begin{tabularx}{\textwidth}{Y{1.0} Y{1.2} Y{0.8}}
+\toprule
+Defect & Effect & Fix \\
+\midrule
+Reward-matrix indices stored as \texttt{int8} & Crash at 128 tracks or measurements; from $m \approx 40$ & \texttt{int32} \\
+Floating-point errors raised globally & Underflow in \texttt{logsumexp} crashes the scan; from $m \approx 75$ & Underflow ignored \\
+Removal loop skips the element after each removal & Some Bernoullis below $r < 10^{-6}$ kept & Loop fixed \\
+Measurement hash on the first two components & Not unique; the split needs a unique key & Hash on the n-vector and time \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \subsection{Speed-ups that do not change results}
 \label{app:speedups}
-\begin{itemize}
-    \item One table: change, phase affected, gain. Shallow copies in the initiator, dictionary-based reward matrix, scan-level gating, a NumPy logsumexp, the batched initiator, and so on. Each checked bit for bit against a saved reference.
-\end{itemize}
+
+% source: method.md s3.1; SCALING_BOTTLENECKS.md s3, Q1, Q3-Q5 (archived, 75d1272)
+\begin{table}[!ht]
+\centering
+\caption{Speed-ups that do not change results. The estimates are identical to the reference after each step. Gains of the first four measured on the 2024 code at $m \approx 157$ measurements per scan and 10 hypotheses.}
+\label{tab:app-speedups}
+\small
+\begin{tabularx}{\textwidth}{Y{1.4} l Y{0.6}}
+\toprule
+Change & Phase & Gain \\
+\midrule
+Shallow copies in the initiator, not deep & Initiator & 1.22$\times$ \\
+Reward matrix by dictionary lookup & Association & 1.46$\times$ \\
+Gating vectorized over the scan & Gating & 1.09$\times$ \\
+NumPy \texttt{logsumexp} on small arrays & New Bernoullis & 1.05$\times$ \\
+The four above with exact assignment (Section~\ref{sec:impl-other}) & & 2.9$\times$ \\
+\addlinespace
+One MMSI entry per track; was two identical copies & Per leaf & Insignificant \\
+Batched initiator & Initiator & 7.1 $\to$ 2.8~s/scan\textsuperscript{a} \\
+Cheaper copies, deferred re-centering, Murty stops at infeasible partitions & Several & Not measured alone \\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+{\raggedright\footnotesize \textsuperscript{a} 50~km, clutter $10^{-7}$~m$^{-2}$, with recycling.\par}
+\end{table}
 
 \subsection{Parameter sweeps}
 \label{app:sweeps}
