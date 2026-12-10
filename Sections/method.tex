@@ -9,13 +9,13 @@
 %    \item Order: starting point, one scan (the map of the chapter), n-vector integration, clustering, recycling, estimation, other changes and deviations, parameters.
 %\end{itemize}
 
-For this project, We build upon an existing tracker and don't develop one from scratch. The chosen tracker is the AIS-IMM-PMBM filter from \textcite{ais_imm_pmbm}. It was chosen because it was available, written in Python and already part of the Autosit project \cite{autosit}. This section is an explanation of the tracker we implemented and how it was done. \autoref{sec:impl-start} talks about the existing PMBM we built our solution upon. \autoref{sec:impl-scan} outlines a single scan of the implemented tracker. \autoref{sec:impl-nvector} covers how the N-vector geometry  outlined in \autoref{sec:nvector} was adapted to the existing PMBM. \autoref{sec:impl-clustering} motivates and explains our novel approach to clustering, which in combination with simple recycling (\autoref{sec:impl-recycling}), makes for a tracker robust to large cluttered scenes. \autoref{sec:impl-estimation} covers the two estimators we have tested. \autoref{sec:impl-deviations} covers smaller changes made to the existing tracker and \autoref{sec:impl-parameters} lists the parameters of the tracker.
+For this project, we build upon an existing tracker and don't develop one from scratch. The chosen tracker is the AIS-IMM-PMBM filter from \textcite{ais_imm_pmbm}. It was chosen because it was available, written in Python and already part of the Autosit project \cite{autosit}. This chapter is an explanation of the tracker we implemented and how it was done. \autoref{sec:impl-start} talks about the existing PMBM we built our solution upon. \autoref{sec:impl-scan} outlines a single scan of the implemented tracker. \autoref{sec:impl-nvector} covers how the N-vector geometry  outlined in \autoref{sec:nvector} was adapted to the existing PMBM. \autoref{sec:impl-clustering} motivates and explains our novel approach to clustering, which in combination with simple recycling (\autoref{sec:impl-recycling}), makes for a tracker that scales to large cluttered scenes. \autoref{sec:impl-estimation} covers the two estimators we have tested. \autoref{sec:impl-deviations} covers smaller changes made to the existing tracker and \autoref{sec:impl-parameters} lists the parameters of the tracker.
 
 % =====================================================================
 \subsection{Starting point}
 \label{sec:impl-start}
 
-The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is partly dropped because it is used as ground truth in the measurement simulator. Another reason is that we are trying to determine if a PMBM filter can be utilized for surveillance in a non-cooperative setting. AIS can be added back later for improved performance if the PMBM is deemed adequate. The IMM is mainly dropped to simplify the system. Implementing an exact CT model prediction using N-vector would also involve deriving these equations. Without the exact CT-model we would a harder time evaluating the benefit of the N-vector geometry.
+The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is partly dropped because it is used as ground truth in the measurement simulator. Another reason is that we are trying to determine if a PMBM filter can be utilized for surveillance in a non-cooperative setting. AIS can be added back later for improved performance if the PMBM is deemed adequate. The IMM is mainly dropped to simplify the system. Implementing an exact CT model prediction using N-vector would also involve deriving these equations. Without the exact CT-model we would have a harder time evaluating the benefit of the N-vector geometry.
 \medskip
 
 The stock PMBM filter uses the HO-TO-hybrid formulation. Bernoullis form track trees and weights are cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at 10, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murty's k-best assignment algorithm. Having a full PMBM with its data structures and modules gives us a solid foundation to build our tracker upon.
@@ -63,7 +63,7 @@ Before going into details of how we modified the PMBM, we present an overview of
 \Ensure the PPP, tracks and clusters at $t_k$; the online estimate at $t_k$, the lagged one at $t_{k-L}$
 \end{algorithmic}
 \vspace{2pt}\hrule\vspace{3pt}
-{\footnotesize Boxes give the section that elaborates a step: \textcolor{algNv}{n-vector}, \textcolor{algCl}{clustering and recycling}, \textcolor{algEs}{lagged estimate}. Grey: the gate and the reductions R1--R9. $H_{max} = 100$, $L = 5$ scans.\par}
+{\footnotesize Boxes give the section that elaborates a step: \textcolor{algNv}{N-vector}, \textcolor{algCl}{clustering and recycling}, \textcolor{algEs}{lagged estimate}. Grey: the gate and the reductions R1--R9. $H_{max} = 100$, $L = 5$ scans.\par}
 \end{algorithm}
 
 % =====================================================================
@@ -76,27 +76,27 @@ To avoid introducing bugs we implement the geometry of \autoref{sec:nvector} in 
 New Bernoullis need one extra step. \autoref{sec:pmbm-update} uses moment matching to combine Gaussians from several Poisson components that gate the same measurement. Here, each component carries its own local frame and is therefore first updated in its own frame. The updated components are then moved into a common frame at the measurement before the mixture is matched.
 \medskip
 
-The coarse gating test of \autoref{sec:nvector-gating} is run as one matrix product per scan using NumPy. It is computed between the anchors of all leaves and the n-vectors of all measurements, and likewise for the Poisson components.
+The coarse gating test of \autoref{sec:nvector-gating} is run as one matrix product per scan using NumPy. It is computed between the anchors of all leaves and the N-vectors of all measurements, and likewise for the Poisson components.
 \medskip
 
-Finally, every conversion between an N-vector and a local North-East offset (updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to earth's large radius). To preserve floating point precision we compute these angles using \autoref{eq:impl-angle}.  
+Finally, every conversion between an N-vector and a local North-East offset (updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to Earth's large radius). To preserve floating point precision we compute these angles using \autoref{eq:impl-angle}.  
 \begin{equation}
     \theta = \operatorname{atan2}\big(\lVert a \times b \rVert,\ a^T b\big),
     \label{eq:impl-angle}
 \end{equation}
-This is the recommended approach since the computation is numerically well conditioned at all angles \cite{ffi_nvector, k_gade_2010}
+This is the recommended approach since the computation is numerically well conditioned at all angles \cite{ffi_nvector, k_gade_2010}.
 
 % =====================================================================
 \subsection{Clustering}
 \label{sec:impl-clustering}
 
-\textcite{clustered_pmbm} present what they describe as the first clustered PMBM filter. They rebuild the clusters at each time step from the current gating only. They note that it is computationally efficient but ``discards possible target dependencies lingering from past time steps''. In this work we keep these dependencies and use the available measurement history of the track tree. Clusters persist between scans and are split only when their track trees share no measurement, so the split is exact given the preceding reductions. Since our track tree is limited in depth, conflict cannot linger forever, allowing clusters to split. This effectively makes the clustering strength a tuneable parameter through the maximum tree depth. As far as we know, this is a novel approach when applied to the PMBM.
+\textcite{clustered_pmbm} present what they describe as the first clustered PMBM filter. They rebuild the clusters at each time step from the current gating only. They note that it is computationally efficient but ``discards possible target dependencies lingering from past time steps''. In this work we keep these dependencies and use the available measurement history of the track tree. Clusters persist between scans and are split only when their track trees share no measurement, so the split is exact given the preceding reductions. Since our track tree is limited in depth, conflict cannot linger forever, allowing clusters to split. This effectively makes the clustering strength a tunable parameter through the maximum tree depth. As far as we know, this is a novel approach when applied to the PMBM.
 \medskip
 
-Each cluster runs its own PMBM filter independently, with probabilities normalized within each cluster. As discussed earlier, there are two immediate benefits from using clustering for tracking. We don't need as many hypotheses per cluster and the association becomes far cheaper. The two operations concerning clusters are merging and splitting, where the latter is the difficult part. This section describes in detail how these two operations are implemented in the PMBM.
+Each cluster runs its own MBM independently, with probabilities normalized within each cluster. As discussed earlier, there are two immediate benefits from using clustering for tracking. We don't need as many hypotheses per cluster and the association becomes far cheaper. The two operations concerning clusters are merging and splitting, where the latter is the difficult part. This section describes in detail how these two operations are implemented in the PMBM.
 \medskip
 
-For this section we define the term group. It is a temporary entity, which exists only through the data association step. A group consists of all hypotheses which need to be considered in the same data association. Clusters become part of the same group if they gate the same measurement. A cluster gating a measurement means that at least one leaf node in a track tree gates the measurement. This effect is transitive, as seen in \autoref{fig:clustering_chaining}. A consequence is then that clusters nowhere near each other can be connected through intermediate clusters. Cluster borders being shown as ellipsoids in \autoref{fig:clustering_chaining} is a simplification, as it is actually the union of leaf node gates over all track trees part of the cluster.
+For this section we define the term group. It is a temporary entity, which exists only through the data association step. A group consists of all clusters and new Bernoullis whose hypotheses need to be considered in the same data association. Clusters become part of the same group if they gate the same measurement. A cluster gating a measurement means that at least one leaf node in a track tree gates the same measurement. This effect is transitive, as seen in \autoref{fig:clustering_chaining}. A consequence is then that clusters nowhere near each other can be connected through intermediate clusters. Cluster borders being shown as ellipses in \autoref{fig:clustering_chaining} is a simplification, as it is actually the union of leaf node gates over all track trees part of the cluster.
 
 \begin{figure}[htp]
     \centering
@@ -106,7 +106,7 @@ For this section we define the term group. It is a temporary entity, which exist
 \end{figure}
 
 \subsubsection{Merging}
-Whenever multiple clusters enter the same group, they are merged. Conditioned on the previous cycle's gates, clusters are independent. This means that merging them is simply a Cartesian product over each cluster's hypotheses. Each cluster contains a list of global hypotheses and their respective weights. When clusters are merged, you simply multiply the weights (add the log weights) and make this a new global hypothesis with the combined leaf nodes from the track trees. Assuming each cluster has $H_{max}$ global hypotheses, the combined group has $H_{max}^k$ hypotheses, where $k$ is the number of clusters being merged. These are then pruned down to at most $H_{max}$ before running the association. This is reduction \textbf{R2} from \autoref{alg:scan}. Merging of multiple clusters is done one by one, and pruning is done after each cluster is merged. Thus, at most $H_{max}^2$ global hypotheses exist at one given moment. The merging of global hypotheses from two clusters is shown in \autoref{fig:clustering_merge}.
+Whenever multiple clusters enter the same group, they are merged. Conditioned on the previous cycle's gates, clusters are independent. This means that merging them is simply a Cartesian product over each cluster's hypotheses. Each cluster contains a list of global hypotheses and their respective weights. When clusters are merged, we simply multiply the weights (add the log weights) and make this a new global hypothesis with the combined leaf nodes from the track trees. Assuming each cluster has $H_{max}$ global hypotheses, the combined group has $H_{max}^k$ hypotheses, where $k$ is the number of clusters being merged. These are then pruned down to at most $H_{max}$ before running the association. This is reduction \textbf{R2} from \autoref{alg:scan}. Merging of multiple clusters is done one by one, and pruning is done after each cluster is merged. Thus, at most $H_{max}^2$ global hypotheses exist at one given moment. The merging of global hypotheses from two clusters is shown in \autoref{fig:clustering_merge}.
 
 \begin{figure}[htp]
     \centering
@@ -130,7 +130,7 @@ Prior to splitting, data association (\textbf{R3}) is performed and reductions \
 After association, we are left with a single big group where unlikely posterior components have been removed. The goal is now to identify which tracks within the group are entangled and which ones are not. We form tracks into independent clusters by the same idea used in the merging (\autoref{fig:clustering_chaining}). 
 \medskip
 
-Just as with the merging, tracks are only entangled by measurement conflicts. The only difference is that we need to consider the entire measurement history when splitting. Each Bernoulli in the track tree is either tied to a measurement or a missed detection. Each measurement is hashed by its location and timestamp such that a specific ID tells us if two Bernoullis have used the same measurement. This way, we can say that two track trees are entangled if any Bernoulli in track tree one uses the same measurement as a Bernoulli in track tree 2. Just as with merging, the reformation of clusters is also transitive, as seen in \autoref{fig:clustering_split}. The figure also captures how tracks can be connected without having recent measurement conflict.
+Just as with the merging, tracks are only entangled by measurement conflicts. The only difference is that we need to consider all available measurement history when splitting. Each Bernoulli in the track tree is either tied to a measurement or a missed detection. Each measurement is hashed by its location and timestamp such that a specific ID tells us if two Bernoullis have used the same measurement. This way, we can say that two track trees are entangled if any Bernoulli in track tree one uses the same measurement as a Bernoulli in track tree two. Just as with merging, the reformation of clusters is also transitive, as seen in \autoref{fig:clustering_split}. The figure also captures how tracks can be connected without having recent measurement conflict.
 \medskip
 
 \begin{figure}[htp]
@@ -140,7 +140,7 @@ Just as with the merging, tracks are only entangled by measurement conflicts. Th
     \label{fig:clustering_split}
 \end{figure}
 
-To complete the reformation of clusters, the global hypotheses need to be marginalized over the new clusters. This is the inverse of the merging from earlier, and illustrated in \autoref{fig:clustering_split_hyp}. For simplicity, the figure only splits two independent tracks, but in general you just sum over tracks independent to each given cluster.
+To complete the reformation of clusters, the global hypotheses need to be marginalized over the new clusters. This is the inverse of the merging from earlier, and illustrated in \autoref{fig:clustering_split_hyp}. For simplicity, the figure only splits two independent tracks, but in general we just sum over tracks independent to each given cluster.
 
 \begin{figure}[htp]
     \centering
@@ -149,7 +149,7 @@ To complete the reformation of clusters, the global hypotheses need to be margin
     \label{fig:clustering_split_hyp}
 \end{figure}
 
-Two main reasons makes this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tuneable via the track tree depth, adjusting how long the tracker remember past measurement conflicts before they are forgotten.
+Two main reasons make this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tuneable via the track tree depth, adjusting how long the tracker remembers past measurement conflicts before they are forgotten.
 \medskip
 
 % =====================================================================
@@ -171,7 +171,7 @@ We choose to recycle Bernoullis with $r < 0.2$. As mentioned before, recycling c
 We compare two estimators in this work, one online and one lagged, smoothed. The online estimator is inherited from the 2024 tracker \cite{ais_imm_pmbm}, while the lagged, smoothed estimator is introduced to potentially offer better track histories.
 
 \subsubsection{Online estimate}
-The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. This is estimator one from \autoref{sec:pmbm-estimation} with $\Gamma_{\mathrm{e}} = 0.5$. The threshold makes sense since $r$ greater than fifty percent means that the tracker believes that the target is more likely than not to exists, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.
+The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. This is estimator one from \autoref{sec:pmbm-estimation} with $\Gamma_{\mathrm{e}} = 0.5$. The threshold makes sense since $r$ greater than fifty percent means that the tracker believes that the target is more likely than not to exist, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.
 
 \subsubsection{Lagged, smoothed estimate}
 Online estimates are nice for real time information, but later information may cause competing hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to hopefully get more stable tracks.
@@ -187,7 +187,7 @@ Online estimates are nice for real time information, but later information may c
 The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother \cite{rts_smoothing} using the states from the same history. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
 \medskip
 
-One benefit of smoothing along the track tree is that we know the states follow from each other. Smoothing an arbitrary online track risks that the global hypothesis has changed drastically along that track. The Bernoullis would then come from different parts if the track tree and have no direct relation to each other.
+One benefit of smoothing along the track tree is that we know the states follow from each other. Smoothing an arbitrary online track risks that the global hypothesis has changed drastically along that track. The Bernoullis would then come from different parts of the track tree and have no direct relation to each other.
 
 % =====================================================================
 \subsection{Other changes}
