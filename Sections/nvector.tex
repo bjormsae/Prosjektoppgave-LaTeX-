@@ -30,6 +30,7 @@ Using the 2D innovation $\epsilon^N_k$ we can do a standard Kalman filter update
 
 \begin{align}
 S_k &= H P_{k|k-1} H^T + R^N_k, \\[4pt]
+\label{eq:innovation_cov}
 K_k &= P_{k|k-1} H^T S_k^{-1}, \\[4pt]
 \begin{bmatrix}
 \widehat{\delta p}_{k|k-1} \\
@@ -162,51 +163,36 @@ Since the covariance is a four by four matrix, we construct the corresponding bl
 % =====================================================================
 \subsection{Gating using N-vector}
 \label{sec:nvector-gating}
-The exact gate on the sphere is the ellipsoidal gate of \autoref{sec:anatomy}. A measurement falls inside the gate of a predicted target if the squared Mahalanobis distance of the innovation is below a threshold $\gamma$,
-\begin{equation}
-    d^2 = \big(\epsilon^N_k\big)^T S_k^{-1}\, \epsilon^N_k < \gamma,
-    \label{eq:nvector_gate}
-\end{equation}
-where $\epsilon^N_k$ is the local North-East innovation of step~1 and $S_k$ its covariance from step~2 \cite[eq.~16]{b_gade_2024}. Evaluating \autoref{eq:nvector_gate} for every pair of target and measurement is expensive when both number in the thousands. A common remedy is to gate in stages, where a cheap and coarse test discards clearly distant pairs before the exact test \cite[p.~335]{blackman_popoli}. \textcite{b_gade_2024} propose such a staged gate on the sphere and combine it with clustering.
+
+In \autoref{sec:anatomy} we mentioned that checking the Mahalanobis distance of all possible target - measurement combinations can become expensive. We also alluded to a possible cheaper test involving just computing angles between vectors. In this section we present how \textcite{b_gade_2024} use this idea in combination with clustering and why it is difficult to implement their algorithm directly in a PMBM. We then offer a simple adaptation of the same idea to a PMBM using N-vectors.
 \medskip
 
-Their algorithm builds on the clustering of \textcite{reid_mht}, where a new measurement joins a cluster if it falls inside the gate of a track or of an earlier measurement in the cluster. Each cluster is given a border, a circle on the sphere around its tracks and earlier measurements that is wide enough to contain their gates. A measurement outside the border cannot belong to the cluster. To avoid predicting every track each time a border is computed, the gate radius of a track is widened by the distance a vessel can travel at its maximum speed since the track was last predicted. For a measurement inside the border, the angle between the measurement and each track, or each earlier measurement, is compared to the sum of their gate radii, expressed as angles. If the angle is larger, the measurement is clearly outside the gate. Only the remaining pairs are tested with \autoref{eq:nvector_gate}.
+The algorithm of \textcite{b_gade_2024} builds on the clustering of \textcite{reid_mht} in a MHT style environment. Clusters are made up of targets and tentative measurements that can prove to be targets. \textcite{b_gade_2024} define a set of tests to determine if a measurement falls: (a) outside a cluster, (b) within the cluster, but outside all targets and measurements. The tests are based on defining a maximum possible radius that the Mahalanobis test could gate and then testing if measurements are inside or outside by computing the dot product of their N-vectors.
+\medskip
+
+Some details make the algorithm hard to apply directly. One example is that a PMBM initiates new targets from the undetected target density. It does not belong to any specific cluster and doesn't fit in the framework of \cite{b_gade_2024}. They also use tests to avoid predicting targets that don't receive measurements. The PMBM predicts all targets by default so fitting to this specific algorithm would be excessive work.
 
 \subsubsection{An adaptation to the PMBM}
 
-In a PMBM, this scheme can be simplified, and the rest of this section is our adaptation of it. Three of its parts are not needed. First, every object, whether a Bernoulli leaf or a Poisson component, is predicted to the scan time before gating (\autoref{sec:pmbm}). The widening by the maximum speed is therefore not needed. Second, new targets are initiated from the Poisson intensity. Each measurement is gated against the Poisson components rather than against earlier measurements, so no measurement-to-measurement gate is needed. Third, clusters are formed from the result of the gate (\autoref{sec:pmbm-clustering}), not the other way around, so there are no cluster borders to test against. What remains is a cheap test of each object against each measurement, followed by \autoref{eq:nvector_gate}.
+We adapt the idea of simply computing a dot product between N-vectors. By our model assumptions (\autoref{sec:model-this-work}), all mixtures are Gaussian, and the exact gating is computed as the Mahalanobis distance using the innovation covariance $S$ (\autoref{eq:innovation_cov}). Each gate forms an ellipse and our goal is to define a maximum radius of this ellipse.
 \medskip
 
-Let $n^E$ be the predicted position of an object, $z^E$ a measurement and $\theta$ the angle between them. Since the PMBM gates with the combined covariance $S = HPH^T + R^N$, we use a single radius computed from $S$, instead of one radius for the object and one for the measurement. The measurement is clearly outside the gate if
+Multivariate Gaussians form confidence ellipsoids with axis lengths given relative to the corresponding eigenvalues of the covariance matrix at some confidence level $\gamma$. For gating, $\gamma$ is set by a $\chi^2$ quantile corresponding to the distributions degrees of freedom. This means that the longest axis of the gate it corresponds to the largest eigenvalue of $S$, as illustrated in \autoref{fig:nvector_staged_gate}. As a consequence, no measurement gated exactly gets dropped by this test.
+\medskip
+
+It is easy to compute angles between N-vectors so we just need to translate the axis length to an angle. This is simply done by dividing by the radius of the earth, resulting in \autoref{eq:n_vec_test}.
+
 \begin{equation}
-    \theta \geq \rho, \qquad \rho = \frac{\sqrt{\gamma\, \lambda_{\max}(S)}}{r},
-    \label{eq:nvector_pretest}
+    \label{eq:n_vec_test}
+    \rho = \frac{\sqrt{\gamma\lambda_{\max}(S)}}{r}
 \end{equation}
-where $\lambda_{\max}(S)$ is the largest eigenvalue of $S$, so that $\sqrt{\gamma\, \lambda_{\max}(S)}$ is the longest semi-axis of the gate ellipse. Since $(n^E)^T z^E = \cos\theta$, the test only requires a dot product: $\theta \geq \rho$ exactly when $(n^E)^T z^E \leq \cos\rho$.
-\medskip
 
-The pre-test never discards a measurement that \autoref{eq:nvector_gate} would keep. Since $S$ is symmetric and positive definite, $d^2 \geq \lVert\epsilon\rVert^2 / \lambda_{\max}(S)$. A measurement inside the gate therefore has $\lVert\epsilon\rVert < \sqrt{\gamma\, \lambda_{\max}(S)} = r\rho$. When the innovation is computed as the distance along the sphere, $\lVert\epsilon\rVert = r\theta$, and thus $\theta < \rho$.\footnote{If the innovation is instead computed as the horizontal part of the straight-line difference (Example~1 in \cite{ffi_nvector}), then $\lVert\epsilon\rVert = r\sin\theta$, and the same argument holds with $\rho = \arcsin\big(\sqrt{\gamma\, \lambda_{\max}(S)}/r\big)$.} The pre-test thus removes work, not measurements: the gated set is the same as when \autoref{eq:nvector_gate} is evaluated for every pair. The single radius is also never larger than the sum of separate radii for the object and the measurement, since $\lambda_{\max}(HPH^T + R^N) \leq \lambda_{\max}(HPH^T) + \lambda_{\max}(R^N)$ and $\sqrt{a + b} \leq \sqrt{a} + \sqrt{b}$. How the test is evaluated for all pairs at once, and how it was verified, is covered in \autoref{sec:impl-nvector}.
+The dot product of two N-vectors, one corresponding to a new or existing target and one corresponding to a measurement can then be computed and compared to $\cos(\rho)$. If smaller, the measurement cannot come from this target, if greater, we compute the exact Mahalanobis gate.
 
-%\begin{itemize}
-%    \item Structure: first the scheme of \cite[Sec.~III]{b_gade_2024}, cited; then, in its own part opened by ``In a PMBM'', the adaptation of this work. No sentence mixes the two.
-%    \item Not novel as an idea: gating in stages, a cheap coarse test before the exact one, is standard (\cite[p.~335]{blackman_popoli}, rectangular before ellipsoidal; the paper says so itself). Do not list the adaptation as a contribution.
-%    \item \textbf{The paper's scheme}
-%    \begin{itemize}
-%        \item The exact test: the ellipsoidal gate of Section~\ref{sec:anatomy}, $d^2 = \epsilon^{\mathsf{T}} S^{-1} \epsilon < \gamma$, with the innovation of step 1 in the local frame of the predicted position (eq.~16).
-%        \item The aim: compute the Mahalanobis distance as few times as possible when there are thousands of targets.
-%        \item Built on the clustering of \textcite{reid_mht}: a measurement joins a cluster if it falls in the gate of a track or of an earlier measurement in the cluster.
-%        \item Cluster border (III.B--C): a circle on the sphere around the tracks and earlier measurements of a cluster, wide enough to hold their gates. A measurement outside it cannot belong to the cluster. A track's radius includes $v_{\max}(t - t_b)$, so the tracks need not be predicted each time a border is computed.
-%        \item Inside the border: a gate against earlier measurements (III.D, for initiation) and against tracks (III.E). Track $b$ and measurement $m$: clearly outside if the angle between them exceeds $q_b + q_m$, the longest radii of the track's and the measurement's gate ellipses divided by $r$ (eq.~15). Only the remaining pairs get the Mahalanobis test.
-%    \end{itemize}
-%    \item \textbf{The adaptation to the PMBM} (this work)
-%    \begin{itemize}
-%        \item Every object, Bernoulli leaf or Poisson component, is predicted to the scan time before gating (Section~\ref{sec:pmbm-update}), so the $v_{\max}$ term is not needed.
-%        \item New targets come from the Poisson intensity: each measurement is gated against the Poisson components, not against earlier measurements. No measurement-to-measurement gate.
-%        \item Clusters are formed from the result of the gate (Section~\ref{sec:pmbm-clustering}), not the other way round. No cluster borders.
-%        \item What remains: one angle test per object and measurement, then the Mahalanobis test.
-%        \item The pre-test: clearly outside if $\theta \geq \rho$, with $\theta$ the angle between the predicted n-vector and the measurement and $\rho = \sqrt{\gamma\, \lambda_{\max}(S)}/r$. One radius from $S = HPH^{\mathsf{T}} + R$, since the PMBM gates with the combined covariance. Needs only the dot product: $\theta \geq \rho \Leftrightarrow n^{\mathsf{T}} z \leq \cos\rho$. Angles computed as $\operatorname{atan2}(\lVert a \times b \rVert, a \cdot b)$ where needed (accurate for small angles).
-%        \item It never discards a measurement the exact test keeps: $d^2 \geq \lVert\epsilon\rVert^2/\lambda_{\max}(S)$, so $d^2 < \gamma$ gives $\lVert\epsilon\rVert < r\rho$; with the innovation as a distance along the sphere, $\lVert\epsilon\rVert = r\theta$, so $\theta < \rho$. Footnote: with the straight-line difference of Example~1 in \cite{ffi_nvector}, $\lVert\epsilon\rVert = r\sin\theta$ and $\rho = \arcsin(\sqrt{\gamma \lambda_{\max}(S)}/r)$.
-%        \item The radius is never larger than the sum of two radii: $\lambda_{\max}(HPH^{\mathsf{T}} + R) \leq \lambda_{\max}(HPH^{\mathsf{T}}) + \lambda_{\max}(R)$ and $\sqrt{a + b} \leq \sqrt{a} + \sqrt{b}$. State as a fact, not ``better than the paper''.
-%        \item Result: the gated set of the Mahalanobis test on every pair. How all pairs are tested at once, and the verification (0 mismatches over 4609 gated pairs), in Section~\ref{sec:impl-nvector}.
-%    \end{itemize}
-%\end{itemize}
+\begin{figure}[htbp]
+    \centering
+    % generated by Code/fig_staged_gate.py
+    \includegraphics[width=0.5\textwidth]{Images/nvector_staged_gate.pdf}
+    \caption{An illustration of the proposed gating scheme. The exact gate (blue) is the confidence ellipse of $S$. The cheaper test (dashed), is the radius corresponding to the longest axis of the ellipse. Measurement $z^E_3$ is removed by the pre-test alone, $z^E_2$ passes the pre-test but is removed by the exact test, and $z^E_1$ is inside the gate.}
+    \label{fig:nvector_staged_gate}
+\end{figure}
