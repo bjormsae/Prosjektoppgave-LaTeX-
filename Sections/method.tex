@@ -69,25 +69,22 @@ Before going into details of how we modified the PMBM, we present an overview of
 % =====================================================================
 \subsection{N-vector integration}
 \label{sec:impl-nvector}
-\begin{itemize}
-    \item Implemented in an equivalent direct form: each Gaussian (Bernoulli leaf, Poisson component) carries an anchor n-vector, the origin of its own North-East plane; the state is an offset in that plane. Why: the Kalman equations and the state layout stay unchanged.
-    \item The innovation is the measurement in the anchor's plane minus $Hx$; after an update the anchor moves onto the posterior mean.
-    \item Gaussian mixtures across planes: a new Bernoulli's moment matching (Section~\ref{sec:pmbm-update}) needs every gated Poisson component re-anchored into the measurement's plane first.
-    \item Birth anchored at the center of the field of view.
-    \item Gating (the pre-test and why the PMBM needs no cluster borders: Section~\ref{sec:nvector-gating}). Implementation only:
-    \begin{itemize}
-        \item the pre-test for all objects against all measurements as one matrix product of anchors and measurement n-vectors per scan, then the exact Mahalanobis test on the pairs that pass (about 2\,\% of them; NVECTOR.md \S4.1);
-        \item the disc is centered on the object's anchor. With one CV mode the anchor sits on the predicted mean, so the radius is that of Section~\ref{sec:nvector-gating}. At most one clause on the general form $\max_k(\lVert\mu_k\rVert + \sqrt{\gamma \lambda_{\max}(S_k)})/r$, which only matters for several modes (IMM); % source: NVECTOR.md s3.2, s4.1
-        \item verification: the gated set equals brute force, 0 mismatches over 4609 gated pairs (300 sets $\times$ 2 components $\times$ 1000 measurements; NVECTOR.md \S6).
-    \end{itemize}
-    \item The single-plane baseline: the same tracker on measurements projected into one North-East plane at the center of the field of view.
-    \item Verification: unit tests against the nvector library and an exact spherical Monte Carlo.
-    \item The RTS smoother of the lagged estimate (Section~\ref{sec:impl-estimation}): its gain carries the rotation of Section~\ref{sec:nvector-transport} between the parent's plane and the predicted plane. One sentence. Checked: equals the batch solution on a noise-free CV target; n-vector equals the baseline to 0.1~mm on the synthetic scenario. % source: NVECTOR.md s3.10; method.md s4
-    \item From the old notes:
-    \begin{itemize}
-    \item Added N-vector great circle prediction. 
-    \end{itemize}
-\end{itemize}
+% source: NVECTOR.md s3.1-3.10 (anchors, predict, innovation, initiation, birth, smoother), s4.1 (gating), s6 (verification); method.md s4
+To avoid introducing bugs we implement the geometry of \autoref{sec:nvector} in a way that leaves most of the existing filter untouched. In addition to the planar state already defined in the filter, we add an N-vector anchor. Every Gaussian, Bernoulli or Poisson component gets one. The anchor defines the origin of its own local North-East frame. The local position is then the positional error state of \autoref{sec:nvector}. Between scans the anchor is moved onto the mean, so the anchor is the position estimate. Only the prediction needs to know about the anchor; the Kalman update and the state layout of the 2024 code stay unchanged. With the added anchor we implement the exact prediction as outlined in \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}.
+\medskip
+
+New Bernoullis need one extra step. \autoref{sec:pmbm-update} uses moment matching to combine Gaussians from several Poisson components that gate the same measurement. Here, each component carries its own local frame and is therefore first updated in its own frame. The updated components are then moved into a common frame at the measurement before the mixture is matched.
+\medskip
+
+The coarse gating test of \autoref{sec:nvector-gating} is run as one matrix product per scan using NumPy. It is computed between the anchors of all leaves and the n-vectors of all measurements, and likewise for the Poisson components.
+\medskip
+
+Finally, every conversion between an N-vector and a local North-East offset (updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to earth's large radius). To preserve floating point precision we compute these angles using \autoref{eq:impl-angle}.  
+\begin{equation}
+    \theta = \operatorname{atan2}\big(\lVert a \times b \rVert,\ a^T b\big),
+    \label{eq:impl-angle}
+\end{equation}
+This is the recommended approach since the computation is numerically well conditioned at all angles \cite{ffi_nvector, k_gade_2010}
 
 % =====================================================================
 \subsection{Clustering}
@@ -201,7 +198,10 @@ The online estimate is presented after each measurement update. Each cluster tak
 Online estimates are nice for real time information, but later information may cause other hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to hopefully get more stable tracks.
 \medskip
 
-The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother using the states from the same lineage. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
+The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother using the states from the same history. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
+\medskip
+
+One benefit of smoothing along the track tree is that we know the states follow from each other. Smoothing an arbitrary online track risks that the global hypothesis has changed drastically along that track. The Bernoullis would then come from different parts if the track tree and have no direct relation to each other.
 
 \begin{figure}[htp]
     \centering
