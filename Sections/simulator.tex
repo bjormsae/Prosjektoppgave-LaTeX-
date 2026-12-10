@@ -1,7 +1,7 @@
 \section{Simulation environment}
 \label{sec:simulator}
 
-To evaluate the performance of a tracker implementation, ground truth is needed. Ground truth cannot be used for measurements directly, so a simulator is also needed. This chapter covers the development of a measurement simulator using historical AIS-data as ground truth. The simulator supports non-regular time interpolation, represents measurements as N-vectors and generates uniform clutter. Three measurement models have been developed (\autoref{sec:sim-sensors}), but only a position measurement with homogeneous variance have been tested in this project. The simulator can be seeded for reproducibility. 
+To evaluate the performance of the tracker implementation, ground truth is needed. Ground truth cannot be used for measurements directly and lacks clutter, so a simulator is also needed. This chapter covers the development of a measurement simulator using historical AIS-data as ground truth. The simulator supports non-regular time interpolation, represents measurements as N-vectors and generates uniform clutter on a sphere. Three measurement models have been developed (\autoref{sec:sim-sensors}), but we only use the simplest one during experiments in this project. The simulator can be seeded for reproducibility. 
 \medskip
 
 \autoref{sec:sim-overview} is an overview of the simulator and covers how it generates measurements and clutter from historical AIS data. \autoref{sec:sim-truth} covers the dataset used in the project and \autoref{sec:sim-sensors} covers the sensor models developed. \autoref{sec:clutter_sphere} then goes into detail of how uniform clutter can be generated on a spherical cap.
@@ -22,25 +22,25 @@ The following section is an overview of the simulator workflow. It takes downloa
 Part $(a)$ and $(b)$ in \autoref{fig:simulator_overview} is the generation of ground truth for a given scenario. It consists of first cropping AIS from the entire Norwegian waters to the area of interest, then removing outliers. The outlier removal is simple, just consisting of removing points which would result in velocities greater than $30~m/s$. The cleanup removes the worst noise and enables velocity to be returned alongside position. After cropping and outlier removal, points are linearly interpolated between. Velocity is assumed constant and found by dividing distance between points by time between the reports. Positions and velocities are then sampled at arbitrary intervals and returned for all vessels in the area of interest. Positions are N-vectors while velocities are defined in the local North-East frame.
 \medskip
 
-Looking back at the rest of \autoref{fig:simulator_overview}, we do the following for each set of sampled points at $t_k$. $(c)$, Vessels outside the sensor field of view are dropped. They cannot generate measurements at this time. $(d)$, each vessel within the FOV generates a measurement with probability $\PD$. If a vessel generates a measurement it is Gaussian in the local North-East frame with standard deviation $\sigma$. $(e)$, uniform clutter is generated within the FOV. The number of clutter points is governed by the FOV area and the clutter intensity. The points are generated in such a way that they are uniform on the sphere, see \autoref{sec:clutter_sphere}. $(f)$, measurements and clutter are shuffled by the simulator such that the tracker does not know which measurements are from vessels. The final output is then a set of N-vectors, corresponding to measurements, for each timestep $t_k$.
+Looking again at \autoref{fig:simulator_overview}, we do the following for each set of sampled points at $t_k$. $(c)$, Vessels outside the sensor field of view are dropped. They cannot generate measurements at this time. $(d)$, each vessel within the FOV generates a measurement with probability $\PD$. If a vessel generates a measurement it is Gaussian in the local North-East frame with standard deviation $\sigma$, given by the specific sensor model. $(e)$, uniform clutter is generated within the FOV. The number of clutter points is governed by the FOV area and the clutter intensity. The points are generated in such a way that they are uniform on the sphere, see \autoref{sec:clutter_sphere}. $(f)$, measurements and clutter are shuffled by the simulator such that the tracker does not know which measurements are from vessels. The final output is then a set of N-vectors, corresponding to measurements, for each timestep $t_k$.
 
 % =====================================================================
 \subsection{Ground truth from AIS}
 \label{sec:sim-truth}
 
-The data used as ground truth is historical AIS. It is downloaded from Kystverkets historical AIS database \cite{kystverket}. Minimal filtering is applied to the data, meaning it is not specifically curated for tracking. A consequence is then that the data includes a lot of stationary vessels. In scenarios centered around big ports, around 80\,\% of vessels can be stationary, leading to a realistic, but perhaps unusual scenario in terms of tracking literature. These vessels are usually also quite close in proximity, making association difficult in noisy environments. 
+The data used as ground truth is historical AIS. It is downloaded from Kystverkets historical AIS database \cite{kystverket}. Minimal filtering is applied to the data, meaning it is not specifically curated for tracking. A consequence is then that the data includes a lot of stationary vessels. In scenarios centered around big ports, up to 80\,\% of vessels can be stationary, leading to a realistic, but perhaps unusual scenario in terms of tracking literature. These vessels are usually also quite close in proximity, making association difficult with the added measurement noise. 
 
 % =====================================================================
 \subsection{Sensor models}
 \label{sec:sim-sensors}
 
-Three relevant sensor models were developed for the simulator: EO, SAR and NRD. As per the problem formulation, all sensors have abstracted away the detector, leaving three sensors measuring position. The difference between the sensors then lie in the noise and clutter assumptions of the models. EO is modelled as having constant noise, while SAR noise increases with target velocity and NRD noise with distance from the measurement center. For simplicity, only EO is used when evaluating tracker performance. Nonetheless, all models and their modelling assumptions are listed in the subsections below.
+Three relevant sensor models were developed for the simulator: EO, SAR and NRD. As per the problem formulation (\autoref{sec:formulation}), all sensors have abstracted away the detector, leaving three sensors measuring position. The difference between the sensors then lie in the noise and clutter assumptions of the models. EO is modelled as having constant noise, while SAR noise increases with target velocity and NRD noise with distance from the measurement center. For simplicity, only EO is used when evaluating tracker performance. Nonetheless, all models were developed, and their modelling assumptions are outlined in the subsections below.
 \medskip
 
 All sensors are also modelled to have spherical field of views. This is done simply because of N-vector geometry. The field of view is defined by an N-vector center and a radius. Determining which targets are inside or outside the FOV is then simply a dot product between N-vectors.
 
 \subsubsection{Electro-optical (EO) measurements}
-As with both SAR and NRD, Electro-optical detectors are complicated and best abstracted away. Again, we are left with a direct position measurement on the form:
+EO sensors offer the simplest measurement model in this work\footnote{Naming this measurement model EO seems somewhat arbitrary because of how simple the model ended up being. It can be argued that we should have called it ``direct position measurement'', but the naming comes from the class of sensors we aim to model.}. Real electro-optical sensors are complex, but we simply assume direct position measurements with homogeneous noise. The linear model is now stated for completeness.
 
 \[
 z = Hx + v, \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
@@ -49,10 +49,10 @@ With the noise $v$ is defined as
 \[
 v \sim \mathcal{N}(\mathbf{0}, \mathbf{R})
 \]
-Where $\mathbf{R}$ is the measurement noise covariance matrix. In the case of EO, the variance is not reported by the sensor, thus we model all measurements with the same covariance matrix $\mathbf{R}$.
+Where $\mathbf{R} = \mathbf{I}_2*\sigma^2_{EO}$ is the measurement noise covariance matrix defined in the local North-East frame. We chose to model EO with $P_D = 0.9$ and $\sigma_{EO} = 300\,m$. The exact values were chosen to lie within the realm of possibility of a real sensor and make for a fair tracking problem. The clutter rate was treated as a variable throughout experimentation.
 
 \subsubsection{Synthetic Aperture Radar (SAR)}
-SAR is a type of radar that can be affixed to either satellites or aircraft, moving above the earths surface. There is a lot that can be said about SAR and detecting objects using it. The detection algorithms can be very complex beasts and there is a whole field of research dedicated to just detecting objects using SAR. Here however, we will be using very simple models for the detections. We abstract away the detector entirely and assume only position is retuned. The detector will also return a possibly empty set of false detections. This means that a clutter model should also be included when updating states from a SAR measurement.
+SAR is a type of radar that can be affixed to either satellites or aircraft, moving above the earths surface. As with EO, the underlying sensors are very complex and research fields on its own. Here however, we will again be using very simple models for the detections and assume only position is retuned. 
 \medskip
 
 A standard assumption for SAR detectors is that objects are stationary. When this assumption is invalidated, phenomena such as SAR azimuth shift can occur. SAR azimuth shift occurs when an object has a velocity component that is perpendicular to the radar platform velocity vector \cite{SAR_azimuth_shift}. The geometry and result can be seen in \autoref{fig:sar_azimuth_shift}, where the imaged position is shifted in relation to the true position.
@@ -64,10 +64,11 @@ A standard assumption for SAR detectors is that objects are stationary. When thi
     \label{fig:sar_azimuth_shift}
 \end{figure}
 
-Since the azimuth shift is a known deterministic phenomenon, it can be compensated for. The main difficulty regarding compensation is that the velocity vector of the moving target must be known. This is fine for simulating measurements, but robust estimation of velocity in a multi target tracking scenario may be infeasible. It may also be unwanted, since using estimated states to compensate the measurement ruins the linear assumptions of the filtering, and may cause unforeseen consequences.
+Since the azimuth shift is a known deterministic phenomenon, it can be compensated for. The main difficulty regarding compensation is that the velocity vector of the moving target must be known. This is fine for simulating measurements, but robust estimation of velocity in a multi target tracking scenario is hard to guarantee. Compensating may also be unwanted, since using estimated states in the measurement model ruins the linear assumptions of the filtering. Understanding how nonlinear models behave in filtering is hard enough and the MTT setting does not make it easier.
 \medskip
 
-There are two other ways one could incorporate azimuth shift in the measurement model. One alternative is to increase the noise of each measurement based on the absolute velocity of each vessel. It is generally easier to get a good estimate of how fast something is moving than to estimate the direction as well. This yields the measurement model below and may yield better results than estimating the exact azimuth shift. It does however also invalidate the linear assumptions of the filter and needs to be tested rigorously in various conditions.
+Moving away from the exact compensation, there are two other ways we could incorporate azimuth shift in the measurement model. One alternative is to increase the noise of each measurement based on the absolute velocity of each vessel. It is generally easier to get a good estimate of how fast something is moving than to estimate the direction as well. This yields the measurement model below and is the measurement model chosen in this project. It does however also invalidate the linear assumptions of the filter and should be validated against real sensors and tested in various conditions.
+
 \[
 z = Hx + v(\nu), \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
 \]
@@ -75,13 +76,13 @@ With the noise $v(\nu)$ is defined as
 \[
 v(\nu) \sim \mathcal{N}(\mathbf{0}, \mathbf{R}(\nu))
 \]
-Where $\mathbf{R}$ is the measurement noise covariance matrix.
+Where $\mathbf{R}(\nu) = \mathbf{I}_2*\sigma^2(\nu)$ is the measurement noise covariance matrix and $\sigma^2(\nu) = \sigma^2_{SAR} + (c_{SAR} \vert \nu \vert)^2$. We chose $P_D = 0.80$, $\sigma_{SAR} = 50\,m$ and $c_{SAR} = 50\,s$. The clutter rate was set to $1e-7 /m^2$. The model was not tested so parameters have little validity, but a vessel at $5\,m/s$ gets about $255\,m$ of SAR noise per axis, and one at $10\,m/s$ about $500\,m$.
 \medskip
 
-The last approach is to just increase the measurement noise, but keep it constant for all measurements. This keeps the filter linear and is in many ways the ``safest'', but it will reduce the value of measurements where the vessel is at low velocity.
+The last approach is to just uniformly increase the measurement noise across all measurements. This keeps the filter linear and is in many ways the ``safest'', but it will reduce the value of measurements where the vessel is at low velocity. It also results in a very similar model as EO, so we chose the non-linear version instead.
 
 \subsubsection{Navigation Radar Detector (NRD)}
-NRD is a satellite borne detector, which tracks and locates the radar signals from civilian navigation radars \cite{nrd_ffi}. For tracking this means that the detector can be abstracted away, leaving a pure position measurement. What is special about NRD is that it can report the uncertainty of the measurement alongside each measurement. This means $R$ can be individual to each measurement. In general, the uncertainty increases radially around the center point of our measurement. This is useful for both simulation and filtering since the uncertainty is dependent on the measurement position and not the state position. One strength with NRD is that since it only detects radar signals, false positives are almost non-existent. This means that the measurements can be assumed to have a clutter intensity of almost zero. The measurement model, stated for completeness is then:
+NRD is a satellite borne detector, which tracks and locates the radar signals from civilian navigation radars \cite{nrd_ffi}. We again assume a pure position measurement. What is special about NRD is that it can report the uncertainty of the measurement alongside each measurement. This means $R$ can be individual to each measurement. In general, the uncertainty increases radially around the center point of our measurement. One strength with NRD is that since it only detects radar signals, false positives are almost non-existent. This means that the measurements can be assumed to have a clutter intensity of almost zero. The measurement model, stated for completeness is then:
 
 \[
 z_i = Hx + v_i, \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
@@ -90,20 +91,20 @@ With the noise $v_i$ is defined as
 \[
 v_i \sim \mathcal{N}(\mathbf{0}, \mathbf{R}_i)
 \]
-Where $\mathbf{R}_i$ is the measurement noise covariance matrix, which is individual to each measurement.
+Where $\mathbf{R}_i = \mathbf{I}_2*\sigma^2(d)$ is the measurement noise covariance matrix and $\sigma^2(d) = \sigma^2_{NRD} + (c_{NRD} d)^2$. We chose $P_D = 1$, $\sigma_{NRD} = 100\,m$ and $c_{NRD} = 0.01$. The clutter rate was set to $1e-14 /m^2$. Same as for SAR, these parameters are not tested but would yield noise of about $510\,m$ at $50\,km$ from the center and about $1000\,m$ at $100\,km$.
 
 
 % =====================================================================
 \subsection{Clutter on a sphere}
 \label{sec:clutter_sphere}
 
-A standard clutter model used for target tracking is the uniform Poisson clutter model. It is parameterized by the clutter intensity $\lambda_c$, which is the expected number of clutter measurements per unit area/volume. Each clutter measurement is independent, and uniformly distributed within the measurement area. In a rectangular measurement area the generation of a clutter measurement is trivial.
+In this work we assume a uniform clutter model \autoref{sec:model-this-work}. It is parameterized by the clutter intensity $\lambda_c$, which is the expected number of clutter measurements per unit area/volume. Each clutter measurement is independent, and uniformly distributed within the measurement area. In a rectangular measurement area the generation of a clutter measurement is trivial.
 
 \begin{equation*}
     x = \mathcal{U}(\text{min}_x, \text{max}_x) \quad y = \mathcal{U}(\text{min}_y, \text{max}_y)
 \end{equation*}
 
-We would now like to sample uniform clutter on the surface of a sphere, the measurement area defined by a maximum angle $\theta_{max}$ between N-vectors of the center and the measurement rim. This is the same approach used earlier for gating. An illustration of the uniform clutter can be seen in \autoref{fig:spherical_cap}.
+We would now like to sample uniform clutter on the surface of a sphere, the measurement area defined by a maximum angle $\theta_{max}$ between N-vectors of the center and the measurement rim. This is the same approach used for gating (\autoref{sec:nvector-gating}). An illustration of the uniform clutter can be seen in \autoref{fig:spherical_cap}.
 
 \begin{figure}[htp]
     \centering
@@ -118,7 +119,7 @@ The first part of sampling clutter is to sample the number of clutter measuremen
     A = 2 \pi R^2 (1 - \cos(\theta_{max}))
 \end{equation*}
 
-The clutter measurements should then be uniformly distributed on the spherical cap. The derivation is explained in detail in \parencite{clutter_sphere}, so I will only touch over the main points here. 
+We then want the clutter measurements to be uniformly distributed on the spherical cap. The derivation is explained in detail in \parencite{clutter_sphere}, so I will only touch over the main points here. 
 \medskip
 
 We can parameterize the points on the spherical cap by the cap axis (N-vector), radial distance from the cap axis ($\theta \in [0, \theta_{max}]$) and angle between the point and some arbitrary reference point ($\psi \in [0, 2 \pi]$). The angle $\psi$ is illustrated in \autoref{fig:psi_illustration}. We can then sample two independent uniform distributions and get uniform points on the spherical cap by the following transformations.
@@ -140,7 +141,7 @@ We can parameterize the points on the spherical cap by the cap axis (N-vector), 
     \theta &= \cos^{-1}(z)
 \end{align*}
 
-The uniform point can then be returned as an N-vector by following Example 8 in \parencite{ffi_nvector}. Note that since the points sampled are random and uniform, the result is invariant to rotation about the cap axis. This means that it is not necessary to specify $\psi$ and $\theta$ in the correct East - North frame.
+The uniform point can then be returned as an N-vector by following Example 8 in \parencite{ffi_nvector}. Note that since the points sampled are random and uniform, the result is invariant to rotation about the cap axis. This means that it is not necessary to specify $\psi$ and $\theta$ in the correct North-East frame.
 
 % =====================================================================
 %\subsection{Scenarios}
