@@ -89,14 +89,8 @@ This is the recommended approach since the computation is numerically well condi
 % =====================================================================
 \subsection{Clustering}
 \label{sec:impl-clustering}
-\begin{itemize}
-    \item The list of four approximations in ``Data association and reduction'' below: replace it with a reference to the reduction table (Section~\ref{sec:impl-scan}); keep the point that the reductions also make the splitting possible.
-    \item Notation: $H_{max}$ and $D_{max}$ here, $N_h$ in Chapter~\ref{sec:pmbm}. Use one symbol for the hypotheses. Values: 100 hypotheses per cluster, depth 10.
-    \item Check worth one sentence: with everything in one cluster, the clustered tracker equals the stock PMBM exactly (tested, also on AIS). % source: method.md s3.1
-\end{itemize}
 
-
-Each cluster runs its own PMBM filter independently, with probabilities normalized within each cluster. As discussed earlier, there are two immediate benefits from using clustering for tracking. We don't need as many hypotheses per cluster and the association becomes far cheaper. The two operations concerning clusters are merging and splitting, where the latter is the difficult part. This section describes in detail how these two operations are implemented in the PMBM. 
+Each cluster runs its own PMBM filter independently, with probabilities normalized within each cluster. As discussed earlier, there are two immediate benefits from using clustering for tracking. We don't need as many hypotheses per cluster and the association becomes far cheaper. The two operations concerning clusters are merging and splitting, where the latter is the difficult part. This section describes in detail how these two operations are implemented in the PMBM.
 \medskip
 
 For this section we define the term group. It is a temporary entity, which exists only through the data association step. A group consists of all hypotheses which need to be considered in the same data association. Clusters become part of the same group if they gate the same measurement. A cluster gating a measurement means that at least one leaf node in a track tree gates the measurement. This effect is transitive, as seen in \autoref{fig:clustering_chaining}. A consequence is then that clusters nowhere near each other can be connected through intermediate clusters. Cluster borders being shown as ellipsoids in \autoref{fig:clustering_chaining} is a simplification, as it is actually the union of leaf node gates over all track trees part of the cluster.
