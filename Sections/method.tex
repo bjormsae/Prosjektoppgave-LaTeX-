@@ -59,7 +59,7 @@ Before going into details of how we modified the PMBM, we present an overview of
 \algphase{E}{Estimates}{\normalfont\ (output only; nothing here is carried to the next scan)}
 \State online: every Bernoulli with $r > 0.5$ in each cluster's best hypothesis
 \State lagged: from each track's leaf in the best hypothesis, follow its track back to $t_{k-L}$ \Comment{\Stag{algEs}{sec:impl-estimation}}
-\State report that ancestor if the track has a detection with $r > 0.5$; RTS-smooth it \Comment{\Stag{algEs}{sec:impl-estimation}\enspace\Stag{algNv}{sec:impl-nvector}}
+\State report that ancestor if the track has a detection with $r > 0.5$; RTS-smooth it \Comment{\Stag{algEs}{sec:impl-estimation}}
 \Ensure the PPP, tracks and clusters at $t_k$; the online estimate at $t_k$, the lagged one at $t_{k-L}$
 \end{algorithmic}
 \vspace{2pt}\hrule\vspace{3pt}
