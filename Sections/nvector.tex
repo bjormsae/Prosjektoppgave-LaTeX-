@@ -153,7 +153,7 @@ Having found the rotation of the local frame $\Delta\psi = \alpha_{k+1} - \alpha
     \end{bmatrix}
 \end{equation*} 
 
-Since the covariance is a four by four matrix, we construct the corresponding block diagonal matrix $\mathcal{T} = \operatorname{blkdiag}(T, T)$. Velocity and covariance is then finally re-expressed by \autoref{eq:final_rotation}. Here the velocity is simply rotated while the covariance is re-expressed by the standard transformation of a tensor.
+Since the covariance is a $4 \times 4$ matrix, we construct the corresponding block diagonal matrix $\mathcal{T} = \operatorname{blkdiag}(T, T)$. Velocity and covariance is then finally re-expressed by \autoref{eq:final_rotation}. Here the velocity is simply rotated while the covariance is re-expressed by the standard transformation of a tensor.
 
 \begin{equation}
     v^N_{k+1|k} = T\, v^N_{k|k}, \qquad P_{k+1|k} = F \big(\mathcal{T} P_{k|k} \mathcal{T}^T\big) F^T + Q^N.
