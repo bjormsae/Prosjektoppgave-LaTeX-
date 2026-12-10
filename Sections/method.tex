@@ -1,50 +1,70 @@
 \section{Tracker implementation}
 \label{sec:implementation}
 \label{sec:method}
-\begin{itemize}
-    \item Rule for this chapter: only where the implementation differs from the standard PMBM of Chapter~\ref{sec:pmbm} and the geometry of Chapter~\ref{sec:nvector}, and why. Do not repeat every block.
-    \item The process model moved to Section~\ref{sec:model-this-work}; the sensor models moved to Chapter~\ref{sec:simulator}.
-\end{itemize}
+%\begin{itemize}
+%    \item Rule for this chapter: only where the implementation differs from the standard PMBM of Chapter~\ref{sec:pmbm} and the geometry of Chapter~\ref{sec:nvector}, and why. Do not repeat every block.
+%    \item The process model moved to Section~\ref{sec:model-this-work}; the sensor models moved to Chapter~\ref{sec:simulator}.
+%    \item This chapter comes before the simulator (Chapter~\ref{sec:simulator}). Forward references, one line each: the sensor values ($\PD$, $\sigma$, clutter rate) in Section~\ref{sec:impl-parameters}; the AIS truth behind the matched initial intensity and birth rate; the field of view (birth anchor, single-plane baseline); why AIS is dropped as a sensor.
+%    \item Clustering and recycling are this work's contribution: written for a fellow MSc student, and open about the help from Claude (here, or in a preface or acknowledgment \TODO{decide where}). % source: D7(c)
+%    \item Order: starting point, one scan (the map of the chapter), n-vector integration, clustering, recycling, estimation, other changes and deviations, parameters.
+%\end{itemize}
 
-For this project, I chose to build upon an existing tracker and not develop one from scratch. The chosen tracker is the AIS-IMM-PMBM filter from \cite{ais_imm_pmbm}. It was chosen because it is written in Python and already part of the Autosit project \cite{autosit}.
+For this project, We build upon an existing tracker and don't develop one from scratch. The chosen tracker is the AIS-IMM-PMBM filter from \textcite{ais_imm_pmbm}. It was chosen because it was available, written in Python and already part of the Autosit project \cite{autosit}. This section is an explanation of the tracker we implemented and how it was done. \autoref{sec:impl-start} talks about the existing PMBM we built our solution upon. \autoref{sec:impl-scan} outlines a single scan of the implemented tracker. \autoref{sec:impl-nvector} covers how the N-vector geometry  outlined in \autoref{sec:nvector} was adapted to the existing PMBM. \autoref{sec:impl-clustering} and \autoref{sec:impl-recycling} motivates and explains our approach to clustering and recycling. \autoref{sec:impl-estimation} covers the two estimators we have tested. \autoref{sec:impl-deviations} covers smaller changes made to the existing tracker and \autoref{sec:impl-parameters} lists the parameters of the tracker.
 
 % =====================================================================
 \subsection{Starting point}
 \label{sec:impl-start}
-\begin{itemize}
-    \item The AIS-IMM-PMBM implementation (2024, MIT licence): what it was built for (radar plus AIS, IMM), and what was kept (track trees, Murty, the update equations). About one page.
-    \item What blocked scaling, with evidence: crashes beyond about 40 measurements per scan, and one global hypothesis list (the island experiment: 1.1 of 128 targets recalled, 91 of 128 with independent groups).
-    \item From the old notes:
-    \begin{itemize}
-    \item Initial testing showed that the existing implementation would not scale up to the required size for real maritime surveillance. Clustering and gating needed to be implemented.
-    \end{itemize}
-\end{itemize}
 
-The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is dropped because it is used as ground truth in the measurement simulator and IMM is dropped for to simplify the system. Implementing an exact CT model prediction using N-vector would also have involved deriving these equations.
+The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is partly dropped because it is used as ground truth in the measurement simulator. Another reason is that we are trying to determine if a PMBM filter can be utilized for surveillance in a non-cooperative setting. AIS can be added back later for improved performance if the PMBM is deemed adequate. The IMM is mainly dropped to simplify the system. Implementing an exact CT model prediction using N-vector would also involve deriving these equations. Without the exact CT-model we would a harder time evaluating the benefit of the N-vector geometry.
 \medskip
 
-The stock PMBM filter uses a HO-TO-hybrid formulation. Bernoullis form track trees and weights are cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at $D_{max}$, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murtys k-best assignment algorithm.
+The stock PMBM filter uses the HO-TO-hybrid formulation. Bernoullis form track trees and weights are cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at 10, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murty's k-best assignment algorithm. Having a full PMBM with its data structures and modules gives us a solid foundation to build our tracker upon.
 \medskip
 
 While valuable as a working starting point, initial testing showed that the implementation would not scale very well. The PMBM was intended for small research examples, something which became apparent when the tracker crashed beyond about 40 measurements per scan. This was simply due to storing indexes as eight bit integers and thus easily fixable, but it nonetheless shows the intended scale of the implementation.
 
 % =====================================================================
-\subsection{Deviations from the standard PMBM}
-\label{sec:impl-deviations}
-\begin{itemize}
-    \item One table: deviation, inherited or introduced, effect, status.
-    \item Deviations from the equations: no new Bernoulli for a measurement outside every Poisson gate (D1, no effect while the birth covers the field of view; note: Algorithm~1 of \cite{garcia_2018_pmbm} does the same, so this is a deviation from the exact update, not from the paper's algorithm); birth as one Gaussian at the center instead of uniform (D3); low-existence Bernoullis removed without renormalizing.
-    \item Scaling limits of the original (the motivation for Sections~\ref{sec:impl-clustering}--\ref{sec:impl-other}): one global hypothesis list, the $\epsilon$-auction inside Murty, the reward matrix rebuilt per prior hypothesis, no recycling.
-    \item Implementation defects: one paragraph here, the list in Appendix~\ref{app:defects}.
-\end{itemize}
-
-% =====================================================================
 \subsection{One scan of the implemented tracker}
 \label{sec:impl-scan}
-\begin{itemize}
-    \item Pseudocode or a timeline of one scan in the order the code runs: Poisson part, existing tracks, association per group, recycling, estimation. Mark each reduction where it happens.
-    \item Mark where it differs from Chapter~\ref{sec:pmbm}.
-\end{itemize}
+
+Before going into details of how we modified the PMBM, we present an overview of the algorithm. \autoref{alg:scan} presents a single scan of our tracker, in the order that the code is run. We split the algorithm into five parts. These are; \textbf{A}: undetected targets, \textbf{B}: existing tracks, \textbf{C}: data association and clustering, \textbf{D}: recycling, \textbf{E}: extracting estimates. We also mark where we have made choices that differ from or expand upon the PMBM described in \autoref{sec:pmbm}. This includes N-vector integration (green, \autoref{sec:impl-nvector}), our approach to clustering and recycling (blue, \autoref{sec:impl-clustering}, \autoref{sec:impl-recycling}) and an estimator that includes smoothing (purple, \autoref{sec:impl-estimation}). The reductions used to keep the algorithm tractable are also indicated by R1 through R9. R2, R8 and R9 come with the clustering and recycling; the others are standard reductions or inherited from the 2024 code, with their values in \autoref{tab:impl-parameters}.
+
+% source: TRACKER.md s0-s6 (steps, order, thresholds); method.md s4 (lagged estimate, rule B, L = 5)
+\begin{algorithm}[htbp]
+\caption{One scan of the implemented tracker.}
+\label{alg:scan}
+\small
+\begin{algorithmic}[1]
+\Require measurements $Z_k$ at $t_k$; from $t_{k-1}$: the PPP $\lambda^{\mathrm{u}}$, the tracks, the clusters ($\le M$ hypotheses each)
+\algphase{A}{Undetected targets (PPP)}
+\State remove the components with $w < 10^{-5}$ \label{alg:scan-ppp-prune} \Comment{\Rtag{R1}}
+\State predict every component along the great circle; add the birth \Comment{\Stag{algNv}{sec:impl-nvector}}
+\State each measurement inside a component's gate makes a new Bernoulli, moment matched \label{alg:scan-new} \Comment{\Rtag{gate}\enspace\Stag{algNv}{sec:impl-nvector}}
+\State $w \gets (1 - \PD)\, w$ for every component
+\algphase{B}{Existing tracks}
+\State each leaf: predict, gate, branch (a child per gated measurement and a missed child) \label{alg:scan-branch} \Comment{\Rtag{gate}\enspace\Stag{algNv}{sec:impl-nvector}}
+\algphase{C}{Association}
+\State group the clusters and new Bernoullis that share a measurement \Comment{\Stag{algCl}{sec:impl-clustering}}
+\ForAll{groups, independently}
+  \State priors $\gets$ the best $M$ of the product of the clusters' hypotheses \label{alg:scan-priors} \Comment{\Rtag{R2}\enspace\Stag{algCl}{sec:impl-clustering}}
+  \State Murty: the $\max(1, \lfloor M w_a \rfloor)$ best assignments for each prior $a$ \label{alg:scan-murty} \Comment{\Rtag{R3}}
+  \State keep the best $M$ hypotheses \label{alg:scan-best} \Comment{\Rtag{R4}}
+  \State remove the leaves no kept hypothesis uses \label{alg:scan-unused} \Comment{\Rtag{R5}}
+  \State remove leaves with $r < 10^{-6}$ from every hypothesis \label{alg:scan-leaves} \Comment{\Rtag{R6}}
+  \State cut the top level of trees deeper than 10 scans \label{alg:scan-depth} \Comment{\Rtag{R7}}
+  \State split into clusters with disjoint measurement histories \label{alg:scan-split} \Comment{\Rtag{R8}\enspace\Stag{algCl}{sec:impl-clustering}}
+\EndFor
+\algphase{D}{Recycling}
+\State each single-track, single-hypothesis cluster with $r < 0.2$ $\to$ a PPP component, $w = r$ \label{alg:scan-recycle} \Comment{\Rtag{R9}\enspace\Stag{algCl}{sec:impl-recycling}}
+\algphase{E}{Estimates}{\normalfont\ (output only; nothing here is carried to the next scan)}
+\State online: every Bernoulli with $r > 0.5$ in each cluster's best hypothesis
+\State lagged: from each track's leaf in the best hypothesis, follow its track back to $t_{k-L}$ \Comment{\Stag{algEs}{sec:impl-estimation}}
+\State report that ancestor if the track has a detection with $r > 0.5$; RTS-smooth it \Comment{\Stag{algEs}{sec:impl-estimation}\enspace\Stag{algNv}{sec:impl-nvector}}
+\Ensure the PPP, tracks and clusters at $t_k$; the online estimate at $t_k$, the lagged one at $t_{k-L}$
+\end{algorithmic}
+\vspace{2pt}\hrule\vspace{3pt}
+{\footnotesize Boxes give the section that elaborates a step: \textcolor{algNv}{n-vector}, \textcolor{algCl}{clustering and recycling}, \textcolor{algEs}{lagged estimate}. Grey: the gate and the reductions R1--R9. $M = 100$, $L = 5$ scans.\par}
+\end{algorithm}
 
 % =====================================================================
 \subsection{N-vector integration}
@@ -57,11 +77,12 @@ While valuable as a working starting point, initial testing showed that the impl
     \item Gating (the pre-test and why the PMBM needs no cluster borders: Section~\ref{sec:nvector-gating}). Implementation only:
     \begin{itemize}
         \item the pre-test for all objects against all measurements as one matrix product of anchors and measurement n-vectors per scan, then the exact Mahalanobis test on the pairs that pass (about 2\,\% of them; NVECTOR.md \S4.1);
-        \item the disc is centered on the object's anchor and covers all its components, radius $\max_k(\lVert\mu_k\rVert + \sqrt{\gamma \lambda_{\max}(S_k)})/r$, so the guarantee also holds for a mixture;
+        \item the disc is centered on the object's anchor. With one CV mode the anchor sits on the predicted mean, so the radius is that of Section~\ref{sec:nvector-gating}. At most one clause on the general form $\max_k(\lVert\mu_k\rVert + \sqrt{\gamma \lambda_{\max}(S_k)})/r$, which only matters for several modes (IMM); % source: NVECTOR.md s3.2, s4.1
         \item verification: the gated set equals brute force, 0 mismatches over 4609 gated pairs (300 sets $\times$ 2 components $\times$ 1000 measurements; NVECTOR.md \S6).
     \end{itemize}
     \item The single-plane baseline: the same tracker on measurements projected into one North-East plane at the center of the field of view.
     \item Verification: unit tests against the nvector library and an exact spherical Monte Carlo.
+    \item The RTS smoother of the lagged estimate (Section~\ref{sec:impl-estimation}): its gain carries the rotation of Section~\ref{sec:nvector-transport} between the parent's plane and the predicted plane. One sentence. Checked: equals the batch solution on a noise-free CV target; n-vector equals the baseline to 0.1~mm on the synthetic scenario. % source: NVECTOR.md s3.10; method.md s4
     \item From the old notes:
     \begin{itemize}
     \item Added N-vector great circle prediction. 
@@ -71,6 +92,12 @@ While valuable as a working starting point, initial testing showed that the impl
 % =====================================================================
 \subsection{Clustering}
 \label{sec:impl-clustering}
+\begin{itemize}
+    \item The list of four approximations in ``Data association and reduction'' below: replace it with a reference to the reduction table (Section~\ref{sec:impl-scan}); keep the point that the reductions also make the splitting possible.
+    \item Notation: $H_{max}$ and $D_{max}$ here, $N_h$ in Chapter~\ref{sec:pmbm}. Use one symbol for the hypotheses. Values: 100 hypotheses per cluster, depth 10.
+    \item Check worth one sentence: with everything in one cluster, the clustered tracker equals the stock PMBM exactly (tested, also on AIS). % source: method.md s3.1
+\end{itemize}
+
 
 Each cluster runs its own PMBM filter independently, with probabilities normalized within each cluster. As discussed earlier, there are two immediate benefits from using clustering for tracking. We don't need as many hypotheses per cluster and the association becomes far cheaper. The two operations concerning clusters are merging and splitting, where the latter is the difficult part. This section describes in detail how these two operations are implemented in the PMBM. 
 \medskip
@@ -133,6 +160,15 @@ To complete the reformation of clusters, the global hypotheses need to be margin
 % =====================================================================
 \subsection{Recycling}
 \label{sec:impl-recycling}
+\begin{itemize}
+    \item Add the consequences the results rely on: % source: TRACKER.md s2 (R1), s5; method.md s3
+    \begin{itemize}
+        \item the component gates the vessel's next detection with a covariance far narrower than the birth's, so that detection starts a Bernoulli with a much higher $r$: initiation takes two detections;
+        \item a track that is recycled and confirmed again gets a new index: a new-track switch in the continuity metrics (Table~\ref{tab:exp-continuity}), and a fragmentation if scans were missed;
+        \item a recycled component loses a factor $1 - \PD$ per scan and is deleted below $w = 10^{-5}$ (R1), so it lives at most 5 scans; Poisson components are never merged or capped. This explains the Poisson pool of Section~\ref{sec:res-phases}.
+    \end{itemize}
+\end{itemize}
+
 
 We introduced the idea of recycling earlier in \autoref{sec:pmbm-reduction} and as a concept it makes intuitive sense. Put unlikely targets back into the Poisson undetected intensity to save computation in data association and hypothesis management. However, actually implementing said recycling is not necessarily straight forward. The complexity comes from needing to extract a single target from the structure of hypothesis weights, existence probabilities and estimates. This is a non-trivial task we will not be attempting in this project. We will rather investigate if recycling can be effective in a far simpler special case.
 \medskip
@@ -145,24 +181,18 @@ We choose to recycle Bernoullis with $r < 0.2$. As mentioned before, recycling c
 \TODO{Maybe figure of singletons chaining entire frame over time. Up for discussion.}
 
 % =====================================================================
-\subsection{Other changes}
-\label{sec:impl-other}
-\begin{itemize}
-    \item Birth and survival per second instead of per scan: consistent when the scan interval varies.
-    \item Exact assignment (linear sum assignment) inside Murty instead of the $\epsilon$-auction.
-    \item Deterministic ordering of new Bernoullis: runs are reproducible bit for bit.
-    \item The Poisson gate uses $S = HPH^{\mathsf{T}} + R$, as the Bernoulli gate does.
-    \item Speed-ups that do not change results: one sentence, the list in Appendix~\ref{app:speedups}.
-    \item From the old notes:
-    \begin{itemize}
-    \item Birth and survival rate are now per second. This is done for consistency and to allow for different measurement intervals.
-    \item Multiple small bug fixes that either led to a speed-up or fixed crashes from scaling.
-    \end{itemize}
-\end{itemize}
-
-% =====================================================================
 \subsection{Estimation}
 \label{sec:impl-estimation}
+\begin{itemize}
+    \item Online: say that it is estimator one of Section~\ref{sec:pmbm-estimation} with $\Gamma_{\mathrm{e}} = 0.5$, taken per cluster (the union of the clusters' best hypotheses is the best hypothesis of the product), instead of arguing the threshold again. Past estimates are not revised when the best hypothesis changes. % source: TRACKER.md s6
+    \item Lagged, still to add. The results (Section~\ref{sec:res-estimates}) and the experiments chapter point here for the definition; then drop the \texttt{TODO} in \texttt{experiments.tex}. % source: TRACKER.md s6; method.md s4
+    \begin{itemize}
+        \item Rule B: a track is reported at $t_{k-L}$ only if its history has a detection with $r > 0.5$ in $[t_{k-L}, t_k]$, so a track ends at its last detection. This is what drops tracks that coast after their vessel has left.
+        \item The history is the lineage: each Bernoulli keeps the records of its ancestors back to its birth, apart from the track tree, since the depth cap (R7) cuts levels of the tree. The caption of Figure~\ref{fig:lagged_estimate} says ``followed back the tree'': change it to the lineage.
+        \item A track that has left the best hypothesis is kept as died if its last $r < 10^{-4}$, and dropped otherwise.
+        \item $L$ is in scans at every revisit time ($L = 5$: 10~min late at 120~s, 75~min at 900~s); the last $L$ scans of a run get less hindsight.
+    \end{itemize}
+\end{itemize}
 
 \subsubsection{Online estimate}
 The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. The threshold makes sense since $r$ greater than fifty percent means that the tracker means it is more likely than not that the target exists, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.
@@ -181,10 +211,96 @@ The approach is outlined in \autoref{fig:lagged_estimate} and defined by a singl
 \end{figure}
 
 % =====================================================================
+\subsection{Other changes and deviations}
+\label{sec:impl-other}
+\label{sec:impl-deviations}
+\begin{itemize}
+    \item Text around Table~\ref{tab:impl-changes}: one paragraph each on the rows marked ``Here'' that need more than the table gives. Defects and speed-ups: one sentence each.
+    \item On the missing Bernoulli: Algorithm~1 of \cite{garcia_2018_pmbm} does the same, so it is a deviation from the exact update, not from the paper's algorithm.
+    \item Deterministic ordering: the comparison of O and S in Section~\ref{sec:res-scale} refers here.
+    \item From the old notes:
+    \begin{itemize}
+    \item Birth and survival rate are now per second. This is done for consistency and to allow for different measurement intervals.
+    \item Multiple small bug fixes that either led to a speed-up or fixed crashes from scaling.
+    \end{itemize}
+\end{itemize}
+
+% source: method.md s1, s3, s3.1; TRACKER.md R2, R7; NVECTOR.md
+\begin{table}[htbp]
+\centering
+\caption{Every change to the 2024 implementation \cite{ais_imm_pmbm} and every deviation from the standard PMBM of Chapter~\ref{sec:pmbm}. Kind: inherited from the 2024 code, new in this work, or a fix. Where: the section that describes it; ``Here'': this section.}
+\label{tab:impl-changes}
+\small
+\begin{tabularx}{\textwidth}{Y{1.05} l Y{1.35} l}
+\toprule
+Change & Kind & Effect & Where \\
+\midrule
+\multicolumn{4}{l}{\emph{Model}} \\
+One constant-velocity mode; the IMM is not used & New & Simpler; no turn model on the sphere needed & \ref{sec:impl-start} \\
+AIS measurements not used & New & AIS is the ground truth (Chapter~\ref{sec:simulator}) & \ref{sec:impl-start} \\
+Anchors; prediction along the great circle with velocity and covariance rotated & New & No single-plane distortion; Kalman equations and state layout unchanged & \ref{sec:impl-nvector} \\
+Constant $R = \sigma^2 I$; the 2024 model made $R$ depend on the range to an ownship & New & A satellite has no ownship; EO noise is constant & Here \\
+Birth as one Gaussian at the center of the field of view & New & About 22\,\% of the birth mass lies outside the field of view, and at the edge, where vessels enter, the density is about 3 times below uniform. Known problem (Chapter~\ref{sec:further-work}) & Here \\
+Birth rate and survival per second, not per scan & New & Consistent when the scan interval varies; identical at a fixed interval & Here \\
+\addlinespace
+\multicolumn{4}{l}{\emph{Update and reduction}} \\
+No new Bernoulli for a measurement outside every Poisson gate & Inherited & None while the birth gates every measurement in the field of view; must change with a narrower or uniform birth & Here \\
+Bernoullis with $r < 10^{-6}$ removed, weights not renormalized (R6) & Inherited & Probability mass lost \TODO{standard pruning in Chapter~\ref{sec:pmbm}: check \cite{garcia_2018_pmbm} and make the two agree} & Here \\
+Poisson gate with $S = HPH^{\mathsf{T}} + R$; was the position block of $P$ & New & Needed by recycling: a component with 120~m position std gated 57\,\% of its own vessel's detections without $R$, 99.9\,\% with it & Here \\
+Clustering & New & The MBM a product over clusters, 100 hypotheses each; with one cluster it equals the stock PMBM & \ref{sec:impl-clustering} \\
+Recycling & New & One-track clusters with $r < 0.2$ moved into the Poisson intensity & \ref{sec:impl-recycling} \\
+Exact assignment inside Murty instead of the $\epsilon$-auction ($\epsilon = 0.01$) & New & Exact $k$-best; only the tie-breaking changes & Here \\
+\addlinespace
+\multicolumn{4}{l}{\emph{Output and code}} \\
+Lineage, and the lagged, smoothed estimate & New & A second output; the online estimate is unchanged & \ref{sec:impl-estimation} \\
+Deterministic ordering of new Bernoullis & New & Runs reproducible bit for bit; two identical runs of the 2024 code differed by up to 340~m & Here \\
+Defects & Fix & Crashes beyond about 40 and 75 measurements per scan, among others & App.~\ref{app:defects} \\
+Speed-ups & New & Identical estimates on the regression references & App.~\ref{app:speedups} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
 \subsection{Parameters}
 \label{sec:impl-parameters}
-\begin{itemize}
-    \item One table: parameter, value, why. Detection probability, clutter density and $\sigma$ copied from the sensor; process noise $0.1^2$~m$^2$/s$^3$ (not tuned); initial velocity std 5~m/s (swept); survival 0.99999 per second; gate $3.5^2$; 100 hypotheses per cluster; Bernoulli removal $10^{-6}$; recycle threshold 0.2 (swept); initial intensity and birth rate matched to the truth.
-    \item Say plainly which parameters use the truth (initial intensity, birth rate): a matched-prior simulation.
-    \item The sweeps themselves go in Appendix~\ref{app:sweeps}.
-\end{itemize}
+
+\autoref{tab:impl-parameters} lists the parameters of the tracker, their values and why the value was chosen. ``Inherited'' means that we use the same value as the 2024 tracker.
+
+% source: method.md s3, s3.2, s4, s5.4; TRACKER.md s1, s2 (R1), A2, s6; D1. Inherited values checked in the 2024 code (code repo, commit 36b9bda): trackers.py depth > 10, w > 1e-5, r < 1e-6; managers.py r > 0.5; run_pmbm_example.py n_hypotheses = 100. init_Pvel enters only the Poisson covariance (integration/pmbm_setup.py); the initiator stores it unused
+\begin{table}[htbp]
+\centering
+\caption{The parameters of the tracker. Sensor: matched to the simulated sensor (Section~\ref{sec:sim-sensors}). The sweeps: Appendix~\ref{app:sweeps}.}
+\label{tab:impl-parameters}
+\small
+\begin{tabularx}{\textwidth}{Y{1.0} Y{1.3} Y{0.7}}
+\toprule
+Parameter & Value & Why \\
+\midrule
+\multicolumn{3}{l}{\emph{Models}} \\
+\addlinespace
+Detection probability $\PD$ & 0.9 & Sensor \\
+Measurement noise $\sigma$ & 300~m & Sensor \\
+Clutter intensity & set by run & Sensor \\
+Process noise $q$ & $0.1^2$~m$^2$/s$^3$ & Within the range recommended by \textcite{process_noise} \\
+Survival & 0.99999 per s & Set from the AIS truth \\
+Initial intensity & Vessels at scan 0 (from truth) & Needs no tuning \\
+Birth rate & Vessels entering per second (from truth) & Needs no tuning \\
+Birth and initial density & One Gaussian at the center of the FOV, scaled to fit & Simple, partly inherited. \\
+Initial velocity std & 5~m/s per axis & Short sweep \\
+\addlinespace
+\multicolumn{3}{l}{\emph{Reductions}} \\
+\addlinespace
+Gate $\gamma$ & $3.5^2$ & inherited \\
+Hypotheses per cluster & 100 & inherited \\
+Tree depth & 10 scans & inherited \\
+Bernoulli removal & $r < 10^{-6}$ & inherited \\
+Poisson truncation & $w < 10^{-5}$ & inherited \\
+Recycling & $r < 0.2$ & Short sweep \\
+\addlinespace
+\multicolumn{3}{l}{\emph{Estimation}} \\
+\addlinespace
+Confirmation & $r > 0.5$ & inherited \\
+Lag $L$ & 5 scans, rule B, smoothed & Short sweep \\
+\bottomrule
+\end{tabularx}
+\end{table}

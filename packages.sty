@@ -23,6 +23,23 @@
 \usepackage[edges]{forest}
 \usepackage{pgfplots}\pgfplotsset{compat=1.17}
 
+% --- Algorithms ---
+% Algorithm 1 (one scan, Sections/method.tex). Tags in the right column: \Rtag a reduction of
+% Table tab:impl-reductions (grey); \Stag{color}{label} the section that explains the step.
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\newcommand{\algorithmautorefname}{Algorithm}
+\algrenewcommand{\algorithmiccomment}[1]{\hfill#1}
+\algrenewcommand{\algorithmicrequire}{\textbf{Input:}}
+\algrenewcommand{\algorithmicensure}{\textbf{Output:}}
+\algrenewcommand\alglinenumber[1]{\scriptsize\color{black!50}#1}
+\definecolor{algNv}{HTML}{009E73}   % n-vector
+\definecolor{algCl}{HTML}{0072B2}   % clustering and recycling
+\definecolor{algEs}{HTML}{AA3377}   % lagged estimate
+\newcommand{\Rtag}[1]{\textcolor{black!55}{\scriptsize\sffamily #1}}
+\newcommand{\Stag}[2]{{\setlength{\fboxsep}{1.1pt}\fcolorbox{#1}{#1!9}{\textcolor{#1}{\scriptsize\sffamily\S\ref*{#2}}}}}
+\newcommand{\algphase}[2]{\Statex\hspace{-\algorithmicindent}\rule[0.5ex]{0pt}{2.2ex}\textbf{#1}\enspace\textit{#2}}
+
 % --- Appendices ---
 \usepackage{appendix}
 \newcommand{\addappendix}{   % Self-created command to insert appendix with predefined settings
