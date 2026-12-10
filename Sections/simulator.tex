@@ -1,4 +1,4 @@
-\section{Simulation environment}
+\section{Simulator development}
 \label{sec:simulator}
 
 To evaluate the performance of the tracker implementation, ground truth is needed. Ground truth cannot be used for measurements directly and lacks clutter, so a simulator is also needed. This chapter covers the development of a measurement simulator using historical AIS-data as ground truth. The simulator supports non-regular time interpolation, represents measurements as N-vectors and generates uniform clutter on a sphere. Three measurement models have been developed (\autoref{sec:sim-sensors}), but we only use the simplest one during experiments in this project. The simulator can be seeded for reproducibility. 
@@ -67,7 +67,7 @@ A standard assumption for SAR detectors is that objects are stationary. When thi
 Since the azimuth shift is a known deterministic phenomenon, it can be compensated for. The main difficulty regarding compensation is that the velocity vector of the moving target must be known. This is fine for simulating measurements, but robust estimation of velocity in a multi target tracking scenario is hard to guarantee. Compensating may also be unwanted, since using estimated states in the measurement model ruins the linear assumptions of the filtering. Understanding how nonlinear models behave in filtering is hard enough and the MTT setting does not make it easier.
 \medskip
 
-Moving away from the exact compensation, there are two other ways we could incorporate azimuth shift in the measurement model. One alternative is to increase the noise of each measurement based on the absolute velocity of each vessel. It is generally easier to get a good estimate of how fast something is moving than to estimate the direction as well. This yields the measurement model below and is the measurement model chosen in this project. It does however also invalidate the linear assumptions of the filter and should be validated against real sensors and tested in various conditions.
+Moving away from the exact compensation, there are two other ways we could incorporate azimuth shift in the measurement model. One alternative is to increase the noise of each measurement based on the absolute velocity of each vessel. It is generally easier to get a good estimate of how fast something is moving than to estimate the direction as well. This yields the measurement model below and is the measurement model chosen in the simulator. It does however also invalidate the linear assumptions of the filter and should be validated against real sensors and tested in various conditions.
 
 \[
 z = Hx + v(\nu), \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
