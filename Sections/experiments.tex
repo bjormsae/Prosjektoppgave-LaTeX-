@@ -9,7 +9,7 @@
 % replay/run_points.py on original-2024), phase profiles = study2, moored kept = study5, scene runs = study4a,
 % lane revisit runs = study3a, Mid-coast runs = study3b, time-of-day runs = study4b.
 % Map: Images/exp_windows_map.pdf, from scripts/make_window_map.py (run with the code repo venv; Natural Earth 10 m land).
-Experimentation must be conducted to evaluate the PMBM tracker's performance. This refers both to accuracy and run time, alongside finding the limitations of the tracker. The following chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces nine named windows in which the experiments were conducted. \autoref{sec:exp-scoring} defines the metrics the runs are scored with. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
+We use the developed simulator to evaluate the PMBM tracker's performance. The three main axes we want to evaluate are \textit{Scale}, \textit{Geometry} and \textit{Continuity}. \textit{Scale} refers both to accuracy and run time, alongside finding the limitations of the tracker. \textit{Geometry} refers to comparing with and without the N-vector geometry and \textit{Continuity} looks at whether the track histories are useful. The following chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces nine named windows in which the experiments were conducted. \autoref{sec:exp-scoring} defines the metrics the runs are scored with. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
 
 %\begin{itemize}
 %    \item One campaign on the code at commit \texttt{b6e1d45} (tag \texttt{report-freeze}), on one laptop (Apple M3, 16~GB, Python 3.11); 4~h 41~min in all. Every setting: Appendix~\ref{app:reproduction}.
@@ -163,25 +163,25 @@ R & Recycling (Section~\ref{sec:impl-recycling}): the tracker of every other run
 
 \begin{table}[htbp]
 \centering
-\caption{The sets of runs, in the order of Chapter~\ref{sec:results}. Fixed: settings that differ from Table~\ref{tab:exp-defaults}. Seeds: per setting. Runs: tracker runs; the scale runs also replay the 2024 code at 9 points. Results: section of Chapter~\ref{sec:results}.}
+\caption{The sets of runs, in the order of Chapter~\ref{sec:results}. Fixed: settings that differ from Table~\ref{tab:exp-defaults}. Seeds: per setting. Runs: resulting number of tracker runs. Results: section of Chapter~\ref{sec:results}.}
 \label{tab:exp-runs}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X X r l}
 \toprule
-Name & Motivation & Varies & Fixed & Seeds & Runs & Results \\
+Answers & Motivation & Varies & Fixed & Seeds & Runs & Results \\
 \midrule
-Tracker improvement & RQ1: what does each change to the code buy in run time and accuracy? & Radius: 12--200~km, clutter: $10^{-9}$, $10^{-8}$, $10^{-7}$, code version O, S, C, R (Table~\ref{tab:exp-versions}) & Bergen center; 30 scans; flat plane geometry; online only; stopping conditions$^a$ & 1 & 28 + 9 & \ref{sec:res-scale} \\
+Tracker improvement (\textit{Scale}) & What does each change to the code buy in run time and accuracy? & Radius: 12--200~km, clutter: $10^{-9}$, $10^{-8}$, $10^{-7}$, code version O, S, C, R (Table~\ref{tab:exp-versions}) & Bergen center; 30 scans; flat plane geometry; online only; stopping conditions$^a$ & 1 & 28 + 9 & \ref{sec:res-scale} \\
 \addlinespace
-Single scan profile & RQ1: where does the time go each scan? & The scale runs' points (R); C at 50~km, $10^{-8}$ and $10^{-7}$; S at 50~km, $10^{-9}$ & As the scale runs; 12 scans; phase timers & 1 & 13 & \ref{sec:res-phases} \\
+Single scan profile (\textit{Scale}) & Where does the time go each scan? & The scale runs' points (R); C at 50~km, $10^{-8}$ and $10^{-7}$; S at 50~km, $10^{-9}$ & As the scale runs; 12 scans; phase timers & 1 & 13 & \ref{sec:res-phases} \\
 \addlinespace
 Stationary filter off & Is it right to leave the moored vessels out? & Moored vessels kept & Bergen, Ålesund, Stad & 5 & 15 & \ref{sec:res-moored} \\
 \addlinespace
-Revisit time & RQ3: does the tracker degrade with revisit time?. RQ2: does the geometry matter there? & Revisit 120, 300, 600, 900~s, number of scans & Skagerrak, Stad; total time 240~min; both geometries & 5 & 40 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
+Revisit time (\textit{Continuity}, \textit{Scale}, \textit{Geometry}) & Does the tracker degrade with revisit time? Does the geometry matter there? & Revisit 120, 300, 600, 900~s, number of scans & Skagerrak, Stad; total time 240~min; both geometries & 5 & 40 & \ref{sec:res-geometry}, \ref{sec:res-revisit}, \ref{sec:res-scale-limits} \\
 \addlinespace
-Geometry and scale & RQ2 \& RQ3: big scale, large revisit time to make the geometry matter. & Revisit 300, 900, 1800~s & Mid-coast; 8~h; both geometries & 3 & 9 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
+N-vector (\textit{Geometry}, \textit{Scale}, \textit{Continuity}) & Big scale, large revisit time to make the geometry matter. & Revisit 300, 900, 1800~s & Mid-coast; 8~h; both geometries & 3 & 9 & \ref{sec:res-geometry}, \ref{sec:res-revisit}, \ref{sec:res-scale-limits} \\
 \addlinespace
-Different scenes & RQ3: Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 & \ref{sec:res-estimates}, \ref{sec:res-scenes} \\
+Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 + 48 & \ref{sec:res-estimates}, \ref{sec:res-scenes} \\
 \bottomrule
 \end{tabularx}
 

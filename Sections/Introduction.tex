@@ -33,9 +33,12 @@
 \label{sec:rq}
 \begin{itemize}
     \item Overall aim: a PMBM tracker that can be built on in the thesis for wide-area maritime tracking from satellite-type sensors.
-    \item RQ1 (scale): Which reductions does a track-oriented PMBM need to run on realistic maritime scenes (hundreds of vessels, about 100~km radius, clutter up to $10^{-7}$ per m$^2$), and what do they cost in accuracy?
-    \item RQ2 (geometry): Does exact spherical geometry (n-vector prediction and gating, \cite{b_gade_2024}) change tracking performance, and for which areas and revisit times should it be expected to?
-    \item RQ3 (limits): Where, and why, does the resulting tracker fail as the revisit time grows towards satellite values?
+    \item Three research questions, referred to by name in the rest of the report:
+    \begin{itemize}
+        \item \textbf{Scale:} Which reductions does a track-oriented PMBM need to run on realistic maritime scenes (hundreds of vessels, about 100~km radius, clutter up to $10^{-7}$ per m$^2$), what do they cost in accuracy, and where do they stop working as the area, the clutter and the revisit time grow?
+        \item \textbf{Geometry:} Does exact spherical geometry (n-vector prediction and gating, \cite{b_gade_2024}) change tracking performance, and for which areas and revisit times should it be expected to?
+        \item \textbf{Continuity:} Does the tracker give usable track histories, and where and why does it lose vessels or their identity, in dense harbors and as the revisit time grows towards satellite values?
+    \end{itemize}
 \end{itemize}
 
 \subsection{Contributions}
@@ -44,7 +47,7 @@
     \item A measurement simulator with real AIS tracks as ground truth, measurements and uniform clutter on the sphere.
     \item Integration of n-vector geometry into an existing PMBM implementation.
     \item Novel clustering and recycling that make the PMBM run at about 400 vessels and realistic clutter.
-    \item An evaluation of accuracy and run time against scale, clutter and revisit time, which identifies the limits that the thesis must address.
+    \item An evaluation of accuracy, track continuity and run time against scale, clutter and revisit time, which identifies the limits that the thesis must address.
 \end{itemize}
 
 \subsection{Outline}

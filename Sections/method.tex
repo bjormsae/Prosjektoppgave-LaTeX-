@@ -168,7 +168,7 @@ We choose to recycle Bernoullis with $r < 0.2$. As mentioned before, recycling c
 % =====================================================================
 \subsection{Estimation}
 \label{sec:impl-estimation}
-We compare two estimators in this work, one online and one lagged, smoothed. The online estimator is inherited from the 2024 tracker \cite{ais_imm_pmbm}, while the lagged, smoothed estimator is introduced to potentially offer better track histories.
+We compare two estimators in this work, one online and one lagged, smoothed. The online estimator is inherited from the 2024 tracker \cite{ais_imm_pmbm}, while the lagged, smoothed estimator is introduced in an attempt to offer better track histories (continuity).
 
 \subsubsection{Online estimate}
 The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. This is estimator one from \autoref{sec:pmbm-estimation} with $\Gamma_{\mathrm{e}} = 0.5$. The threshold makes sense since $r$ greater than fifty percent means that the tracker believes that the target is more likely than not to exist, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.

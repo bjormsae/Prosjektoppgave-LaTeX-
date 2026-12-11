@@ -1,21 +1,31 @@
 \section{Discussion}
 \label{sec:discussion}
 
-\subsection{Scale and clutter (RQ1)}
+\subsection{Scale}
+\label{sec:disc-scale}
 \begin{itemize}
     \item What made the tracker scale, and what it cost in accuracy.
     \item How effective the splitting is and why it fails: chaining of harbour vessels by new tracks' gates, truncation creating spurious dependence.
+    \item The long-revisit problem: gates grow, groups percolate into one, Murty dominates.
+    \item Where the reductions stop working (Section~\ref{sec:res-scale-limits}): one mechanism along the three axes (tracks sharing measurements: many vessels, much clutter, wide gates). Clustering and recycling move the point where it bites; they do not remove it. Which axis the thesis setting hits first: revisit time.
+    \item At high clutter the limit is starting tracks, not run time (about half the vessels missed at $10^{-7}$~m$^{-2}$).
 \end{itemize}
 
-\subsection{Geometry (RQ2)}
+\subsection{Geometry}
+\label{sec:disc-geometry}
 \begin{itemize}
     \item No gain at this scale, explained by the single plane's error being small and removed by the update (Section~\ref{sec:res-geometry-error}). Why do it anyway: it is an investment for the thesis setting, at a cost of 1.3--1.7$\times$ run time.
     \item The rotation as a correction to the paper, independent of the results.
 \end{itemize}
 
-\subsection{Limits (RQ3)}
+\subsection{Continuity}
+\label{sec:disc-continuity}
 \begin{itemize}
-    \item The long-revisit problem: gates grow, groups percolate into one, Murty dominates.
+    \item Are the track histories usable? In lanes and open sea at short revisit times, yes (at most 8 ID switches per 1000 vessel-scans, lagged); in busy harbors and at long revisit times, not yet.
+    \item Identity, not detection, is what fails first: harbors are detected well but have 43--55 switches per 1000 vessel-scans; as the revisit time grows, switches grow faster than the missed share.
+    \item Why: vessels that come close within one revisit, relative to the uncertainty of the prediction. Harbors bring the vessels close; long revisits make the uncertainty large. The same cause as the run-time limit under scale, seen in the scores.
+    \item The lagged estimate helps where flips are undone within its window, and stops helping when five scans are hours long. What this means for the delay a user can accept, and for a smoother or a longer lag in the thesis.
+    \item What would help: better motion models over long gaps, features beyond position, or other sensors between passes \TODO{tie to the key challenges of the project description}.
 \end{itemize}
 
 \subsection{Limitations of the study}

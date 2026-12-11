@@ -14,17 +14,17 @@
 %     \item The runs, the windows, the defaults and the scoring: Chapter~\ref{sec:experiments}. Each section below opens with the runs it uses and ends with its finding.
 %     \item Order:
 %     \begin{itemize}
-%         \item scale and run time (RQ1, Section~\ref{sec:res-scale});
+%         \item scale: run time, accuracy, and where the reductions stop working as the area, the clutter and the revisit time grow (Section~\ref{sec:res-scale});
 %         \item the evaluation itself: moored vessels (Section~\ref{sec:res-moored}), then the lagged estimate (Section~\ref{sec:res-estimates}). From there on, results are given for both estimates, with continuity;
-%         \item geometry (RQ2, Section~\ref{sec:res-geometry});
-%         \item the limits of the tracker as the scene, the traffic and the revisit time vary (RQ3, Sections~\ref{sec:res-scenes} and~\ref{sec:res-revisit}).
+%         \item geometry (Section~\ref{sec:res-geometry});
+%         \item continuity: how the track histories hold up as the scene, the traffic and the revisit time vary (Sections~\ref{sec:res-scenes} and~\ref{sec:res-revisit}).
 %     \end{itemize}
 %     \item Every run can be replayed in the viewer (Figures~\ref{fig:res-view-moored}, \ref{fig:res-view-lagged}, \ref{fig:res-view-scenes} and~\ref{fig:res-view-revisit}).
 %     \item Interpretation kept short here, taken up in Chapter~\ref{sec:discussion}.
 % \end{itemize}
 
 % =====================================================================
-\subsection{Scale (RQ1)}
+\subsection{Scale}
 \label{sec:res-scale}
 
 % \begin{itemize}
@@ -186,7 +186,33 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 %         \item 50~km, $10^{-7}$~m$^{-2}$: 265~s instead of 2.0~s, 95\,\% in Murty's algorithm on one group of 2600 tracks, matrices of up to 5133 rows; with recycling the largest group has 133 tracks.
 %     \end{itemize}
 %     \item Stock code, 50~km, $10^{-9}$~m$^{-2}$: 40\,\% of its scan in Murty's algorithm, on one list of 226 tracks.
-%     \item \textbf{Finding:} clustering makes run time grow almost linearly with the number of measurements, and keeps the vessels that a single hypothesis list loses at scale. Recycling makes clutter above $10^{-9}$~m$^{-2}$ usable, and moves the cost to a Poisson intensity that grows with the clutter. The shipped tracker is 84 times faster than the 2024 code at 100~km.
+% \end{itemize}
+
+\subsubsection{Where the reductions stop working}
+\label{sec:res-scale-limits}
+
+% \begin{itemize}
+%     \item Runs: the scale runs (Table~\ref{tab:res-ladder}) for area and clutter; the lane revisit and Mid-coast runs (Table~\ref{tab:res-revisit}, run time column) for revisit time. The Mid-coast run times were measured with three jobs in parallel, the scale runs one job at a time, so compare the two only in order of magnitude.
+%     \item Area and number of vessels:
+%     \begin{itemize}
+%         \item the 2024 code stops first: its second scan at 150~km was still running after 10~min, and at 490 and 880 measurements per scan it ran out of memory;
+%         \item the single hypothesis list (S) still runs at 200~km (15.7~s per scan), but loses vessels: 14.9\,\% missed (Table~\ref{tab:res-missed});
+%         \item with clustering no limit was reached in the tested range: R runs 200~km and 425 vessels at 1.8~s per scan, missed 3.8\,\%.
+%     \end{itemize}
+%     \item Clutter:
+%     \begin{itemize}
+%         \item without recycling S and C stop at $10^{-7}$~m$^{-2}$ (118 and 171~s per scan, projected); the profile of C there has 95\,\% of the scan in Murty's algorithm, on one group of 2600 tracks (Section~\ref{sec:res-phases});
+%         \item R still runs at $10^{-7}$~m$^{-2}$ (4.9~s per scan at 100~km), but misses about half the vessel-scans (47 and 49\,\%): its limit along this axis is starting tracks, not run time;
+%         \item its cost moves to the Poisson intensity, a third of the scan at 100~km and $10^{-7}$~m$^{-2}$.
+%     \end{itemize}
+%     \item Revisit time (moved from Section~\ref{sec:res-revisit}):
+%     \begin{itemize}
+%         \item small windows: does not grow with revisit time (0.08--0.27~s per scan);
+%         \item Mid-coast, with the same 810--825 measurements per scan: 4.2~s at 300~s, 11~s at 900~s, 99~s at 1800~s, while the largest cluster stays small (9--24 tracks on average);
+%         \item the cost is in the association: with larger gates more tracks share measurements. Before the campaign a profile at 100~km and 900~s found one group of about 510 tracks and 510 measurements, with 83\,\% of the scan in Murty's algorithm \TODO{source: method.md s5.2, regime B; confirm with a profile of Mid-coast at 1800~s}.
+%     \end{itemize}
+%     \item The same mechanism along all three axes: when tracks share measurements (many tracks, much clutter, wide gates) the groups grow and Murty's algorithm takes over. Clustering and recycling move this point; they do not remove it.
+%     \item \textbf{Finding:} clustering makes run time grow almost linearly with the number of measurements, and keeps the vessels that a single hypothesis list loses at scale. Recycling makes clutter above $10^{-9}$~m$^{-2}$ usable, and moves the cost to a Poisson intensity that grows with the clutter. The shipped tracker is 84 times faster than the 2024 code at 100~km. Its limits lie in clutter, where at $10^{-7}$~m$^{-2}$ it misses about half the vessels, and in revisit time, where run time on a large window grows to about 100~s per scan, in the association.
 % \end{itemize}
 
 % =====================================================================
@@ -348,7 +374,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 % \end{itemize}
 
 % =====================================================================
-\subsection{Geometry (RQ2)}
+\subsection{Geometry}
 \label{sec:res-geometry}
 
 % \begin{itemize}
@@ -453,7 +479,7 @@ Revisit & Est. & B & N & B & N & B & N & B & N \\
 % \end{itemize}
 
 % =====================================================================
-\subsection{Scenes and traffic (RQ3)}
+\subsection{Continuity: scenes and traffic}
 \label{sec:res-scenes}
 
 \subsubsection{Scene windows}
@@ -533,7 +559,7 @@ Switches & Bergen & 0 & 46 & 19 & 38 & 10 & 13 \\
 % \end{itemize}
 
 % =====================================================================
-\subsection{Revisit time (RQ3)}
+\subsection{Continuity: revisit time}
 \label{sec:res-revisit}
 
 % \begin{itemize}
@@ -605,13 +631,8 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 93.3 & 0.61 & 4.2 \\
 %         \item on Skagerrak it halves the missed share at 300 and 600~s and removes most switches at 600~s (30.4 to 6.5 per 1000 vessel-scans);
 %         \item at 1800~s on Mid-coast the estimates are nearly the same (missed 31.6\,\% for both, switches identical, GOSPA 14\,426 against 14\,621~m): five scans of hindsight then mean 2.5~h in which most tracks change little.
 %     \end{itemize}
-%     \item Run time:
-%     \begin{itemize}
-%         \item small windows: does not grow with revisit time (0.08--0.27~s per scan);
-%         \item Mid-coast, with the same 810--825 measurements per scan: 4.2~s at 300~s, 11~s at 900~s, 99~s at 1800~s, while the largest cluster stays small (9--24 tracks on average);
-%         \item the cost is in the association: with larger gates more tracks share measurements. Before the campaign a profile at 100~km and 900~s found one group of about 510 tracks and 510 measurements, with 83\,\% of the scan in Murty's algorithm \TODO{source: method.md s5.2, regime B; confirm with a profile of Mid-coast at 1800~s}.
-%     \end{itemize}
-%     \item \textbf{Finding:} as the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%, lagged) and, faster, identity (up to about 350 ID switches per 1000 vessel-scans); the lagged estimate stops helping, and run time on a large window grows to about 100~s per scan, in the association.
+%     \item Run time against revisit time (the last column of Table~\ref{tab:res-revisit}): Section~\ref{sec:res-scale-limits}.
+%     \item \textbf{Finding:} as the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%, lagged) and, faster, identity (up to about 350 ID switches per 1000 vessel-scans), and the lagged estimate stops helping.
 % \end{itemize}
 
 % =====================================================================
@@ -620,10 +641,10 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 93.3 & 0.61 & 4.2 \\
 \label{sec:res-summary}
 
 % \begin{itemize}
-%     \item RQ1: clustering turns a run time that grows with the square of the number of measurements into one that grows almost linearly, and it keeps the vessels that a single hypothesis list loses at scale. Recycling is what allows clutter above $10^{-9}$~m$^{-2}$, at the price of a Poisson intensity that grows with the clutter. With both, the tracker runs a 200~km scene with 425 vessels at 1.8~s per scan, 84 times faster than the 2024 code at 100~km.
+%     \item Scale: clustering turns a run time that grows with the square of the number of measurements into one that grows almost linearly, and it keeps the vessels that a single hypothesis list loses at scale. Recycling is what allows clutter above $10^{-9}$~m$^{-2}$, at the price of a Poisson intensity that grows with the clutter. With both, the tracker runs a 200~km scene with 425 vessels at 1.8~s per scan, 84 times faster than the 2024 code at 100~km. It stops working at $10^{-7}$~m$^{-2}$, where it misses about half the vessels, and at long revisit times on a large window, where run time grows to about 100~s per scan in the association.
 %     \item Evaluation: moored vessels cost run time and hide the scores of the moving traffic, so they are left out; the lagged estimate, 5 scans late, lowers GOSPA by 21--40\,\% and removes most false tracks.
-%     \item RQ2: exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window with 30~min revisit time. The single plane's prediction error is removed by the measurement update; the remaining differences come from near-tied associations and favor neither mode.
-%     \item RQ3: harbors cost identity, not detection. As the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%) and, faster, identity (ID switches up to about 350 per 1000 vessel-scans), the lagged estimate stops helping, and run time on a large window grows to about 100~s per scan in the association.
+%     \item Geometry: exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window with 30~min revisit time. The single plane's prediction error is removed by the measurement update; the remaining differences come from near-tied associations and favor neither mode.
+%     \item Continuity: harbors cost identity, not detection. As the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%) and, faster, identity (ID switches up to about 350 per 1000 vessel-scans), and the lagged estimate stops helping.
 % \end{itemize}
 
 \subsection{Notes}
