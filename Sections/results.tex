@@ -3,9 +3,10 @@
 
 % DRAFT 2026-11-18, as bullets for the author to write out. Every number below comes from the campaign run files at
 % commit b6e1d45 (tag report-freeze), or from the phase profiles in integration/output/profile_bergen_*_filtered.json.
-% Run names here -> campaign names in the code (integration/run_campaign.py): scale runs = study1 (2024 replays:
-% replay/run_points.py on original-2024), phase profiles = study2, moored kept = study5, scene runs = study4a,
-% lane revisit runs = study3a, Mid-coast runs = study3b, time-of-day runs = study4b.
+% Run names here (as in tab:exp-runs) -> campaign names in the code (integration/run_campaign.py): tracker improvement
+% runs = study1 (2024 replays: replay/run_points.py on original-2024), single-scan profiles = study2, stationary filter
+% off = study5, different scenes runs = study4a (varied start times: study4b), revisit time runs = study3a,
+% N-vector runs (Mid-coast) = study3b.
 % Analysis and figure scripts: results_campaign.py, study3b_paired.py and make_views.py (the viewer figures, drawn
 % with integration/viewer.py) in the session scratchpad; to be given a permanent home.
 % Comments marked "cut candidate" are the parts the author expects to shorten first.
@@ -28,14 +29,14 @@
 \label{sec:res-scale}
 
 % \begin{itemize}
-%     \item Runs: the scale runs (Table~\ref{tab:exp-runs}), code versions O, S, C and R.
+%     \item Runs: the tracker improvement runs (Table~\ref{tab:exp-runs}), code versions O, S, C and R.
 % \end{itemize}
 
 \subsubsection{Run time}
 
 \begin{table}[htbp]
 \centering
-\caption{Scale runs: run time per scan in seconds, mean over 30 scans, one seed. Measurements: mean per scan, clutter included; vessels: mean number in view.}
+\caption{Tracker improvement runs: run time per scan in seconds, mean over 30 scans, one seed. Measurements: mean per scan, clutter included; vessels: mean number in view.}
 \label{tab:res-ladder}
 \small
 \begin{tabular}{r l r r r r r r}
@@ -65,7 +66,7 @@ $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the oper
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.62\textwidth]{Images/res_scale_time.pdf}
-    \caption{Scale runs: run time per scan against measurements per scan at clutter $10^{-9}$~m$^{-2}$, radius 12--200~km. Both axes logarithmic.}
+    \caption{Tracker improvement runs: run time per scan against measurements per scan at clutter $10^{-9}$~m$^{-2}$, radius 12--200~km. Both axes logarithmic.}
     \label{fig:res-scale-time}
 \end{figure}
 
@@ -82,7 +83,7 @@ $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the oper
 %         \item power law, run time per scan against measurements per scan, 50--200~km at $10^{-9}$~m$^{-2}$: exponent 2.3 for S (2.2 for O, from 50 and 100~km only), 1.2 for C, 1.1 for R;
 %         \item so the gain from clustering grows with size: none at 12~km, a 15\,\% loss at 25~km, 2.2 times at 100~km, 8.7 times at 200~km;
 %         \item 2024 code to shipped tracker: 84 times at 100~km;
-%         \item why close to linear (phase profiles): from 12 to 200~km the number of association groups per scan grows from 4 to 236, the largest group only from 22 to 72 tracks (Section~\ref{sec:res-phases}).
+%         \item why close to linear (single-scan profiles): from 12 to 200~km the number of association groups per scan grows from 4 to 236, the largest group only from 22 to 72 tracks (Section~\ref{sec:res-phases}).
 %     \end{itemize}
 %     \item Recycling:
 %     \begin{itemize}
@@ -96,7 +97,7 @@ $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the oper
 
 \begin{table}[htbp]
 \centering
-\caption{Scale runs: missed share in percent of the vessel-scans, online estimate, the runs of Table~\ref{tab:res-ladder}. --: no result (stopped or not run).}
+\caption{Tracker improvement runs: missed share in percent of the vessel-scans, online estimate, the runs of Table~\ref{tab:res-ladder}. --: no result (stopped or not run).}
 \label{tab:res-missed}
 \small
 \begin{tabular}{r l r r r r}
@@ -147,13 +148,13 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{Images/res_phase_shares.pdf}
-    \caption{Phase profiles: share of each phase in a steady-state scan (scans 3--11 of 12), at the points of the scale runs, without recycling, and for the stock code. Right: seconds per scan in the profile, timers included. ``Children'': the updated hypotheses of each track, one per gated measurement and one for a missed detection. ``Poisson'': prediction and gating of the Poisson components and initiation of new Bernoullis. ``Other'': pruning, splitting and gating of the tracks, histories, recycling, merging and grouping.}
+    \caption{Single-scan profiles: share of each phase in a steady-state scan (scans 3--11 of 12), at the points of the tracker improvement runs, without recycling, and for the stock code. Right: seconds per scan in the profile, timers included. ``Children'': the updated hypotheses of each track, one per gated measurement and one for a missed detection. ``Poisson'': prediction and gating of the Poisson components and initiation of new Bernoullis. ``Other'': pruning, splitting and gating of the tracks, histories, recycling, merging and grouping.}
     \label{fig:res-phase-shares}
 \end{figure}
 
 % \begin{itemize}
-%     \item Runs: the phase profiles (Table~\ref{tab:exp-runs}); Figure~\ref{fig:res-phase-shares}.
-%     \item Absolute times include the timers, so run time is quoted from the scale runs; the profiles are for the shares.
+%     \item Runs: the single-scan profiles (Table~\ref{tab:exp-runs}); Figure~\ref{fig:res-phase-shares}.
+%     \item Absolute times include the timers, so run time is quoted from the tracker improvement runs; the profiles are for the shares.
 %     \item At $10^{-9}$~m$^{-2}$ the shares hardly change from 12 to 200~km:
 %     \begin{itemize}
 %         \item children 24--29\,\%, track prediction 25--32\,\%, Murty 14--18\,\%, reward matrices 5--8\,\%, Poisson 2--5\,\%, other 12--14\,\%;
@@ -192,7 +193,7 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 \label{sec:res-scale-limits}
 
 % \begin{itemize}
-%     \item Runs: the scale runs (Table~\ref{tab:res-ladder}) for area and clutter; the lane revisit and Mid-coast runs (Table~\ref{tab:res-revisit}, run time column) for revisit time. The Mid-coast run times were measured with three jobs in parallel, the scale runs one job at a time, so compare the two only in order of magnitude.
+%     \item Runs: the tracker improvement runs (Table~\ref{tab:res-ladder}) for area and clutter; the revisit time runs and the N-vector runs on Mid-coast (Table~\ref{tab:res-revisit}, run time column) for revisit time. The Mid-coast run times were measured with three jobs in parallel, the tracker improvement runs one job at a time, so compare the two only in order of magnitude.
 %     \item Area and number of vessels:
 %     \begin{itemize}
 %         \item the 2024 code stops first: its second scan at 150~km was still running after 10~min, and at 490 and 880 measurements per scan it ran out of memory;
@@ -220,7 +221,7 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 \label{sec:res-moored}
 
 % \begin{itemize}
-%     \item Runs: moored kept (Table~\ref{tab:exp-runs}), against the scene runs of the same windows and seeds; online estimate (Table~\ref{tab:res-moored}, Figure~\ref{fig:res-view-moored}). The continuity metrics: Section~\ref{sec:exp-scoring}.
+%     \item Runs: stationary filter off (Table~\ref{tab:exp-runs}), against the different scenes runs of the same windows and seeds; online estimate (Table~\ref{tab:res-moored}, Figure~\ref{fig:res-view-moored}). The continuity metrics: Section~\ref{sec:exp-scoring}.
 %     \item Moored vessels (Section~\ref{sec:exp-defaults}) are 53--68\,\% of the vessels in these three windows.
 % \end{itemize}
 
@@ -294,12 +295,12 @@ Stad & removed & 27 & 2.6 & 97.4 & 15.7 & 0.92 & 1.33 & 0.20 \\
 \label{sec:res-estimates}
 
 % \begin{itemize}
-%     \item Runs: the scene runs (Table~\ref{tab:exp-runs}); Table~\ref{tab:res-scenes}. The two estimates: Section~\ref{sec:exp-scoring}.
+%     \item Runs: the different scenes runs (Table~\ref{tab:exp-runs}); Table~\ref{tab:res-scenes}. The two estimates: Section~\ref{sec:exp-scoring}.
 % \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Scene runs: mean over 5 seeds, windows grouped by kind (harbors, shipping lanes, open sea), online (On) and lagged (Lag) estimate. Run time (online tracker step): 0.05--0.30~s per scan in every window.}
+\caption{Different scenes runs: mean over 5 seeds, windows grouped by kind (harbors, shipping lanes, open sea), online (On) and lagged (Lag) estimate. Run time (online tracker step): 0.05--0.30~s per scan in every window.}
 \label{tab:res-scenes}
 \small
 \setlength{\tabcolsep}{4.5pt}
@@ -378,7 +379,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 \label{sec:res-geometry}
 
 % \begin{itemize}
-%     \item Runs: the lane revisit and Mid-coast runs (Table~\ref{tab:exp-runs}): the baseline (one plane) and the n-vector tracker on the same measurements.
+%     \item Runs: the revisit time runs on Skagerrak and Stad, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}): the baseline (one plane) and the n-vector tracker on the same measurements.
 % \end{itemize}
 
 \subsubsection{The single plane's error}
@@ -396,7 +397,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 \subsubsection{Windows of 35--40~km}
 
 % \begin{itemize}
-%     \item Lane revisit runs: Stad and Skagerrak, revisit 120--900~s.
+%     \item Revisit time runs: Stad and Skagerrak, revisit 120--900~s.
 %     \item 39 of 40 runs: the same estimates in both modes, at most 18~cm apart (median of the runs' largest differences 7~mm); every score identical to the printed precision.
 %     \item The remaining run (Stad, 120~s, one seed): one association went differently; over the five seeds the mean GOSPA then differs by 0.5~m (online) and 3~m (lagged).
 % \end{itemize}
@@ -404,14 +405,14 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 \subsubsection{A 250~km window}
 
 % \begin{itemize}
-%     \item Mid-coast runs: 250~km, about 770 moving vessels, revisit 300, 900 and 1800~s.
+%     \item N-vector runs on Mid-coast: 250~km, about 770 moving vessels, revisit 300, 900 and 1800~s.
 %     \item Over the distances a vessel travels between scans, the error budget of Section~\ref{sec:res-geometry-error} puts the single plane's prediction error at up to about 14~m at the window's edge.
 %     \item The scores of the two modes agree within the spread over seeds at every revisit time, for both estimates (Table~\ref{tab:res-3b}).
 % \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Mid-coast runs: baseline (B) against n-vector (N), mean over 3 seeds. GOSPA $\pm$ the standard deviation over seeds. Run time: online tracker step, three jobs in parallel.}
+\caption{N-vector runs on Mid-coast: baseline (B) against n-vector (N), mean over 3 seeds. GOSPA $\pm$ the standard deviation over seeds. Run time: online tracker step, three jobs in parallel.}
 \label{tab:res-3b}
 \small
 \begin{tabular}{r l r r r r r r r r}
@@ -437,7 +438,7 @@ Revisit & Est. & B & N & B & N & B & N & B & N \\
 
 % \begin{table}[htbp]
 % \centering
-% \caption{Mid-coast runs: paired estimates of the two modes, online estimate, all seeds. Gain: posterior position variance over $\sigma^2$ for updated estimates (median, seed 0), the weight of the measurement in the update.}
+% \caption{N-vector runs on Mid-coast: paired estimates of the two modes, online estimate, all seeds. Gain: posterior position variance over $\sigma^2$ for updated estimates (median, seed 0), the weight of the measurement in the update.}
 % \label{tab:res-pairs}
 % \small
 % \begin{tabular}{r r r r r r r r}
@@ -455,7 +456,7 @@ Revisit & Est. & B & N & B & N & B & N & B & N \\
 % \begin{figure}[htbp]
 %     \centering
 %     \includegraphics[width=\textwidth]{Images/res_geometry_pairs.pdf}
-%     \caption{Mid-coast runs, online estimate. (a) Share of paired estimates whose positions differ by less than a given distance, for pairs with the same history (solid) and with diverged histories (dashed). (b) Mean difference in position error to the truth, baseline minus n-vector, against distance from the center of the field of view, with 95\,\% confidence intervals; positive means the baseline is worse.}
+%     \caption{N-vector runs on Mid-coast, online estimate. (a) Share of paired estimates whose positions differ by less than a given distance, for pairs with the same history (solid) and with diverged histories (dashed). (b) Mean difference in position error to the truth, baseline minus n-vector, against distance from the center of the field of view, with 95\,\% confidence intervals; positive means the baseline is worse.}
 %     \label{fig:res-geometry-pairs}
 % \end{figure}
 
@@ -502,7 +503,7 @@ Revisit & Est. & B & N & B & N & B & N & B & N \\
 \end{figure}
 
 % \begin{itemize}
-%     \item Runs: the scene runs (Table~\ref{tab:exp-runs}).
+%     \item Runs: the different scenes runs (Table~\ref{tab:exp-runs}).
 %     \item At 120~s every window is detected well: 0.7--4.1\,\% missed and at most 1.6\,\% false (lagged; Table~\ref{tab:res-scenes}).
 %     \item The windows differ in identity:
 %     \begin{itemize}
@@ -521,7 +522,7 @@ Revisit & Est. & B & N & B & N & B & N & B & N \\
 % cut candidate: the time-of-day runs could be two sentences and no table
 \begin{table}[htbp]
 \centering
-\caption{Time-of-day runs: the windows started at six times of the AIS day, one seed. Top: moving vessels scored; bottom: ID switches per 1000 vessel-scans, lagged estimate. --: no moving vessels at that time.}
+\caption{Different scenes runs, varied start time: the windows started at six times of the AIS day, one seed. Top: moving vessels scored; bottom: ID switches per 1000 vessel-scans, lagged estimate. --: no moving vessels at that time.}
 \label{tab:res-time-of-day}
 \small
 \begin{tabular}{l l r r r r r r}
@@ -550,7 +551,7 @@ Switches & Bergen & 0 & 46 & 19 & 38 & 10 & 13 \\
 \end{table}
 
 % \begin{itemize}
-%     \item Runs: the time-of-day runs (Table~\ref{tab:exp-runs}), one seed; Table~\ref{tab:res-time-of-day}.
+%     \item Runs: the different scenes runs at varied start times (Table~\ref{tab:exp-runs}), one seed; Table~\ref{tab:res-time-of-day}.
 %     \item The traffic changes over the day, e.g.\ from 9 vessels at 00:00 to 55 at 12:00 in Bergen; the lanes and the open sea change less.
 %     \item Over all 46 runs the scores follow the traffic. Rank correlation with the number of vessels (lagged): 0.96 for GOSPA (grows with the number of vessels by construction), 0.58 for ID switches, $-0.54$ for purity, 0.29 for the missed share (0.0--3.2\,\% in every run).
 %     \item Within a window the correlations are weaker (0.35 for switches, $-0.36$ for purity, 0.15 for the missed share): part of the difference between windows is the kind of scene, not only its traffic. With 20--30 vessels: the two harbor runs (Ålesund) have 15 and 31 switches per 1000 vessel-scans, the six lane and open-sea runs 0--14.
@@ -563,13 +564,13 @@ Switches & Bergen & 0 & 46 & 19 & 38 & 10 & 13 \\
 \label{sec:res-revisit}
 
 % \begin{itemize}
-%     \item Runs: the lane revisit runs (Table~\ref{tab:exp-runs}), 120--900~s over 240~min, and the Mid-coast runs (Table~\ref{tab:exp-runs}), 300--1800~s over 8~h.
+%     \item Runs: the revisit time runs on Skagerrak and Stad (Table~\ref{tab:exp-runs}), 120--900~s over 240~min, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}), 300--1800~s over 8~h.
 %     \item Scores of the n-vector tracker in Table~\ref{tab:res-revisit}; what it looks like in Figure~\ref{fig:res-view-revisit}.
 % \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Lane revisit and Mid-coast runs: the n-vector tracker against revisit time, mean over seeds, online (On) and lagged (Lag) estimate. Coverage and purity: lagged. Run time: online tracker step, three jobs in parallel.}
+\caption{Revisit time runs (Skagerrak, Stad) and N-vector runs (Mid-coast): the n-vector tracker against revisit time, mean over seeds, online (On) and lagged (Lag) estimate. Coverage and purity: lagged. Run time: online tracker step, three jobs in parallel.}
 \label{tab:res-revisit}
 \small
 \begin{tabular}{l r r r r r r r r r r}
