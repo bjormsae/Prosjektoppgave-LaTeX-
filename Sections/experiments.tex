@@ -8,8 +8,8 @@
 % Run names -> campaign names in the code (integration/run_campaign.py): scale runs = study1 (2024 replays:
 % replay/run_points.py on original-2024), phase profiles = study2, moored kept = study5, scene runs = study4a,
 % lane revisit runs = study3a, Mid-coast runs = study3b, time-of-day runs = study4b.
-% Map: Images/exp_windows_map.pdf, from make_window_map.py (session scratchpad; Natural Earth 10 m land).
-Experimentation must be conducted to evaluate the PMBM trackers performance. This refers both to accuracy and run time, alongside finding the limitations of the tracker. The following chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces the nine named windows experiments were conducted in. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
+% Map: Images/exp_windows_map.pdf, from scripts/make_window_map.py (run with the code repo venv; Natural Earth 10 m land).
+Experimentation must be conducted to evaluate the PMBM trackers performance. This refers both to accuracy and run time, alongside finding the limitations of the tracker. The following chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces the nine named windows experiments were conducted in. \autoref{sec:exp-scoring} defines the metrics the runs are scored with. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
 
 %\begin{itemize}
 %    \item One campaign on the code at commit \texttt{b6e1d45} (tag \texttt{report-freeze}), on one laptop (Apple M3, 16~GB, Python 3.11); 4~h 41~min in all. Every setting: Appendix~\ref{app:reproduction}.
@@ -21,24 +21,19 @@ Experimentation must be conducted to evaluate the PMBM trackers performance. Thi
 \subsection{Named Windows}
 \label{sec:exp-windows}
 
-\autoref{fig:exp-windows} shows the locations and default sizes of the nine named windows used in tracker evaluation. They were chosen to inhabit different challenges and characteristics. Harbors are dense, with closely spaced traffic, open sea quite sparse, while the rest offers a mix of both. The exact locations were chosen somewhat arbitrarily, but they needed to have few long AIS gaps for moving vessels. Gaps are bridged by straight lines, which would make the ground truth favor the CV-model unfairly. 
+\autoref{fig:exp-windows} shows the locations and default sizes of the nine named windows used in tracker evaluation. \autoref{fig:exp-windows} show the same information in numbers and adds the number of vessels at the chosen date and time. The locations were chosen to inhabit different challenges and characteristics. Harbors are dense, with closely spaced traffic, open sea quite sparse, while the rest offers a mix of both. The Mid-coast window is mainly added to offer a large area where geometry might matter. The exact locations were chosen somewhat arbitrarily, but they needed to have few long AIS gaps for moving vessels. Gaps are bridged by straight lines, which would make the ground truth favor the CV-model unfairly. 
 
-%\begin{itemize}
-%    \item Nine windows on the Norwegian AIS day 2025-09-25 (Section~\ref{sec:sim-truth}), of four kinds (Figure~\ref{fig:exp-windows}, Table~\ref{tab:exp-windows}).
-%    \item Chosen from the data: enough vessels, and no long AIS gaps for the moving vessels, since the truth bridges a gap with a straight line. % source: method.md s2 (named windows): every moving vessel reports at least every 6 min over 100 min of 120 s scans; rejected: Oslofjord (9 h gap), Tampen (3.4 h), Haltenbanken, the Lofoten lanes
-%    \item Mid-coast is the window for the geometry: of three large candidates it had the most vessels and the fewest long gaps (656--699 vessels per scan, 1\,\% of the moving truth in a gap of more than 60~min). % source: method.md s2; the others: an enlarged North Sea (13 %) and off Troms-Finnmark (a third of the vessels)
-%\end{itemize}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.55\textwidth]{Images/exp_windows_map.pdf}
-    \caption{The nine windows, drawn to scale and colored by kind. Lambert conformal projection; coastline from Natural Earth \TODO{cite Natural Earth}.}
+    \includegraphics[width=\textwidth]{Images/exp_windows_map.pdf}
+    \caption{The nine windows, drawn to scale and colored by kind. The coastline is from Natural Earth \cite{natural_earth}.}
     \label{fig:exp-windows}
 \end{figure}
 
 \begin{table}[htbp]
 \centering
-\caption{The windows on the AIS day 2025-09-25, by kind. Vessels: mean number of moving vessels scored in a scene run (50 scans at 120~s; for Mid-coast, in a Mid-coast run at 300~s).}
+\caption{The windows on the AIS day 2025-09-25, by kind. The listed number of vessels is the number of moving vessels. }
 \label{tab:exp-windows}
 \small
 \begin{tabular}{l l r r l r}
@@ -62,52 +57,35 @@ Coast and sea & Mid-coast & 62.50\,N 5.50\,E & 250 & 06:00 & 769 \\
 \end{table}
 
 % =====================================================================
-\subsection{Defaults and scoring}
+\subsection{Evaluation metrics}
 \label{sec:exp-scoring}
-\label{sec:exp-defaults}
 
-Tracker specific parameters are specified in \autoref{sec:impl-parameters} and were not altered throughout testing. Tracker and simulator parameters are also matched in all experiments. The hardware used in the experiments was a \textit{M3 16GB MacBook Air} running \textit{macOS} 15.7.4 and \textit{Python} 3.11. All experiments involving timing of scans or functions were run sequentially as the only load on the machine. 
-\medskip
+% SKELETON 2026-12-11: bullets for the author to write out. Moved here from the defaults table (rows Accuracy,
+% Continuity, Run time) and from the commented bullets under the defaults. Formula: Rahmathullah et al. 2017,
+% Proposition 1 (alpha = 2), checked against arXiv 1601.05585.
 
-Stationary vessels are filtered out before tracking by default. The reason is twofold: fewer vessels allow for running bigger tracking scenarios and dense harbors with close stationary vessels require a more accurate sensor model to provide an interesting tracking problem. The estimate lag was set to $L = 5$. This was found to strike a good balance between performance gain and online reportability during initial testing.
-
-\begin{table}[htbp]
-\centering
-\caption{Defaults of every run unless Table~\ref{tab:exp-runs} says otherwise. Also includes a brief motivation for the choices.}
-\label{tab:exp-defaults}
-\small
-\begin{tabularx}{\textwidth}{l Y{0.7} Y{1.3}}
-\toprule
-Setting & Value & Note \\
-\midrule
-Sensor & EO, $\sigma = 300$~m, $P_{\mathrm{D}} = 0.9$ & Chosen kind of arbitrary, but well within realistic bounds. Not the focus of this study. \\
-\addlinespace
-Clutter rate & $10^{-9}$~m$^{-2}$ & Same as above. The sensors we are simulating generally have low clutter rate \\ % source: method.md s2
-\addlinespace
-Scans & 50 at 120~s intervals & Two minutes is a good baseline which the tracker should be able to handle \\
-\addlinespace
-Tracker & n-vector geometry, clustered, recycling enabled & Parameters: Section~\ref{sec:impl-parameters} \\
-\addlinespace
-Stationary vessels & Left out & Threshold: within 100~m of the median position at every scan \\
-\addlinespace
-RNG Seeds & 5 (0--4) & A seed changes noise, not the truth \\
-\addlinespace
-Estimates & Online and lagged & Lagged: $L = 5$ scans later, smoothed. \\
-\addlinespace
-Warm-up & 10 scans & Allows the tracker to stabilize before evaluation \\
-\addlinespace
-Accuracy & GOSPA, $p = 2$, $\alpha = 2$, $c = 1000$~m & Great-circle distances \TODO{cite Rahmathullah et al.\ 2017}. Missed and false as shares of the vessel-scans, localization as the RMSE of the matched pairs. Compares runs on the same scene only \\
-\addlinespace
-Continuity & Table~\ref{tab:exp-continuity} & Rates per 1000 vessel-scans \\
-\addlinespace
-Run time & Tracker step per scan & Wall clock, without scoring. Scale runs and profiles one job at a time, the rest three in parallel ($\pm 15$\,\% \TODO{source: method.md s5.2}) \\
-\bottomrule
-\end{tabularx}
-\end{table}
+\begin{itemize}
+    \item Accuracy: GOSPA \cite{gospa}, computed every scan between the true vessel positions $X$ in the field of view and the estimates $Y$. With $\alpha = 2$ it can be written as a minimum over assignment sets $\gamma$, where each vessel and each estimate is assigned at most once (\cite{gospa}, Proposition~1):
+\end{itemize}
+\begin{equation}
+    d_p^{(c,2)}(X,Y) = \Bigg[\min_{\gamma\in\Gamma}\Bigg(\sum_{(i,j)\in\gamma} d(x_i,y_j)^p + \frac{c^p}{2}\big(|X|+|Y|-2|\gamma|\big)\Bigg)\Bigg]^{1/p}
+    \label{eq:exp-gospa}
+\end{equation}
+\begin{itemize}
+    \item Reading \eqref{eq:exp-gospa}: $|\gamma|$ vessels are tracked, $|X|-|\gamma|$ missed and $|Y|-|\gamma|$ false; each missed or false costs $c^p/2$. So GOSPA splits into localization, missed and false, and the three are reported apart. % source: Rahmathullah et al. 2017, Section II-B
+    \item $d$: great-circle distance, in both geometries, so the baseline and the n-vector tracker are scored the same way.
+    \item $p = 2$: the localization term is a sum of squared errors, reported as the RMSE of the matched pairs.
+    \item $c = 1000$~m $\approx 3.3\sigma$: a tracked vessel is almost never counted as missed (0.4\,\% for a raw measurement). % source: method.md s2 (GOSPA row)
+    \item Truth: the vessels in the field of view. Tracks of vessels just outside it count as false. % source: method.md s2
+    \item Reported: missed and false as shares of the vessel-scans, localization as the RMSE of the matched pairs, after the warm-up. GOSPA grows with the square root of the number of vessels: it compares runs on the same scene only. % source: method.md s2 (GOSPA row)
+    \item Continuity is scored apart from GOSPA, which does not see whether a vessel keeps its track (Table~\ref{tab:exp-continuity}). The sticky matching keeps toggles between vessels closer than $\sigma$ from counting as switches. Rates per 1000 vessel-scans. % source: D10
+    \item Estimates: both the online and the lagged estimate are scored (Section~\ref{sec:impl-estimation}). $L$ is in scans at every revisit time: 10~min late at 120~s, 75~min at 900~s. % source: D8, D11; method.md s4, s5.4 (gain flat from L = 3)
+    \item Run time: the tracker step per scan, wall clock, without scoring. Scale runs and profiles one job at a time, the rest three in parallel; treat those times as $\pm 15$\,\%. % source: SCALING_BOTTLENECKS.md:88 at 75d1272 (a rough allowance, not a measurement)
+\end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Continuity metrics. Every scan, each vessel keeps the track it was matched to in the previous scan while that track is within $c$; the rest are matched by GOSPA's assignment (as in CLEAR-MOT \TODO{cite Bernardin \& Stiefelhagen 2008}).}
+\caption{Continuity metrics. Every scan, each vessel keeps the track it was matched to in the previous scan while that track is within $c$; the rest are matched by GOSPA's assignment (as in CLEAR-MOT \cite{clear_mot}). ID switches, fragmentations and coverage as defined for MOTChallenge \cite{motchallenge}.}
 \label{tab:exp-continuity}
 \small
 \begin{tabularx}{\textwidth}{l X}
@@ -123,15 +101,53 @@ Purity & Share of a track's measurement updates from its majority vessel (from t
 \end{tabularx}
 \end{table}
 
+% =====================================================================
+\subsection{Defaults}
+\label{sec:exp-defaults}
+
+Tracker specific parameters are specified in \autoref{sec:impl-parameters} and were not altered throughout testing. Tracker and simulator parameters are also matched in all experiments. The hardware used in the experiments was a \textit{M3 16GB MacBook Air} running \textit{macOS} 15.7.4 and \textit{Python} 3.11. All experiments involving timing of scans or functions were run sequentially as the only load on the machine. 
+\medskip
+
+The default values of the tracker runs are listed in \autoref{tab:exp-defaults}. Stationary vessels are filtered out before tracking. The reason is twofold: fewer vessels allow for running bigger tracking scenarios and dense harbors with close stationary vessels require a more accurate sensor model to provide an interesting tracking problem.
+
+\begin{table}[htbp]
+\centering
+\caption{Defaults of every run unless Table~\ref{tab:exp-runs} says otherwise. Also includes a brief motivation for the choices.}
+\label{tab:exp-defaults}
+\small
+\begin{tabularx}{\textwidth}{l Y{0.7} Y{1.3}}
+\toprule
+Setting & Value & Note \\
+\midrule
+Clutter rate & $10^{-9}$~m$^{-2}$ & The sensors we are simulating generally have low clutter rate \\ % source: method.md s2
+\addlinespace
+Scans & 50 at 120~s intervals & Two minutes is a good baseline which the tracker should be able to handle \\
+\addlinespace
+Tracker & n-vector geometry, clustered, recycling enabled & Parameters: Section~\ref{sec:impl-parameters} \\
+\addlinespace
+Stationary vessels & Left out & Threshold: within 100~m of the median position at every scan \\
+\addlinespace
+RNG Seeds & 5 (0--4) & A seed changes noise, not the truth \\
+\addlinespace
+Estimates & Online and lagged & Lagged: $L = 5$ scans later, smoothed (Section~\ref{sec:impl-estimation}) \\
+\addlinespace
+Warm-up & 10 scans & Allows the tracker to stabilize before evaluation \\
+\addlinespace
+GOSPA & $p = 2$, $\alpha = 2$, $c = 1000$~m & Section~\ref{sec:exp-scoring} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 %\begin{itemize}
 %    \item Moored vessels are left out because moored vessels side by side dominate the scores, and harbor tracking is later work; agreed with the supervisors. A position rule, since only about 40\,\% of moored vessels report their status in AIS. What the filter changes is itself a result (Section~\ref{sec:res-moored}). % source: D6; method.md s2
-%    \item Continuity is scored apart from GOSPA, which does not see whether a vessel keeps its track. The sticky matching keeps toggles between vessels closer than $\sigma$ from counting as switches. % source: D10
-%    \item Lagged estimate: each track followed back $L = 5$ scans along its history, reported only if it had a detection in that interval, and smoothed (Rauch-Tung-Striebel). Later scans settle associations, and tracks that coast after their vessel has left are dropped. $L$ is in scans at every revisit time: 10~min late at 120~s, 75~min at 900~s \TODO{the definition may belong in Section~\ref{sec:impl-estimation}}. % source: D8, D11; method.md s4, s5.4 (gain flat from L = 3)
+%    \item Lagged estimate: each track followed back $L = 5$ scans along its history, reported only if it had a detection in that interval, and smoothed (Rauch-Tung-Striebel). Later scans settle associations, and tracks that coast after their vessel has left are dropped. % now in Section sec:impl-estimation; the timing sentence moved to sec:exp-scoring. Source: D8, D11; method.md s4
 %\end{itemize}
 
 % =====================================================================
 \subsection{Sets of runs}
 \label{sec:exp-runs}
+
+\autoref{tab:exp-runs} show an overview of all the experiments that we ran. \autoref{tab:exp-versions} defines the shorthand for the different versions of the PMBM that were compared.
 
 \begin{table}[htbp]
 \centering
@@ -154,8 +170,6 @@ Revisit time & RQ3: does the tracker degrade with revisit time?. RQ2: does the g
 Geometry and scale & RQ2 \& RQ3: big scale, large revisit time to make the geometry matter. & Revisit 300, 900, 1800~s & Mid-coast; 8~h; both geometries & 3 & 9 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
 \addlinespace
 Different scenes & RQ3: Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 & \ref{sec:res-estimates}, \ref{sec:res-scenes} \\
-%\addlinespace
-%Time-of-day runs & RQ3: do the scores follow the traffic over the day? Cases to look at & Start 00, 04, 08, 12, 16, 20~UTC & -- & 1 & 48 & \ref{sec:res-time-of-day} \\
 \bottomrule
 \end{tabularx}
 
@@ -181,15 +195,3 @@ R & Recycling (Section~\ref{sec:impl-recycling}): the tracker of every other run
 \end{tabularx}
 \end{table}
 
-\begin{itemize}
-    \item Scale runs:
-    \begin{itemize}
-        \item around Bergen on the Norwegian day, since the AIS files of the proof-of-concept window cover only 58--63\,N, 4.5--7.5\,E; % source: method.md s2
-        \item up to 200~km, since with the moored vessels left out a radius holds far fewer vessels (about 80\,\% are moored); 200~km gives about 425 moving vessels; % source: method.md s2; Table tab:res-ladder
-        \item in the single plane, since the 2024 code has no n-vector geometry; % source: method.md s1
-        \item the time limits keep the campaign within a night: without them, the stock code at 100~km and $10^{-7}$~m$^{-2}$ alone would take about 8~h. S and C are not run there (3300 measurements per scan) \TODO{source: method.md s5.2}. % source: D12
-    \end{itemize}
-    \item Lane revisit runs: the same 240~min at every revisit time, so every point sees the same vessels; a warm-up of 5 scans, since confirming a track takes detections, not time, and 900~s gives only 16 scans. % source: D11; campaign plan, study 3a
-    \item Mid-coast runs: by the error budget (Section~\ref{sec:res-geometry-error}) the single plane's error needs hundreds of km and long gaps between scans; 3 seeds, since the comparison is paired on the same measurements. % source: D11, D12; method.md s5.1
-    \item Time-of-day runs: start times instead of seeds, to cover more of the AIS data. Only the default start times were checked for AIS gaps. % source: D11; campaign plan, study 4b
-\end{itemize}
