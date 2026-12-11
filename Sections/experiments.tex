@@ -60,28 +60,21 @@ Coast and sea & Mid-coast & 62.50\,N 5.50\,E & 250 & 06:00 & 769 \\
 \subsection{Evaluation metrics}
 \label{sec:exp-scoring}
 
-% SKELETON 2026-12-11: bullets for the author to write out. Moved here from the defaults table (rows Accuracy,
-% Continuity, Run time) and from the commented bullets under the defaults. Formula: Rahmathullah et al. 2017,
-% Proposition 1 (alpha = 2), checked against arXiv 1601.05585.
+We use the generalized optimal sub-pattern assignment (GOSPA) metric \cite{gospa} to evaluate the accuracy of the tracker. It compares the set of estimated vessel positions to the set of true vessel positions at every scan. GOSPA pairs each true vessel with at most one estimate. This is done by solving an optimal assignment problem. The metric then penalizes distance between matched vessels. True vessels left without an estimate is reported as a missed target and estimates left without a true target is a false track. Both cost a fixed penalty. The GOSPA score of a scan grows with the total cost, so lower is better.
+\medskip
 
-\begin{itemize}
-    \item Accuracy: GOSPA \cite{gospa}, computed every scan between the true vessel positions $X$ in the field of view and the estimates $Y$. With $\alpha = 2$ it can be written as a minimum over assignment sets $\gamma$, where each vessel and each estimate is assigned at most once (\cite{gospa}, Proposition~1):
-\end{itemize}
-\begin{equation}
-    d_p^{(c,2)}(X,Y) = \Bigg[\min_{\gamma\in\Gamma}\Bigg(\sum_{(i,j)\in\gamma} d(x_i,y_j)^p + \frac{c^p}{2}\big(|X|+|Y|-2|\gamma|\big)\Bigg)\Bigg]^{1/p}
-    \label{eq:exp-gospa}
-\end{equation}
-\begin{itemize}
-    \item Reading \eqref{eq:exp-gospa}: $|\gamma|$ vessels are tracked, $|X|-|\gamma|$ missed and $|Y|-|\gamma|$ false; each missed or false costs $c^p/2$. So GOSPA splits into localization, missed and false, and the three are reported apart. % source: Rahmathullah et al. 2017, Section II-B
-    \item $d$: great-circle distance, in both geometries, so the baseline and the n-vector tracker are scored the same way.
-    \item $p = 2$: the localization term is a sum of squared errors, reported as the RMSE of the matched pairs.
-    \item $c = 1000$~m $\approx 3.3\sigma$: a tracked vessel is almost never counted as missed (0.4\,\% for a raw measurement). % source: method.md s2 (GOSPA row)
-    \item Truth: the vessels in the field of view. Tracks of vessels just outside it count as false. % source: method.md s2
-    \item Reported: missed and false as shares of the vessel-scans, localization as the RMSE of the matched pairs, after the warm-up. GOSPA grows with the square root of the number of vessels: it compares runs on the same scene only. % source: method.md s2 (GOSPA row)
-    \item Continuity is scored apart from GOSPA, which does not see whether a vessel keeps its track (Table~\ref{tab:exp-continuity}). The sticky matching keeps toggles between vessels closer than $\sigma$ from counting as switches. Rates per 1000 vessel-scans. % source: D10
-    \item Estimates: both the online and the lagged estimate are scored (Section~\ref{sec:impl-estimation}). $L$ is in scans at every revisit time: 10~min late at 120~s, 75~min at 900~s. % source: D8, D11; method.md s4, s5.4 (gain flat from L = 3)
-    \item Run time: the tracker step per scan, wall clock, without scoring. Scale runs and profiles one job at a time, the rest three in parallel; treat those times as $\pm 15$\,\%. % source: SCALING_BOTTLENECKS.md:88 at 75d1272 (a rough allowance, not a measurement)
-\end{itemize}
+GOSPA has three parameters. The cut-off $c$ is the largest distance at which a vessel and an estimate can count as a pair. If they are further apart, they count as one missed vessel and one false estimate. We use $c = 1000$~m. This is about $3.3\sigma$ of the sensor, so a tracked vessel is almost never counted as missed. The second parameter is $p$. It is similar to the $p$-norm and sets how components are weighed relative to each other. With $p = 2$ the localization part is a sum of squared errors. The parameter $\alpha$, between 0 and 2, sets the penalty for each missed vessel or false estimate. We use $\alpha = 2$, for which a missed vessel and a false estimate together costs the same as a pair at the cutoff. GOSPA grows with the number of vessels, so we only compare it between runs on the same scene. We leave out the warm-up scans for scoring.
+\medskip
+
+% The equation, left out of the text (2026-12-11, author: GOSPA in words only). Rahmathullah et al. 2017,
+% Proposition 1 (alpha = 2), checked against arXiv 1601.05585:
+% d_p^{(c,2)}(X,Y) = [ min_{gamma in Gamma} ( sum_{(i,j) in gamma} d(x_i,y_j)^p + c^p/2 (|X|+|Y|-2|gamma|) ) ]^{1/p}
+% gamma: assignment set, pairs each vessel and each estimate at most once; |gamma| tracked, |X|-|gamma| missed,
+% |Y|-|gamma| false (Section II-B). A pair farther apart than c costs d^p > c^p, more than leaving both unpaired
+% (2 * c^p/2), so the minimum never uses it.
+
+GOSPA is scored one scan at a time and does not see whether a vessel keeps its track over time. We therefore use separate metrics for evaluating track continuity (\autoref{tab:exp-continuity}). We use the same sticky matching as in CLEAR-MOT \cite{clear_mot}, where a vessel-estimate pair is kept if they are still within the distance $c$. This keeps close calls from being evaluated as bad continuity. The remaining vessels are matched by GOSPA's assignment.
+\medskip
 
 \begin{table}[htbp]
 \centering
