@@ -112,6 +112,8 @@ The default values of the tracker runs are listed in \autoref{tab:exp-defaults}.
 \toprule
 Setting & Value & Note \\
 \midrule
+Sensor & EO, $\sigma = 300$~m, $P_{\mathrm{D}} = 0.9$ & Within realistic bounds. Not the focus of the study. \\
+\addlinespace
 Clutter rate & $10^{-9}$~m$^{-2}$ & The sensors we are simulating generally have low clutter rate \\ % source: method.md s2
 \addlinespace
 Scans & 50 at 120~s intervals & Two minutes is a good baseline which the tracker should be able to handle \\
@@ -144,6 +146,23 @@ GOSPA & $p = 2$, $\alpha = 2$, $c = 1000$~m & Section~\ref{sec:exp-scoring} \\
 
 \begin{table}[htbp]
 \centering
+\caption{The code versions of the scale runs; each adds one change.}
+\label{tab:exp-versions}
+\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+Version & Change \\
+\midrule
+O & The 2024 implementation \cite{ais_imm_pmbm} with two one-line fixes so that it runs on today's data. \\
+S & All speed-ups excluding clustering and recycling (Appendix~\ref{app:speedups}); Still one list of global hypotheses. \\
+C & Clustering (Section~\ref{sec:impl-clustering}), without recycling \\
+R & Recycling (Section~\ref{sec:impl-recycling}): the tracker of every other run \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+\centering
 \caption{The sets of runs, in the order of Chapter~\ref{sec:results}. Fixed: settings that differ from Table~\ref{tab:exp-defaults}. Seeds: per setting. Runs: tracker runs; the scale runs also replay the 2024 code at 9 points. Results: section of Chapter~\ref{sec:results}.}
 \label{tab:exp-runs}
 \footnotesize
@@ -168,23 +187,8 @@ Different scenes & RQ3: Gather varied data for both quantitative and qualitative
 
 \smallskip
 \footnotesize
-$^a$ runs are stopped prematurely if projected at more than 60~min or takes 10~min or more per scan.
+$^a$ runs are stopped prematurely if projected at more than 60~min or takes 10~min or more per scan.\\
+$^b$ 40 at the default start (8 windows $\times$ 5 seeds) and 46 at the other start times.
 \end{table}
 
-\begin{table}[htbp]
-\centering
-\caption{The code versions of the scale runs; each adds one change.}
-\label{tab:exp-versions}
-\small
-\begin{tabularx}{\textwidth}{l X}
-\toprule
-Version & Change \\
-\midrule
-O & The 2024 implementation \cite{ais_imm_pmbm} with two one-line fixes so that it runs on today's data. \\
-S & All speed-ups excluding clustering and recycling (Appendix~\ref{app:speedups}); Still one list of global hypotheses. \\
-C & Clustering (Section~\ref{sec:impl-clustering}), without recycling \\
-R & Recycling (Section~\ref{sec:impl-recycling}): the tracker of every other run \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
