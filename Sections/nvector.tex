@@ -53,7 +53,7 @@ Using the error estimates $\widehat{\delta p}_{k \vert k-1}$ and $\widehat{\delt
 \medskip
 
 \textbf{Step 4: Great circle prediction} \\
-Prediction is done using a constant velocity model along the curvature of the earth. The predicted N-vector is given by \autoref{eq:great_circle_prediction} while the velocity is unchanged. However, we still need to re-express the velocity and the covariance in the local North-East frame of the new predicted point $n^E_{k+1 \vert k} (\autoref{sec:nvector-transport})$.
+Prediction is done using a constant velocity model along the curvature of the earth. The predicted N-vector is given by \autoref{eq:great_circle_prediction} while the velocity is unchanged. However, we still need to re-express the velocity and the covariance in the local North-East frame of the new predicted point $n^E_{k+1 \vert k}$ (\autoref{sec:nvector-transport}).
 
 \begin{equation}
     n^{E}_{k+1|k} = n^{E}_{k|k} \cdot \cos \left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r} \right)

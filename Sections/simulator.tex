@@ -98,7 +98,7 @@ Where $\mathbf{R}_i = \mathbf{I}_2*\sigma^2(d)$ is the measurement noise covaria
 \subsection{Clutter on a sphere}
 \label{sec:clutter_sphere}
 
-In this work we assume a uniform clutter model \autoref{sec:model-this-work}. It is parameterized by the clutter intensity $\lambda_c$, which is the expected number of clutter measurements per unit area/volume. Each clutter measurement is independent, and uniformly distributed within the measurement area. In a rectangular measurement area the generation of a clutter measurement is trivial.
+In this work we assume a uniform clutter model (\autoref{sec:model-this-work}). It is parameterized by the clutter intensity $\lambda_c$, which is the expected number of clutter measurements per unit area/volume. Each clutter measurement is independent, and uniformly distributed within the measurement area. In a rectangular measurement area the generation of a clutter measurement is trivial.
 
 \begin{equation*}
     x = \mathcal{U}(\text{min}_x, \text{max}_x) \quad y = \mathcal{U}(\text{min}_y, \text{max}_y)
@@ -119,7 +119,7 @@ The first part of sampling clutter is to sample the number of clutter measuremen
     A = 2 \pi R^2 (1 - \cos(\theta_{max}))
 \end{equation*}
 
-We then want the clutter measurements to be uniformly distributed on the spherical cap. The derivation is explained in detail in \parencite{clutter_sphere}, so I will only touch over the main points here. 
+We then want the clutter measurements to be uniformly distributed on the spherical cap. The derivation is explained in detail in \parencite{clutter_sphere}, so we will only touch over the main points here. 
 \medskip
 
 We can parameterize the points on the spherical cap by the cap axis (N-vector), radial distance from the cap axis ($\theta \in [0, \theta_{max}]$) and angle between the point and some arbitrary reference point ($\psi \in [0, 2 \pi]$). The angle $\psi$ is illustrated in \autoref{fig:psi_illustration}. We can then sample two independent uniform distributions and get uniform points on the spherical cap by the following transformations.
