@@ -55,6 +55,48 @@ Cheaper copies, deferred re-centering, Murty stops at infeasible partitions & Se
     \item Initial velocity prior (5, 7.5, 10~m/s), recycle threshold (0.01--0.2), survival probability. The decision rule fixed before each sweep.
 \end{itemize}
 
+\subsection{Time of day}
+\label{app:time-of-day}
+% Moved from the results (Section sec:res-scenes), 2026-12-11.
+
+\begin{table}[htbp]
+\centering
+\caption{Different scenes runs, varied start time: the windows started at six times of the AIS day, one seed. Top: moving vessels scored; bottom: ID switches per 1000 vessel-scans, lagged estimate. --: no moving vessels at that time.}
+\label{tab:res-time-of-day}
+\small
+\begin{tabular}{l l r r r r r r}
+\toprule
+& Start (UTC) & 00 & 04 & 08 & 12 & 16 & 20 \\
+\midrule
+Vessels & Bergen & 9 & 31 & 44 & 55 & 35 & 18 \\
+ & Ålesund & -- & 24 & 39 & 44 & 35 & 20 \\
+ & Tromsø & 4 & 7 & 9 & 11 & 12 & 6 \\
+ & Skagerrak & 8 & 15 & 12 & 20 & 16 & 16 \\
+ & Fedje & 23 & 27 & 19 & 23 & 22 & 18 \\
+ & Stad & -- & 20 & 33 & 18 & 17 & 11 \\
+ & North Sea & 18 & 17 & 16 & 21 & 18 & 14 \\
+ & Finnmark & 5 & 3 & 5 & 6 & 6 & 9 \\
+\midrule
+Switches & Bergen & 0 & 46 & 19 & 38 & 10 & 13 \\
+/ 1000 & Ålesund & -- & 31 & 29 & 28 & 27 & 15 \\
+ & Tromsø & 0 & 11 & 25 & 15 & 21 & 0 \\
+ & Skagerrak & 0 & 0 & 5 & 7 & 0 & 2 \\
+ & Fedje & 0 & 11 & 8 & 5 & 3 & 5 \\
+ & Stad & -- & 14 & 3 & 3 & 25 & 0 \\
+ & North Sea & 0 & 0 & 3 & 0 & 0 & 0 \\
+ & Finnmark & 0 & 0 & 0 & 0 & 0 & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% \begin{itemize}
+%     \item Runs: the different scenes runs at varied start times (Table~\ref{tab:exp-runs}), one seed; Table~\ref{tab:res-time-of-day}.
+%     \item The traffic changes over the day, e.g.\ from 9 vessels at 00:00 to 55 at 12:00 in Bergen; the lanes and the open sea change less.
+%     \item Over all 46 runs the scores follow the traffic. Rank correlation with the number of vessels (lagged): 0.96 for GOSPA (grows with the number of vessels by construction), 0.58 for ID switches, $-0.54$ for purity, 0.29 for the missed share (0.0--3.2\,\% in every run).
+%     \item Within a window the correlations are weaker (0.35 for switches, $-0.36$ for purity, 0.15 for the missed share): part of the difference between windows is the kind of scene, not only its traffic. With 20--30 vessels: the two harbor runs (Ålesund) have 15 and 31 switches per 1000 vessel-scans, the six lane and open-sea runs 0--14.
+%     \item With one seed, single entries are noisy: Bergen has 19 switches at 08 with 44 vessels and 46 at 04 with 31.
+% \end{itemize}
+
 \subsection{Reproduction}
 \label{app:reproduction}
 \begin{itemize}

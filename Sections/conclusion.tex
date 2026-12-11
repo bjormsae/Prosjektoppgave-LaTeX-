@@ -4,3 +4,13 @@
     \item One short paragraph per research question (scale, geometry, continuity), with the key number for each.
     \item One paragraph on what the thesis takes from this project.
 \end{itemize}
+
+% Moved from the results summary (Section sec:res-summary, cut 2026-12-11), material for the paragraphs above:
+% \begin{itemize}
+% \begin{itemize}
+%     \item Scale: clustering turns a run time that grows with the square of the number of measurements into one that grows almost linearly, and it keeps the vessels that a single hypothesis list loses at scale. Recycling is what allows clutter above $10^{-9}$~m$^{-2}$, at the price of a Poisson intensity that grows with the clutter. With both, the tracker runs a 200~km scene with 425 vessels at 1.8~s per scan, 84 times faster than the 2024 code at 100~km. It stops working at $10^{-7}$~m$^{-2}$, where it misses about half the vessels, and at long revisit times on a large window, where run time grows to about 100~s per scan in the association.
+%     \item Evaluation: moored vessels cost run time and hide the scores of the moving traffic, so they are left out; the lagged estimate, 5 scans late, lowers GOSPA by 21--40\,\% and removes most false tracks.
+%     \item Geometry: exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window with 30~min revisit time. The single plane's prediction error is removed by the measurement update; the remaining differences come from near-tied associations and favor neither mode.
+%     \item Continuity: harbors cost identity, not detection. As the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%) and, faster, identity (ID switches up to about 350 per 1000 vessel-scans), and the lagged estimate stops helping.
+% \end{itemize}
+% \end{itemize}

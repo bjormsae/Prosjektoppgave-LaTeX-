@@ -631,3 +631,32 @@ Existence, birth, death & M-of-N, score thresholds, existence probability, Poiss
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Cut from the results}
+\label{app:cut-results}
+% Cut 2026-12-11. From Section sec:res-scale, accuracy: the age split.
+% \begin{itemize}
+%     % cut candidate: the age split (could be one sentence)
+%     \item Split by how long a vessel has been in view \TODO{this split uses a 1~km nearest-estimate rule, not GOSPA's assignment}:
+%     \begin{itemize}
+%         \item new vessels confirmed late: at 200~km, for vessels in view 3--5 scans, S misses 77\,\%, C and R 9\,\%;
+%         \item established vessels also lost: in view more than 10 scans, S misses 9.6\,\%, C 2.9\,\%, R 1.9\,\%;
+%         \item at 50~km all three alike.
+%     \end{itemize}
+% \end{itemize}
+
+% From Section sec:res-scale-limits: the area and clutter bullets, shortened there to one line each.
+% \begin{itemize}
+%     \item Area and number of vessels:
+%     \begin{itemize}
+%         \item the 2024 code stops first: its second scan at 150~km was still running after 10~min, and at 490 and 880 measurements per scan it ran out of memory;
+%         \item the single hypothesis list (S) still runs at 200~km (15.7~s per scan), but loses vessels: 14.9\,\% missed (Table~\ref{tab:res-missed});
+%         \item with clustering no limit was reached in the tested range: R runs 200~km and 425 vessels at 1.8~s per scan, missed 3.8\,\%.
+%     \end{itemize}
+%     \item Clutter:
+%     \begin{itemize}
+%         \item without recycling S and C stop at $10^{-7}$~m$^{-2}$ (118 and 171~s per scan, projected); the profile of C there has 95\,\% of the scan in Murty's algorithm, on one group of 2600 tracks (Section~\ref{sec:res-phases});
+%         \item R still runs at $10^{-7}$~m$^{-2}$ (4.9~s per scan at 100~km), but misses about half the vessel-scans (47 and 49\,\%): its limit along this axis is starting tracks, not run time;
+%         \item its cost moves to the Poisson intensity, a third of the scan at 100~km and $10^{-7}$~m$^{-2}$.
+%     \end{itemize}
+% \end{itemize}

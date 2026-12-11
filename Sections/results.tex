@@ -16,8 +16,8 @@
 %     \item Order:
 %     \begin{itemize}
 %         \item scale: run time, accuracy, and where the reductions stop working as the area, the clutter and the revisit time grow (Section~\ref{sec:res-scale});
-%         \item the evaluation itself: moored vessels (Section~\ref{sec:res-moored}), then the lagged estimate (Section~\ref{sec:res-estimates}). From there on, results are given for both estimates, with continuity;
 %         \item geometry (Section~\ref{sec:res-geometry});
+%         \item the evaluation itself: moored vessels (Section~\ref{sec:res-moored}), then the lagged estimate (Section~\ref{sec:res-estimates}). From there on, results are given for both estimates, with continuity;
 %         \item continuity: how the track histories hold up as the scene, the traffic and the revisit time vary (Sections~\ref{sec:res-scenes} and~\ref{sec:res-revisit}).
 %     \end{itemize}
 %     \item Every run can be replayed in the viewer (Figures~\ref{fig:res-view-moored}, \ref{fig:res-view-lagged}, \ref{fig:res-view-scenes} and~\ref{fig:res-view-revisit}).
@@ -126,13 +126,6 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 %         \item O misses as many as S (8.4 against 8.3\,\% at 100~km): the loss belongs to the single list, not to the speed-ups;
 %         \item false shares alike for all versions (1.9--2.7\,\% from 100~km).
 %     \end{itemize}
-%     % cut candidate: the age split (could be one sentence)
-%     \item Split by how long a vessel has been in view \TODO{this split uses a 1~km nearest-estimate rule, not GOSPA's assignment}:
-%     \begin{itemize}
-%         \item new vessels confirmed late: at 200~km, for vessels in view 3--5 scans, S misses 77\,\%, C and R 9\,\%;
-%         \item established vessels also lost: in view more than 10 scans, S misses 9.6\,\%, C 2.9\,\%, R 1.9\,\%;
-%         \item at 50~km all three alike.
-%     \end{itemize}
 %     \item C, without recycling, keeps nearly all of R's accuracy: the gain comes from clustering.
 %     \item Likely reason: the single list holds 100 global hypotheses for the whole scene, so the more tracks it covers, the fewer alternatives per track; each cluster keeps 100 of its own \TODO{a mechanism, not shown; discuss in Chapter~\ref{sec:discussion}}.
 %     \item With clutter, recycling also improves accuracy:
@@ -164,23 +157,7 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 %     \item With clutter, Murty and the Poisson part take over. At 100~km and $10^{-7}$~m$^{-2}$: Murty 30\,\%, Poisson 34\,\% (prediction 23\,\%, gating 6.5\,\%, initiation 4.7\,\%), other 9\,\%.
 %     \item The Poisson share grows with clutter: 2--5\,\% at $10^{-9}$, 10 and 14\,\% at $10^{-8}$ (50 and 100~km), 26 and 34\,\% at $10^{-7}$~m$^{-2}$.
 %     \item The cause is the number of Poisson components, mean per scan: 8--570 at $10^{-9}$, 310 and 1200 at $10^{-8}$, 3500 and 12\,900 at $10^{-7}$~m$^{-2}$.
-%     \item Where they come from: recycled Bernoullis, i.e.\ clutter.
-%     \begin{itemize}
-%         \item Each clutter detection starts a Bernoulli; most end up alone with $r < 0.2$ and are recycled (Section~\ref{sec:impl-recycling}).
-%         \item Recycled per scan is about the clutter count: 77 against 80, 301 against 312, 842 against 798, 3096 against 3125 (50/100~km at $10^{-8}$, then at $10^{-7}$).
-%         \item Poisson components are never merged or capped, only deleted below $w = 10^{-5}$. An undetected component loses a factor $1 - P_{\mathrm{D}} = 0.1$ per scan, so a recycled one ($w = r < 0.2$) lives at most 5 scans (\texttt{TRACKER.md} R1).
-%         \item So the pool holds about four scans of recycled clutter: components over recycled per scan is 4.0--4.2 at every clutter level.
-%         \item It is bounded, not a leak. At 100~km and $10^{-7}$~m$^{-2}$: 3223 components at scan 0, 15\,518 at scan 4, then between 13\,900 and 11\,000.
-%     \end{itemize}
-%     \item Why it is expensive (100~km, from $10^{-8}$ to $10^{-7}$~m$^{-2}$, components $\times 10.7$):
-%     \begin{itemize}
-%         \item Poisson prediction $\times 10.9$: linear in the components, about 0.1~ms each at every point. It runs per component, not vectorized (\texttt{FUTURE\_WORK.md} 1.3).
-%         \item Gating $\times 20$ and initiation $\times 24$, against $\times 5.3$ for the whole scan: every component is tested against every measurement.
-%         \item At more clutter or a larger area this would become the largest phase.
-%     \end{itemize}
 %     \item Recycling moves the cost, it does not remove it: from Murty's algorithm (95\,\% without recycling, below) to a Poisson intensity of thousands of short-lived clutter components.
-%     \item These components have a purpose: a vessel whose first detection was recycled gets a narrow prior, so its second detection starts a confident track. After one missed scan a component's weight is at most 0.02, after two at most 0.002.
-%     \item \TODO{for Chapters~\ref{sec:discussion}/further work: \texttt{FUTURE\_WORK.md} calls Poisson mixture reduction ``not worth it'' from 3800 components; at 12\,900 the Poisson part is a third of the scan. Options: vectorize the predict (same results; 2--4$\times$ on the phase by \texttt{FUTURE\_WORK.md} 1.3), delete recycled components sooner or merge them (changes results; check the missed share, already about half at $10^{-7}$).}
 %     \item Without recycling, the association takes over:
 %     \begin{itemize}
 %         \item 50~km, $10^{-8}$~m$^{-2}$: a scan takes three times as long (1.21 against 0.41~s), largest group 313 tracks instead of 70;
@@ -194,18 +171,8 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 
 % \begin{itemize}
 %     \item Runs: the tracker improvement runs (Table~\ref{tab:res-ladder}) for area and clutter; the revisit time runs and the N-vector runs on Mid-coast (Table~\ref{tab:res-revisit}, run time column) for revisit time. The Mid-coast run times were measured with three jobs in parallel, the tracker improvement runs one job at a time, so compare the two only in order of magnitude.
-%     \item Area and number of vessels:
-%     \begin{itemize}
-%         \item the 2024 code stops first: its second scan at 150~km was still running after 10~min, and at 490 and 880 measurements per scan it ran out of memory;
-%         \item the single hypothesis list (S) still runs at 200~km (15.7~s per scan), but loses vessels: 14.9\,\% missed (Table~\ref{tab:res-missed});
-%         \item with clustering no limit was reached in the tested range: R runs 200~km and 425 vessels at 1.8~s per scan, missed 3.8\,\%.
-%     \end{itemize}
-%     \item Clutter:
-%     \begin{itemize}
-%         \item without recycling S and C stop at $10^{-7}$~m$^{-2}$ (118 and 171~s per scan, projected); the profile of C there has 95\,\% of the scan in Murty's algorithm, on one group of 2600 tracks (Section~\ref{sec:res-phases});
-%         \item R still runs at $10^{-7}$~m$^{-2}$ (4.9~s per scan at 100~km), but misses about half the vessel-scans (47 and 49\,\%): its limit along this axis is starting tracks, not run time;
-%         \item its cost moves to the Poisson intensity, a third of the scan at 100~km and $10^{-7}$~m$^{-2}$.
-%     \end{itemize}
+%     \item Area and number of vessels (Tables~\ref{tab:res-ladder} and~\ref{tab:res-missed}): the 2024 code stops first (150~km); S still runs at 200~km but misses 14.9\,\%; R reaches no limit in the tested range (200~km, 425 vessels, 1.8~s per scan).
+%     \item Clutter (Section~\ref{sec:res-phases}): without recycling S and C stop at $10^{-7}$~m$^{-2}$; R still runs (4.9~s per scan at 100~km) but misses about half the vessel-scans, so its limit there is starting tracks, not run time.
 %     \item Revisit time (moved from Section~\ref{sec:res-revisit}):
 %     \begin{itemize}
 %         \item small windows: does not grow with revisit time (0.08--0.27~s per scan);
@@ -214,6 +181,111 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 %     \end{itemize}
 %     \item The same mechanism along all three axes: when tracks share measurements (many tracks, much clutter, wide gates) the groups grow and Murty's algorithm takes over. Clustering and recycling move this point; they do not remove it.
 %     \item \textbf{Finding:} clustering makes run time grow almost linearly with the number of measurements, and keeps the vessels that a single hypothesis list loses at scale. Recycling makes clutter above $10^{-9}$~m$^{-2}$ usable, and moves the cost to a Poisson intensity that grows with the clutter. The shipped tracker is 84 times faster than the 2024 code at 100~km. Its limits lie in clutter, where at $10^{-7}$~m$^{-2}$ it misses about half the vessels, and in revisit time, where run time on a large window grows to about 100~s per scan, in the association.
+% \end{itemize}
+
+% =====================================================================
+\subsection{Geometry}
+\label{sec:res-geometry}
+
+% \begin{itemize}
+%     \item Runs: the revisit time runs on Skagerrak and Stad, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}): the baseline (one plane) and the n-vector tracker on the same measurements.
+% \end{itemize}
+
+\subsubsection{The single plane's error}
+\label{sec:res-geometry-error}
+% \begin{itemize}
+%     \item Moved from Chapter~\ref{sec:nvector}. Here it explains the finding; it is not presented as an expectation set before the runs.
+%     \item Analytic statement, no experiment: compare a single flat plane at the region centre with the great circle.
+%     \item The error comes from using one fixed plane, not from flat prediction as such: a flat constant-velocity step from the vessel's own position, in a plane centered there, follows the great circle exactly (to $10^{-9}$~m, NVECTOR.md \S3.2). The baseline uses one plane at the center of the field of view for all tracks, so its error grows with the distance from the center.
+%     \item Constant velocity in one plane versus the great circle: at most 2~m after 36~km of travel within 100~km of the plane centre, 14~m at 300~km from it, and about 100~m after 360~km of travel at 100~km from it.
+%     \item The paper's ``$\approx$\,5~km'' (Fig.~9) is a straight line in 3-D ECEF: almost all of it is height above the surface (0.13~km horizontal after 250~km).
+%     \item Consequence: a visible difference needs hundreds of km of travel between updates or long gaps; the Mid-coast window was chosen for this (Section~\ref{sec:exp-runs}).
+%     \item The error-budget figure, if any: the error against the distance from the center. Only if it makes one clear point.
+% \end{itemize}
+
+\subsubsection{Windows of 35--40~km}
+
+% \begin{itemize}
+%     \item Revisit time runs: Stad and Skagerrak, revisit 120--900~s.
+%     \item 39 of 40 runs: the same estimates in both modes, at most 18~cm apart (median of the runs' largest differences 7~mm); every score identical to the printed precision.
+%     \item The remaining run (Stad, 120~s, one seed): one association went differently; over the five seeds the mean GOSPA then differs by 0.5~m (online) and 3~m (lagged).
+% \end{itemize}
+
+\subsubsection{A 250~km window}
+
+% \begin{itemize}
+%     \item N-vector runs on Mid-coast: 250~km, about 770 moving vessels, revisit 300, 900 and 1800~s.
+%     \item Over the distances a vessel travels between scans, the error budget of Section~\ref{sec:res-geometry-error} puts the single plane's prediction error at up to about 14~m at the window's edge.
+%     \item The scores of the two modes agree within the spread over seeds at every revisit time, for both estimates (Table~\ref{tab:res-3b}).
+% \end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{N-vector runs on Mid-coast: baseline (B) against n-vector (N), mean over 3 seeds. GOSPA $\pm$ the standard deviation over seeds. Run time: online tracker step, three jobs in parallel.}
+\label{tab:res-3b}
+\small
+\begin{tabular}{r l r r r r r r r r}
+\toprule
+& & \multicolumn{2}{c}{GOSPA [m]} & \multicolumn{2}{c}{Missed [\%]} & \multicolumn{2}{c}{Switches / 1000} & \multicolumn{2}{c}{Run time [s/scan]} \\
+Revisit & Est. & B & N & B & N & B & N & B & N \\
+\midrule
+300 s & On & 12256 $\pm$ 28 & 12262 $\pm$ 26 & 7.79 & 7.86 & 72.1 & 72.7 & 3.0 & 4.2 \\
+ & Lag & 9953 $\pm$ 31 & 9963 $\pm$ 24 & 5.70 & 5.77 & 57.5 & 57.6 & & \\
+900 s & On & 14157 $\pm$ 18 & 14163 $\pm$ 24 & 19.56 & 19.60 & 296.1 & 298.3 & 10.7 & 11.0 \\
+ & Lag & 13619 $\pm$ 35 & 13635 $\pm$ 28 & 17.76 & 17.82 & 298.3 & 300.0 & & \\
+1800 s & On & 14612 $\pm$ 64 & 14621 $\pm$ 62 & 31.43 & 31.62 & 356.2 & 353.7 & 90.9 & 98.7 \\
+ & Lag & 14415 $\pm$ 64 & 14426 $\pm$ 68 & 31.39 & 31.59 & 356.2 & 353.7 & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% \begin{itemize}
+%     \item The scores hide whether individual estimates differ. So: pair each baseline estimate with the n-vector estimate of the same scan updated with the same measurement (96--100\,\% of the updated estimates find a partner).
+%     \item Same history: both tracks updated with the same measurements, and missed the same scans, up to that scan. The difference then comes from the geometry alone.
+%     \item Result for the online estimate: Table~\ref{tab:res-pairs} and Figure~\ref{fig:res-geometry-pairs}.
+% \end{itemize}
+
+% \begin{table}[htbp]
+% \centering
+% \caption{N-vector runs on Mid-coast: paired estimates of the two modes, online estimate, all seeds. Gain: posterior position variance over $\sigma^2$ for updated estimates (median, seed 0), the weight of the measurement in the update.}
+% \label{tab:res-pairs}
+% \small
+% \begin{tabular}{r r r r r r r r}
+% \toprule
+% & & & \multicolumn{2}{c}{Same history} & \multicolumn{2}{c}{Diverged} & \\
+% Revisit & Pairs & Same history & $<$ 1 mm & $<$ 1 cm & Median & 99th pct. & Gain \\
+% \midrule
+% 300 s & 164\,532 & 56\,\% & 89\,\% & 95\,\% & 0.23 m & 309 m & 0.84 \\
+% 900 s & 43\,555 & 77\,\% & 90\,\% & 97\,\% & 20 m & 133 m & 0.98 \\
+% 1800 s & 15\,266 & 94\,\% & 97\,\% & 99.9\,\% & 3.7 m & 27 m & 0.998 \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
+
+% \begin{figure}[htbp]
+%     \centering
+%     \includegraphics[width=\textwidth]{Images/res_geometry_pairs.pdf}
+%     \caption{N-vector runs on Mid-coast, online estimate. (a) Share of paired estimates whose positions differ by less than a given distance, for pairs with the same history (solid) and with diverged histories (dashed). (b) Mean difference in position error to the truth, baseline minus n-vector, against distance from the center of the field of view, with 95\,\% confidence intervals; positive means the baseline is worse.}
+%     \label{fig:res-geometry-pairs}
+% \end{figure}
+
+% \begin{itemize}
+%     \item Same history: the modes agree within a centimeter in 95--99.9\,\% of the pairs; median difference at most 0.1~mm.
+%     \item Why (last column of Table~\ref{tab:res-pairs}): in the update $\hat{x} = \bar{x} + K(z - H\bar{x})$, an error $\delta$ in the predicted position reaches the estimate as $(1 - K)\delta$.
+%     \begin{itemize}
+%         \item After 30~min without an update the predicted position is uncertain by kilometers, far more than $\sigma = 300$~m: gain on position 0.998, the estimate follows the measurement. 14~m in the prediction becomes about 3~cm in the estimate.
+%         \item At 300~s the gain is 0.84, but the distance traveled, and with it the prediction error, is six times shorter.
+%         \item The single plane's error is real in the prediction, but the update removes it.
+%     \end{itemize}
+%     \item Pairs that differ by meters or more have diverged histories: at some scan the modes chose different associations, and the tracks evolved apart from there. Not a geometry effect either:
+%     \begin{itemize}
+%         \item the share of diverged pairs shows no clear trend towards the edge, where the single plane is worst: at 300~s it lies between 36 and 48\,\% in every 50~km ring, 41\,\% within 50~km of the center, 48\,\% at 200--250~km;
+%         \item near-ties between hypotheses are decided by numerical differences of the size above, and the outcome then propagates;
+%         \item neither mode is more accurate: mean difference in position error, baseline minus n-vector, between $-0.6$ and $+0.2$~m per seed and revisit time, standard errors 0.1--0.4~m, no trend with distance from the center (Figure~\ref{fig:res-geometry-pairs}b);
+%         \item position NEES of the two modes agrees to the third decimal (2.104 and 2.105 at 300~s, 1.987 and 1.986 at 1800~s, against an expected 2).
+%     \end{itemize}
+%     \item The n-vector tracker costs run time: 1.3--1.75 times the baseline's on the lanes, 1.03--1.4 times on Mid-coast. Both modes ran in the same job, one after the other.
+%     \item \textbf{Finding:} the exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window at 30~min revisit time. The measurement update removes the single plane's prediction error; the remaining differences come from near-tied associations and favor neither mode.
 % \end{itemize}
 
 % =====================================================================
@@ -375,115 +447,8 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 % \end{itemize}
 
 % =====================================================================
-\subsection{Geometry}
-\label{sec:res-geometry}
-
-% \begin{itemize}
-%     \item Runs: the revisit time runs on Skagerrak and Stad, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}): the baseline (one plane) and the n-vector tracker on the same measurements.
-% \end{itemize}
-
-\subsubsection{The single plane's error}
-\label{sec:res-geometry-error}
-% \begin{itemize}
-%     \item Moved from Chapter~\ref{sec:nvector}. Here it explains the finding; it is not presented as an expectation set before the runs.
-%     \item Analytic statement, no experiment: compare a single flat plane at the region centre with the great circle.
-%     \item The error comes from using one fixed plane, not from flat prediction as such: a flat constant-velocity step from the vessel's own position, in a plane centered there, follows the great circle exactly (to $10^{-9}$~m, NVECTOR.md \S3.2). The baseline uses one plane at the center of the field of view for all tracks, so its error grows with the distance from the center.
-%     \item Constant velocity in one plane versus the great circle: at most 2~m after 36~km of travel within 100~km of the plane centre, 14~m at 300~km from it, and about 100~m after 360~km of travel at 100~km from it.
-%     \item The paper's ``$\approx$\,5~km'' (Fig.~9) is a straight line in 3-D ECEF: almost all of it is height above the surface (0.13~km horizontal after 250~km).
-%     \item Consequence: a visible difference needs hundreds of km of travel between updates or long gaps; the Mid-coast window was chosen for this (Section~\ref{sec:exp-runs}).
-%     \item The error-budget figure, if any: the error against the distance from the center. Only if it makes one clear point.
-% \end{itemize}
-
-\subsubsection{Windows of 35--40~km}
-
-% \begin{itemize}
-%     \item Revisit time runs: Stad and Skagerrak, revisit 120--900~s.
-%     \item 39 of 40 runs: the same estimates in both modes, at most 18~cm apart (median of the runs' largest differences 7~mm); every score identical to the printed precision.
-%     \item The remaining run (Stad, 120~s, one seed): one association went differently; over the five seeds the mean GOSPA then differs by 0.5~m (online) and 3~m (lagged).
-% \end{itemize}
-
-\subsubsection{A 250~km window}
-
-% \begin{itemize}
-%     \item N-vector runs on Mid-coast: 250~km, about 770 moving vessels, revisit 300, 900 and 1800~s.
-%     \item Over the distances a vessel travels between scans, the error budget of Section~\ref{sec:res-geometry-error} puts the single plane's prediction error at up to about 14~m at the window's edge.
-%     \item The scores of the two modes agree within the spread over seeds at every revisit time, for both estimates (Table~\ref{tab:res-3b}).
-% \end{itemize}
-
-\begin{table}[htbp]
-\centering
-\caption{N-vector runs on Mid-coast: baseline (B) against n-vector (N), mean over 3 seeds. GOSPA $\pm$ the standard deviation over seeds. Run time: online tracker step, three jobs in parallel.}
-\label{tab:res-3b}
-\small
-\begin{tabular}{r l r r r r r r r r}
-\toprule
-& & \multicolumn{2}{c}{GOSPA [m]} & \multicolumn{2}{c}{Missed [\%]} & \multicolumn{2}{c}{Switches / 1000} & \multicolumn{2}{c}{Run time [s/scan]} \\
-Revisit & Est. & B & N & B & N & B & N & B & N \\
-\midrule
-300 s & On & 12256 $\pm$ 28 & 12262 $\pm$ 26 & 7.79 & 7.86 & 72.1 & 72.7 & 3.0 & 4.2 \\
- & Lag & 9953 $\pm$ 31 & 9963 $\pm$ 24 & 5.70 & 5.77 & 57.5 & 57.6 & & \\
-900 s & On & 14157 $\pm$ 18 & 14163 $\pm$ 24 & 19.56 & 19.60 & 296.1 & 298.3 & 10.7 & 11.0 \\
- & Lag & 13619 $\pm$ 35 & 13635 $\pm$ 28 & 17.76 & 17.82 & 298.3 & 300.0 & & \\
-1800 s & On & 14612 $\pm$ 64 & 14621 $\pm$ 62 & 31.43 & 31.62 & 356.2 & 353.7 & 90.9 & 98.7 \\
- & Lag & 14415 $\pm$ 64 & 14426 $\pm$ 68 & 31.39 & 31.59 & 356.2 & 353.7 & & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% \begin{itemize}
-%     \item The scores hide whether individual estimates differ. So: pair each baseline estimate with the n-vector estimate of the same scan updated with the same measurement (96--100\,\% of the updated estimates find a partner).
-%     \item Same history: both tracks updated with the same measurements, and missed the same scans, up to that scan. The difference then comes from the geometry alone.
-%     \item Result for the online estimate: Table~\ref{tab:res-pairs} and Figure~\ref{fig:res-geometry-pairs}.
-% \end{itemize}
-
-% \begin{table}[htbp]
-% \centering
-% \caption{N-vector runs on Mid-coast: paired estimates of the two modes, online estimate, all seeds. Gain: posterior position variance over $\sigma^2$ for updated estimates (median, seed 0), the weight of the measurement in the update.}
-% \label{tab:res-pairs}
-% \small
-% \begin{tabular}{r r r r r r r r}
-% \toprule
-% & & & \multicolumn{2}{c}{Same history} & \multicolumn{2}{c}{Diverged} & \\
-% Revisit & Pairs & Same history & $<$ 1 mm & $<$ 1 cm & Median & 99th pct. & Gain \\
-% \midrule
-% 300 s & 164\,532 & 56\,\% & 89\,\% & 95\,\% & 0.23 m & 309 m & 0.84 \\
-% 900 s & 43\,555 & 77\,\% & 90\,\% & 97\,\% & 20 m & 133 m & 0.98 \\
-% 1800 s & 15\,266 & 94\,\% & 97\,\% & 99.9\,\% & 3.7 m & 27 m & 0.998 \\
-% \bottomrule
-% \end{tabular}
-% \end{table}
-
-% \begin{figure}[htbp]
-%     \centering
-%     \includegraphics[width=\textwidth]{Images/res_geometry_pairs.pdf}
-%     \caption{N-vector runs on Mid-coast, online estimate. (a) Share of paired estimates whose positions differ by less than a given distance, for pairs with the same history (solid) and with diverged histories (dashed). (b) Mean difference in position error to the truth, baseline minus n-vector, against distance from the center of the field of view, with 95\,\% confidence intervals; positive means the baseline is worse.}
-%     \label{fig:res-geometry-pairs}
-% \end{figure}
-
-% \begin{itemize}
-%     \item Same history: the modes agree within a centimeter in 95--99.9\,\% of the pairs; median difference at most 0.1~mm.
-%     \item Why (last column of Table~\ref{tab:res-pairs}): in the update $\hat{x} = \bar{x} + K(z - H\bar{x})$, an error $\delta$ in the predicted position reaches the estimate as $(1 - K)\delta$.
-%     \begin{itemize}
-%         \item After 30~min without an update the predicted position is uncertain by kilometers, far more than $\sigma = 300$~m: gain on position 0.998, the estimate follows the measurement. 14~m in the prediction becomes about 3~cm in the estimate.
-%         \item At 300~s the gain is 0.84, but the distance traveled, and with it the prediction error, is six times shorter.
-%         \item The single plane's error is real in the prediction, but the update removes it.
-%     \end{itemize}
-%     \item Pairs that differ by meters or more have diverged histories: at some scan the modes chose different associations, and the tracks evolved apart from there. Not a geometry effect either:
-%     \begin{itemize}
-%         \item the share of diverged pairs shows no clear trend towards the edge, where the single plane is worst: at 300~s it lies between 36 and 48\,\% in every 50~km ring, 41\,\% within 50~km of the center, 48\,\% at 200--250~km;
-%         \item near-ties between hypotheses are decided by numerical differences of the size above, and the outcome then propagates;
-%         \item neither mode is more accurate: mean difference in position error, baseline minus n-vector, between $-0.6$ and $+0.2$~m per seed and revisit time, standard errors 0.1--0.4~m, no trend with distance from the center (Figure~\ref{fig:res-geometry-pairs}b);
-%         \item position NEES of the two modes agrees to the third decimal (2.104 and 2.105 at 300~s, 1.987 and 1.986 at 1800~s, against an expected 2).
-%     \end{itemize}
-%     \item The n-vector tracker costs run time: 1.3--1.75 times the baseline's on the lanes, 1.03--1.4 times on Mid-coast. Both modes ran in the same job, one after the other.
-%     \item \textbf{Finding:} the exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window at 30~min revisit time. The measurement update removes the single plane's prediction error; the remaining differences come from near-tied associations and favor neither mode.
-% \end{itemize}
-
-% =====================================================================
 \subsection{Continuity: scenes and traffic}
 \label{sec:res-scenes}
-
-\subsubsection{Scene windows}
 
 \begin{figure}[htbp]
     \centering
@@ -514,48 +479,7 @@ Revisit & Est. & B & N & B & N & B & N & B & N \\
 %     \item What that looks like (Figure~\ref{fig:res-view-scenes}): in the North Sea each vessel is one track from start to end; in Bergen the switches and fragmentations sit where vessels meet, in the harbor and where the fairways join.
 %     \item Harbors are not hard for run time: every window runs at 0.05--0.30~s per scan, Murty 7--11\,\% of it.
 %     \item They are hard for association: largest group per scan 45--51 tracks on average in Bergen and Ålesund (up to 116), against 10--33 in the other windows.
-% \end{itemize}
-
-\subsubsection{Time of day}
-\label{sec:res-time-of-day}
-
-% cut candidate: the time-of-day runs could be two sentences and no table
-\begin{table}[htbp]
-\centering
-\caption{Different scenes runs, varied start time: the windows started at six times of the AIS day, one seed. Top: moving vessels scored; bottom: ID switches per 1000 vessel-scans, lagged estimate. --: no moving vessels at that time.}
-\label{tab:res-time-of-day}
-\small
-\begin{tabular}{l l r r r r r r}
-\toprule
-& Start (UTC) & 00 & 04 & 08 & 12 & 16 & 20 \\
-\midrule
-Vessels & Bergen & 9 & 31 & 44 & 55 & 35 & 18 \\
- & Ålesund & -- & 24 & 39 & 44 & 35 & 20 \\
- & Tromsø & 4 & 7 & 9 & 11 & 12 & 6 \\
- & Skagerrak & 8 & 15 & 12 & 20 & 16 & 16 \\
- & Fedje & 23 & 27 & 19 & 23 & 22 & 18 \\
- & Stad & -- & 20 & 33 & 18 & 17 & 11 \\
- & North Sea & 18 & 17 & 16 & 21 & 18 & 14 \\
- & Finnmark & 5 & 3 & 5 & 6 & 6 & 9 \\
-\midrule
-Switches & Bergen & 0 & 46 & 19 & 38 & 10 & 13 \\
-/ 1000 & Ålesund & -- & 31 & 29 & 28 & 27 & 15 \\
- & Tromsø & 0 & 11 & 25 & 15 & 21 & 0 \\
- & Skagerrak & 0 & 0 & 5 & 7 & 0 & 2 \\
- & Fedje & 0 & 11 & 8 & 5 & 3 & 5 \\
- & Stad & -- & 14 & 3 & 3 & 25 & 0 \\
- & North Sea & 0 & 0 & 3 & 0 & 0 & 0 \\
- & Finnmark & 0 & 0 & 0 & 0 & 0 & 7 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% \begin{itemize}
-%     \item Runs: the different scenes runs at varied start times (Table~\ref{tab:exp-runs}), one seed; Table~\ref{tab:res-time-of-day}.
-%     \item The traffic changes over the day, e.g.\ from 9 vessels at 00:00 to 55 at 12:00 in Bergen; the lanes and the open sea change less.
-%     \item Over all 46 runs the scores follow the traffic. Rank correlation with the number of vessels (lagged): 0.96 for GOSPA (grows with the number of vessels by construction), 0.58 for ID switches, $-0.54$ for purity, 0.29 for the missed share (0.0--3.2\,\% in every run).
-%     \item Within a window the correlations are weaker (0.35 for switches, $-0.36$ for purity, 0.15 for the missed share): part of the difference between windows is the kind of scene, not only its traffic. With 20--30 vessels: the two harbor runs (Ålesund) have 15 and 31 switches per 1000 vessel-scans, the six lane and open-sea runs 0--14.
-%     \item With one seed, single entries are noisy: Bergen has 19 switches at 08 with 44 vessels and 46 at 04 with 31.
+%     \item Time of day (Appendix~\ref{app:time-of-day}, one seed): the scores follow the traffic over the day (rank correlation with the number of vessels 0.58 for ID switches, lagged), but less within a window (0.35) than between windows: the kind of scene matters beyond its traffic.
 %     \item \textbf{Finding:} harbors cost identity, not detection. Every window is detected well at 120~s, but the busy harbors have 43--55 ID switches per 1000 vessel-scans (lagged), the lanes and the open sea at most 8. Over the day the scores follow the traffic, but the kind of scene matters beyond the number of vessels.
 % \end{itemize}
 
@@ -635,20 +559,3 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 93.3 & 0.61 & 4.2 \\
 %     \item Run time against revisit time (the last column of Table~\ref{tab:res-revisit}): Section~\ref{sec:res-scale-limits}.
 %     \item \textbf{Finding:} as the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%, lagged) and, faster, identity (up to about 350 ID switches per 1000 vessel-scans), and the lagged estimate stops helping.
 % \end{itemize}
-
-% =====================================================================
-% cut candidate: a short summary; the findings that end each section, and the conclusion, may make it redundant
-\subsection{Summary}
-\label{sec:res-summary}
-
-% \begin{itemize}
-%     \item Scale: clustering turns a run time that grows with the square of the number of measurements into one that grows almost linearly, and it keeps the vessels that a single hypothesis list loses at scale. Recycling is what allows clutter above $10^{-9}$~m$^{-2}$, at the price of a Poisson intensity that grows with the clutter. With both, the tracker runs a 200~km scene with 425 vessels at 1.8~s per scan, 84 times faster than the 2024 code at 100~km. It stops working at $10^{-7}$~m$^{-2}$, where it misses about half the vessels, and at long revisit times on a large window, where run time grows to about 100~s per scan in the association.
-%     \item Evaluation: moored vessels cost run time and hide the scores of the moving traffic, so they are left out; the lagged estimate, 5 scans late, lowers GOSPA by 21--40\,\% and removes most false tracks.
-%     \item Geometry: exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window with 30~min revisit time. The single plane's prediction error is removed by the measurement update; the remaining differences come from near-tied associations and favor neither mode.
-%     \item Continuity: harbors cost identity, not detection. As the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%) and, faster, identity (ID switches up to about 350 per 1000 vessel-scans), and the lagged estimate stops helping.
-% \end{itemize}
-
-\subsection{Notes}
-\begin{itemize}
-    \item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
-\end{itemize}

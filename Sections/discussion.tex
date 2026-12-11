@@ -11,11 +11,33 @@
     \item At high clutter the limit is starting tracks, not run time (about half the vessels missed at $10^{-7}$~m$^{-2}$).
 \end{itemize}
 
+% Moved from the results (Section sec:res-phases, 2026-12-11): the Poisson pool, mechanism and cost.
+% \begin{itemize}
+%     \item Where they come from: recycled Bernoullis, i.e.\ clutter.
+%     \begin{itemize}
+%         \item Each clutter detection starts a Bernoulli; most end up alone with $r < 0.2$ and are recycled (Section~\ref{sec:impl-recycling}).
+%         \item Recycled per scan is about the clutter count: 77 against 80, 301 against 312, 842 against 798, 3096 against 3125 (50/100~km at $10^{-8}$, then at $10^{-7}$).
+%         \item Poisson components are never merged or capped, only deleted below $w = 10^{-5}$. An undetected component loses a factor $1 - P_{\mathrm{D}} = 0.1$ per scan, so a recycled one ($w = r < 0.2$) lives at most 5 scans (\texttt{TRACKER.md} R1).
+%         \item So the pool holds about four scans of recycled clutter: components over recycled per scan is 4.0--4.2 at every clutter level.
+%         \item It is bounded, not a leak. At 100~km and $10^{-7}$~m$^{-2}$: 3223 components at scan 0, 15\,518 at scan 4, then between 13\,900 and 11\,000.
+%     \end{itemize}
+%     \item Why it is expensive (100~km, from $10^{-8}$ to $10^{-7}$~m$^{-2}$, components $\times 10.7$):
+%     \begin{itemize}
+%         \item Poisson prediction $\times 10.9$: linear in the components, about 0.1~ms each at every point. It runs per component, not vectorized (\texttt{FUTURE\_WORK.md} 1.3).
+%         \item Gating $\times 20$ and initiation $\times 24$, against $\times 5.3$ for the whole scan: every component is tested against every measurement.
+%         \item At more clutter or a larger area this would become the largest phase.
+%     \end{itemize}
+%     \item These components have a purpose: a vessel whose first detection was recycled gets a narrow prior, so its second detection starts a confident track. After one missed scan a component's weight is at most 0.02, after two at most 0.002.
+%     \item \TODO{for Chapters~\ref{sec:discussion}/further work: \texttt{FUTURE\_WORK.md} calls Poisson mixture reduction ``not worth it'' from 3800 components; at 12\,900 the Poisson part is a third of the scan. Options: vectorize the predict (same results; 2--4$\times$ on the phase by \texttt{FUTURE\_WORK.md} 1.3), delete recycled components sooner or merge them (changes results; check the missed share, already about half at $10^{-7}$).}
+% \end{itemize}
+
 \subsection{Geometry}
 \label{sec:disc-geometry}
 \begin{itemize}
     \item No gain at this scale, explained by the single plane's error being small and removed by the update (Section~\ref{sec:res-geometry-error}). Why do it anyway: it is an investment for the thesis setting, at a cost of 1.3--1.7$\times$ run time.
     \item The rotation as a correction to the paper, independent of the results.
+    % Moved from the notes at the end of the results (2026-12-11):
+    \item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
 \end{itemize}
 
 \subsection{Continuity}
