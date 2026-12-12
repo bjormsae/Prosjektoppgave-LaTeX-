@@ -67,7 +67,7 @@ Radius & Clutter [m$^{-2}$] & Meas. & Vessels & O & S & C & R \\
 $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the operating system for lack of memory during the second scan. \\ $^c$ Median 1.9~s; one scan took 53~s. \\ $^d$ Projected over one hour: S at 118~s per scan after 8 scans, C at 171~s per scan after 6.
 \end{table}
 
-\autoref{fig:res-scale-time} shows the run time of all $10^{-9}$ clutter runs, plotted as a function of measurements per scan. We sort the runs by the tracker version and plot on logarithmic scales to fit them all. Comparing the lines of (O) and (S) versus (C) and (R), we see that the clustered versions seem to scale linearly with the number of measurement, while the non-clustered don't. Looking at \autoref{tab:res-ladder} we see that this only holds at the lowest clutter setting. \TODO{Exponent}
+\autoref{fig:res-scale-time} shows the run time of all $10^{-9}$ clutter runs, plotted as a function of measurements per scan. We sort the runs by the tracker version and plot on logarithmic scales to fit them all. Comparing the lines of (O) and (S) versus (C) and (R), we see that the clustered versions seem to scale linearly with the number of measurement, while the non-clustered don't. Looking at \autoref{tab:res-ladder} we see that this only holds at the lowest clutter setting. Possible explanations for this is presented in \autoref{sec:res-phases}.
 
 \begin{figure}[htbp]
     \centering
@@ -146,12 +146,19 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 \subsubsection{Where the time goes}
 \label{sec:res-phases}
 
+By timing the different function calls of the tracker we gain insight into where most of the time is spent each scan. \autoref{fig:res-phase-shares} shows the results from the single-scan profiles (\autoref{tab:exp-runs}) where each category is shown as a share of the total scan time.
+
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=\textwidth]{Images/res_phase_shares.pdf}
-    \caption{Single-scan profiles: share of each phase in a steady-state scan (scans 3--11 of 12), at the points of the tracker improvement runs, without recycling, and for the stock code. Right: seconds per scan in the profile, timers included. ``Children'': the updated hypotheses of each track, one per gated measurement and one for a missed detection. ``Poisson'': prediction and gating of the Poisson components and initiation of new Bernoullis. ``Other'': pruning, splitting and gating of the tracks, histories, recycling, merging and grouping.}
+    \caption{The share of each phase in a steady-state scan (averaged over the last 9 of 12 scans). Left: tracker version and scenario. Right: time per scan. ``Children'': updating the hypotheses of each track, one per gated measurement and one for a missed detection. ``Poisson'': predicting and gating of the Poisson components and initiation of new Bernoullis. ``Reward matrix'': building the assignment problem. ``Hypothesis assembly'': turning Murty's assignments into hypotheses.}
     \label{fig:res-phase-shares}
 \end{figure}
+
+We see from \autoref{fig:res-phase-shares} that the runs at $10^{-9}$ clutter are quite similar. From the 12~km radius to the 200~km one, the tracker spends about the same share of time doing the same type of work. These are the same type of runs where the run time scales linearly (\autoref{fig:res-scale-time}), indicating that clustered tracker manages to effectively break the scene into independent problems. Moving on to the higher clutter cases of tracker R, we see that two phases begin increasing their share. These two are the Poisson components and the Murty algorithm. The increase in the Poisson phase indicates that the tracker is recycling an increased share of measurements. The relative decrease in ``children'' and ``predict'' further strengthens this claim. Between $10^{-8}$ and $10^{-7}$ clutter, there is an increase in the Murty-phase. The increase in measurement density gives larger group sizes and therefore larger association problems.
+\medskip
+
+The effect of recycling becomes clear when comparing the clustered tracker (C), with the clustered and recycling one (R). As the clutter rate is increased, we see that Murty dominates more and more for tracker C. The large amount of uniform clutter chains clusters into large groups at association time leading to Murty dominating. This shows up in run time, but also in accuracy (\autoref{tab:res-missed}). The cap of 100 hypotheses, can potentially lead to large truncations when many clusters are merged. The discrepancy between R and C mainly shows up at higher clutter, as their $10^{-9}$ runs are similar. Here, the effect of clustering alone also shows when we compare with the stock tracker (S).
 
 % \begin{itemize}
 %     \item Runs: the single-scan profiles (Table~\ref{tab:exp-runs}); Figure~\ref{fig:res-phase-shares}.
@@ -174,8 +181,8 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 %     \item Stock code, 50~km, $10^{-9}$~m$^{-2}$: 40\,\% of its scan in Murty's algorithm, on one list of 226 tracks.
 % \end{itemize}
 
-\subsubsection{Where the reductions stop working}
-\label{sec:res-scale-limits}
+%\subsubsection{Where the reductions stop working}
+%\label{sec:res-scale-limits}
 
 % \begin{itemize}
 %     \item Runs: the tracker improvement runs (Table~\ref{tab:res-ladder}) for area and clutter; the revisit time runs and the N-vector runs on Mid-coast (Table~\ref{tab:res-revisit}, run time column) for revisit time. The Mid-coast run times were measured with three jobs in parallel, the tracker improvement runs one job at a time, so compare the two only in order of magnitude.
