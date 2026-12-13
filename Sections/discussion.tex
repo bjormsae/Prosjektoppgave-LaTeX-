@@ -1,60 +1,123 @@
 \section{Discussion}
 \label{sec:discussion}
+% PLAN 2026-12-13: bullets for the author to write out. Interpret, do not repeat the results: point to the tables,
+% use only the numbers that carry an argument. Target about 3 pages.
+% Sources: results.tex (tables), method.md s5 (code repo, docs/), NVECTOR.md s5, decisions.md D5.
+% The commented Poisson-pool block that was here moved to Appendices/moved_material.tex (Cut from the results).
+\begin{itemize}
+    \item Opening, 2--3 sentences: the three questions, and the one the project lays down for the thesis: can a PMBM give usable track histories in this setting? % D5
+\end{itemize}
 
+% =====================================================================
 \subsection{Scale}
 \label{sec:disc-scale}
 \begin{itemize}
-    \item What made the tracker scale, and what it cost in accuracy.
-    \item How effective the splitting is and why it fails: chaining of harbour vessels by new tracks' gates, truncation creating spurious dependence.
-    \item The long-revisit problem: gates grow, groups percolate into one, Murty dominates.
-    \item Where the reductions stop working: one mechanism along the three axes (tracks sharing measurements: many vessels, much clutter, wide gates). Clustering and recycling move the point where it bites; they do not remove it. Which axis the thesis setting hits first: revisit time.
-    \item At high clutter the limit is starting tracks, not run time (about half the vessels missed at $10^{-7}$~m$^{-2}$).
+    \item What made the tracker scale: two separate effects.
+    \begin{itemize}
+        \item Clustering makes the run time grow about linearly with the measurements per scan at low clutter (\autoref{fig:res-scale-time}).
+        \item Recycling keeps clutter from chaining the clusters into one large association problem (C against R in \autoref{tab:res-ladder}).
+        \item The price, one sentence: the cost moves into the Poisson part, which grows with the clutter (\autoref{fig:res-phase-shares}).
+    \end{itemize}
+    \item Why accuracy improved instead of dropping (\autoref{tab:res-missed}):
+    \begin{itemize}
+        \item The comparison point S is itself reduced: one list of 100 hypotheses for the whole scene. Per-cluster lists hold far more combined hypotheses.
+        \item The cost against an exact PMBM cannot be measured at this scale.
+        \item The clustering adds no approximation of its own beyond the reductions before it (Section~\ref{sec:impl-clustering}). % method.md s5.3: with one cluster it equals the stock PMBM exactly
+    \end{itemize}
+    \item Against \textcite{clustered_pmbm}, two sentences: they rebuild the clusters every scan and drop the dependencies from past scans; this tracker keeps them, and pays with clusters held together by old measurement history. The tree depth sets how long. Frame it as a different trade-off, not a correction.
+    \item Where the reductions stop: one mechanism, too many tracks competing for the same measurements, along three axes.
+    \begin{itemize}
+        \item Area and vessels: not reached here; linear up to 200~km at $10^{-9}$~m$^{-2}$.
+        \item Clutter: at $10^{-7}$~m$^{-2}$ about half the vessels are missed. The limit is starting tracks (a new track's gate holds clutter), not run time. % method.md s5.2
+        \item Revisit time: from about 3 to 90~s per scan on Mid-coast as the revisit time goes from 5 to 30~min (Section~\ref{sec:res-geometry}).
+        \item Clustering and recycling move these limits but do not remove them. The thesis setting hits revisit time first.
+    \end{itemize}
 \end{itemize}
 
-% Moved from the results (Section sec:res-phases, 2026-12-11): the Poisson pool, mechanism and cost.
-% \begin{itemize}
-%     \item Where they come from: recycled Bernoullis, i.e.\ clutter.
-%     \begin{itemize}
-%         \item Each clutter detection starts a Bernoulli; most end up alone with $r < 0.2$ and are recycled (Section~\ref{sec:impl-recycling}).
-%         \item Recycled per scan is about the clutter count: 77 against 80, 301 against 312, 842 against 798, 3096 against 3125 (50/100~km at $10^{-8}$, then at $10^{-7}$).
-%         \item Poisson components are never merged or capped, only deleted below $w = 10^{-5}$. An undetected component loses a factor $1 - P_{\mathrm{D}} = 0.1$ per scan, so a recycled one ($w = r < 0.2$) lives at most 5 scans (\texttt{TRACKER.md} R1).
-%         \item So the pool holds about four scans of recycled clutter: components over recycled per scan is 4.0--4.2 at every clutter level.
-%         \item It is bounded, not a leak. At 100~km and $10^{-7}$~m$^{-2}$: 3223 components at scan 0, 15\,518 at scan 4, then between 13\,900 and 11\,000.
-%     \end{itemize}
-%     \item Why it is expensive (100~km, from $10^{-8}$ to $10^{-7}$~m$^{-2}$, components $\times 10.7$):
-%     \begin{itemize}
-%         \item Poisson prediction $\times 10.9$: linear in the components, about 0.1~ms each at every point. It runs per component, not vectorized (\texttt{FUTURE\_WORK.md} 1.3).
-%         \item Gating $\times 20$ and initiation $\times 24$, against $\times 5.3$ for the whole scan: every component is tested against every measurement.
-%         \item At more clutter or a larger area this would become the largest phase.
-%     \end{itemize}
-%     \item These components have a purpose: a vessel whose first detection was recycled gets a narrow prior, so its second detection starts a confident track. After one missed scan a component's weight is at most 0.02, after two at most 0.002.
-%     \item \TODO{for Chapters~\ref{sec:discussion}/further work: \texttt{FUTURE\_WORK.md} calls Poisson mixture reduction ``not worth it'' from 3800 components; at 12\,900 the Poisson part is a third of the scan. Options: vectorize the predict (same results; 2--4$\times$ on the phase by \texttt{FUTURE\_WORK.md} 1.3), delete recycled components sooner or merge them (changes results; check the missed share, already about half at $10^{-7}$).}
-% \end{itemize}
-
+% =====================================================================
 \subsection{Geometry}
 \label{sec:disc-geometry}
 \begin{itemize}
-    \item No gain at this scale, explained by the single plane's error being small and removed by the update. Why do it anyway: it is an investment for the thesis setting, at a cost of 1.3--1.7$\times$ run time.
-    \item The rotation as a correction to the paper, independent of the results.
-    % Moved from the notes at the end of the results (2026-12-11):
+    \item Why there is no gain: the single plane's error is small and the update removes it.
+    \begin{itemize}
+        \item The straight-line prediction in the plane is at most 2~m off after 36~km of travel within 100~km of the plane's center, and 14~m off at 300~km from it. % NVECTOR.md s5
+        \item That is small against $\sigma = 300$~m and against the prediction uncertainty at long gaps.
+        \item Do not repeat the Kalman-gain point already made with \autoref{tab:res-pairs}.
+    \end{itemize}
+    % The author's paragraph, moved from the notes at the end of the results (2026-12-11), kept verbatim:
     \item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
+    \item Why it may still be worth keeping in the thesis (untested, say so):
+    \begin{itemize}
+        \item It is cheap: 1.3--1.7$\times$ the run time per scan. % method.md s5.1
+        \item It needs no projection center, which matters with several sensor footprints spread over a wide area.
+    \end{itemize}
+    \item The additions of Chapter~\ref{sec:nvector} (rotation of velocity and covariance, the gate adapted to the PMBM): the exact prediction needs them to stay consistent, whatever it gains in accuracy. Without the rotation the covariance is off by 3.4\,\% and 6.9\,\% after 100 and 200~km of travel. Present them as completing the paper. % NVECTOR.md s5
 \end{itemize}
 
+% =====================================================================
 \subsection{Continuity}
 \label{sec:disc-continuity}
 \begin{itemize}
-    \item Are the track histories usable? In lanes and open sea at short revisit times, yes (at most 8 ID switches per 1000 vessel-scans, lagged); in busy harbors and at long revisit times, not yet.
-    \item Identity, not detection, is what fails first: harbors are detected well but have 43--55 switches per 1000 vessel-scans; as the revisit time grows, switches grow faster than the missed share.
-    \item Why: vessels that come close within one revisit, relative to the uncertainty of the prediction. Harbors bring the vessels close; long revisits make the uncertainty large. The same cause as the run-time limit under scale, seen in the scores.
-    \item The lagged estimate helps where flips are undone within its window, and stops helping when five scans are hours long. What this means for the delay a user can accept, and for a smoother or a longer lag in the thesis.
-    \item What would help: better motion models over long gaps, features beyond position, or other sensors between passes \TODO{tie to the key challenges of the project description}.
+    \item Are the track histories usable? (\autoref{tab:res-scenes}, lagged estimate, 2~min revisit)
+    \begin{itemize}
+        \item Yes in lanes and open sea: at most 8 ID switches per 1000 vessel-scans.
+        \item Not in dense traffic: 43--55 in Bergen and Ålesund.
+        \item The driver is density, not the kind of window: Tromsø is a harbor and does well.
+    \end{itemize}
+    \item Identity fails before detection:
+    \begin{itemize}
+        \item Few vessels are missed where many switches occur.
+        \item Cause: vessels closer together than the sensor noise ($\sigma = 300$~m); the tracker cannot tell them apart. % method.md s5.4
+        \item The moored comparison shows the same thing in the purity (\autoref{tab:res-moored}).
+    \end{itemize}
+    \item As the revisit time grows (\autoref{tab:res-revisit}):
+    \begin{itemize}
+        \item Missed, false and switches all grow; switches climb fastest in the dense windows.
+        \item The constant-velocity model over 15--30~min is the obvious weak point.
+    \end{itemize}
+    \item The lagged estimate:
+    \begin{itemize}
+        \item Helps in sparse windows at short revisits (Skagerrak, 600~s: 30.4 to 6.5 switches per 1000), not on Mid-coast from 15~min up.
+        \item Hypothesis, marked as one: hindsight only undoes flips of the best hypothesis; at long revisits the error is in every kept hypothesis.
+        \item Five scans is also 75~min to 2.5~h of delay.
+    \end{itemize}
+    \item Common cause with the scale limit: vessels close together within one revisit, relative to the uncertainty of the prediction. The same cause shows up as run time under scale and as switches here.
+    \item Remedies: one line pointing to Chapter~\ref{sec:further-work}.
 \end{itemize}
 
-\subsection{Limitations of the study}
+% =====================================================================
+\subsection{What this means for the thesis}
+\label{sec:disc-thesis}
 \begin{itemize}
-    \item Seeds and confidence intervals; one region; mostly stationary vessels.
-    \item Matched priors: birth rate and initial intensity taken from the truth.
-    \item Constant $\PD$: tracks of vessels just outside the field of view count as false.
-    \item Untuned process noise (position NEES 3.0, 2 if consistent).
-    \item Simulated measurements on real tracks; no real sensor data.
+    \item A PMBM is viable at this scale. What is left is identity at long revisits, which depends on the motion model and the sensors more than on the choice of filter. An argument, not a tested comparison.
+    \item The key challenges of the project description \TODO{cite the project description}:
+    \begin{itemize}
+        \item Long measurement histories: the track tree of depth 10.
+        \item Geographically distant clusters: handled by the clustering.
+        \item Out-of-sequence measurements: not addressed (one sensor only).
+    \end{itemize}
+\end{itemize}
+
+% =====================================================================
+\subsection{Limitations}
+\label{sec:disc-limitations}
+\begin{itemize}
+    \item Seeds and data:
+    \begin{itemize}
+        \item One seed for the scale runs, 3--5 elsewhere.
+        \item One day of AIS on one coast.
+        \item Moored vessels left out, so the harbor results cover moving traffic only.
+    \end{itemize}
+    \item Model assumptions:
+    \begin{itemize}
+        \item Birth rate and initial intensity taken from the truth.
+        \item Constant $\PD$ over the whole field of view; tracks of vessels just outside it count as false. % method.md row 88
+        \item Untuned process noise.
+    \end{itemize}
+    \item Sensors and truth:
+    \begin{itemize}
+        \item Only the EO sensor; SAR and NRD were built but not used.
+        \item AIS gaps bridged by straight lines, which favors the constant-velocity model.
+    \end{itemize}
+    \item Run times: one laptop, Python. The Mid-coast runs were three jobs in parallel, so compare them in order of magnitude only. % D12
 \end{itemize}

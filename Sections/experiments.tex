@@ -141,6 +141,9 @@ GOSPA & $p = 2$, $\alpha = 2$, $c = 1000$~m & Section~\ref{sec:exp-scoring} \\
 \label{sec:exp-runs}
 
 \autoref{tab:exp-runs} show an overview of all the experiments that we ran. \autoref{tab:exp-versions} defines the shorthand for the different versions of the PMBM that were compared.
+\medskip
+
+The geometry runs compare the N-vector tracker (N) with a planar baseline (B). The baseline uses the same local North-East frame as described in \autoref{sec:impl-nvector}, but with one anchor fixed at the center of the field of view for the whole run. The tracker then runs the standard linear CV prediction  of \autoref{sec:model-this-work} in that plane.
 
 \begin{table}[htbp]
 \centering

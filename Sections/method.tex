@@ -132,6 +132,9 @@ After association, we are left with a single big group where unlikely posterior 
 
 Just as with the merging, tracks are only entangled by measurement conflicts. The only difference is that we need to consider all available measurement history when splitting. Each Bernoulli in the track tree is either tied to a measurement or a missed detection. Each measurement is hashed by its location and timestamp such that a specific ID tells us if two Bernoullis have used the same measurement. This way, we can say that two track trees are entangled if any Bernoulli in track tree one uses the same measurement as a Bernoulli in track tree two. Just as with merging, the reformation of clusters is also transitive, as seen in \autoref{fig:clustering_split}. The figure also captures how tracks can be connected without having recent measurement conflict.
 \medskip
+\clearpage
+
+To complete the reformation of clusters, the global hypotheses need to be marginalized over the new clusters. This is the inverse of the merging from earlier, and illustrated in \autoref{fig:clustering_split_hyp}. For simplicity, the figure only splits two independent tracks, but in general we just sum over tracks independent to each given cluster.
 
 \begin{figure}[htp]
     \centering
@@ -140,7 +143,7 @@ Just as with the merging, tracks are only entangled by measurement conflicts. Th
     \label{fig:clustering_split}
 \end{figure}
 
-To complete the reformation of clusters, the global hypotheses need to be marginalized over the new clusters. This is the inverse of the merging from earlier, and illustrated in \autoref{fig:clustering_split_hyp}. For simplicity, the figure only splits two independent tracks, but in general we just sum over tracks independent to each given cluster.
+Two main reasons make this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tuneable via the track tree depth, adjusting how long the tracker remembers past measurement conflicts before they are forgotten.
 
 \begin{figure}[htp]
     \centering
@@ -148,9 +151,6 @@ To complete the reformation of clusters, the global hypotheses need to be margin
     \caption{Splitting the joint global hypotheses of two tracks $T_a$ and $T_b$ into independent hypotheses. Each cell in the matrix corresponds to a global hypothesis. Sum over the leaves of the independent track to obtain the marginal hypothesis.}
     \label{fig:clustering_split_hyp}
 \end{figure}
-
-Two main reasons make this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tuneable via the track tree depth, adjusting how long the tracker remembers past measurement conflicts before they are forgotten.
-\medskip
 
 % =====================================================================
 \subsection{Recycling}
