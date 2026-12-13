@@ -4,35 +4,54 @@
 % use only the numbers that carry an argument. Target about 3 pages.
 % Sources: results.tex (tables), method.md s5 (code repo, docs/), NVECTOR.md s5, decisions.md D5.
 % The commented Poisson-pool block that was here moved to Appendices/moved_material.tex (Cut from the results).
-\begin{itemize}
-    \item Opening, 2--3 sentences: the three questions, and the one the project lays down for the thesis: can a PMBM give usable track histories in this setting? % D5
-\end{itemize}
+
+This report started by introducing the setting of large scale maritime surveillance with long revisit times and asked if a PMBM filter can offer a solution. Through this project we have developed a multi-target tracker based on an existing PMBM filter implementation. We have implemented support for global tracking by integrating N-vector geometry and developed a simulator where the tracker has been tested. The testing was done to answer three questions posed by the intended setting. \textit{Scale}: which reductions are needed to scale a PMBM to the desired scale. Does the tracker retain satisfying tracking performance when these reductions are applied, and where are the limitations of our implementation? \textit{Geometry}: does exact CV-prediction and N-vector geometry change tracker performance, and when should we expect it to? \textit{Continuity}: does the tracker give usable track histories? When and why does track histories lose their value? 
+\medskip
+
+In this chapter we will discuss our results with respect to these three questions. We will then discuss what this means for the project moving forward (\autoref{sec:disc-thesis}). We also include a discussion of the limitations of our methodology (\autoref{sec:disc-limitations}). 
 
 % =====================================================================
 \subsection{Scale}
 \label{sec:disc-scale}
-\begin{itemize}
-    \item What made the tracker scale: two separate effects.
-    \begin{itemize}
-        \item Clustering makes the run time grow about linearly with the measurements per scan at low clutter (\autoref{fig:res-scale-time}).
-        \item Recycling keeps clutter from chaining the clusters into one large association problem (C against R in \autoref{tab:res-ladder}).
-        \item The price, one sentence: the cost moves into the Poisson part, which grows with the clutter (\autoref{fig:res-phase-shares}).
-    \end{itemize}
-    \item Why accuracy improved instead of dropping (\autoref{tab:res-missed}):
-    \begin{itemize}
-        \item The comparison point S is itself reduced: one list of 100 hypotheses for the whole scene. Per-cluster lists hold far more combined hypotheses.
-        \item The cost against an exact PMBM cannot be measured at this scale.
-        \item The clustering adds no approximation of its own beyond the reductions before it (Section~\ref{sec:impl-clustering}). % method.md s5.3: with one cluster it equals the stock PMBM exactly
-    \end{itemize}
-    \item Against \textcite{clustered_pmbm}, two sentences: they rebuild the clusters every scan and drop the dependencies from past scans; this tracker keeps them, and pays with clusters held together by old measurement history. The tree depth sets how long. Frame it as a different trade-off, not a correction.
-    \item Where the reductions stop: one mechanism, too many tracks competing for the same measurements, along three axes.
-    \begin{itemize}
-        \item Area and vessels: not reached here; linear up to 200~km at $10^{-9}$~m$^{-2}$.
-        \item Clutter: at $10^{-7}$~m$^{-2}$ about half the vessels are missed. The limit is starting tracks (a new track's gate holds clutter), not run time. % method.md s5.2
-        \item Revisit time: from about 3 to 90~s per scan on Mid-coast as the revisit time goes from 5 to 30~min (Section~\ref{sec:res-geometry}).
-        \item Clustering and recycling move these limits but do not remove them. The thesis setting hits revisit time first.
-    \end{itemize}
-\end{itemize}
+
+To see how our tracker would scale up to the setting of our intended use case, we increased the difficulty across three axes: surveillance area, clutter rate and revisit time. We then measured the tracker's performance by looking at both accuracy and run time. 
+\medskip
+
+Both the clustering and recycling were aimed at making the tracker scale better with respect to the first two difficulties. In \autoref{sec:res-scale} we saw how both were instrumental to even make the tracker run at the desired surveillance area. It was expected that the clustering would be the key to unlock larger areas because of the known bottleneck in solving the association problem. Recycling was then introduced to keep clutter measurements from chaining clusters into large association problems, thus unlocking realistic clutter rates. The results agree with both assessments. Recycling a large quantity of clutter measurements does however move some cost into the Poisson part, and while it is cheaper than association, it is not free.
+\medskip
+
+A fast tracker is however of little value if the accuracy is terrible. Again we expected clustering to increase accuracy considerably, at least at large sparse scenes. This ended up proving right, as by the large area, low clutter runs. What was more unexpected, was the considerable increase in accuracy that the recycling added, even at lower clutter intensities (if the radius was big enough). Two effects are at play here. The number of expected clutter measurements scale with the radius squared. Even at lower clutter rates, this adds up. The recycling we implemented was very simple and narrow, but targeted right at the clutter. Putting the clutter into the Poisson intensity keeps is from persisting across scans, gating new clutter measurements or linking clusters. We suspect that this still happens at low clutter, leading to the measurable difference between R and C at bigger radii. The reason why this may still happen is that the gates of the singleton Bernoullis keep increasing as long as they are not associated to new measurements. While recycling helped the tracker run a high clutter scenario with over 3000 measurements per scan at under 5 seconds per scan, it did not retain its accuracy. The tracker ended up missing almost half (49\,\%) of the vessels, compared to 3.5\,\% when running the same scenario at low clutter. This shows some of the limitations of the tracker.
+\medskip
+
+The third axis was revisit time. We found that the tracker's accuracy suffered greatly when the revisit time was increased. We did not even test revisit times north of an hour because the tracker had no mechanism to handle these timescales. The cause for the deterioration is most likely the simple motion model. We cannot expect all vessels to hold the same course and velocity for hours. Another problem with the model is that the variance and therefore gates become huge on these timescales. This shows up in the run time when comparing 5 minute and 30 minute revisit times. The run time then went from 3 seconds per scan to 90 on the same scenario. We suspect the reason to be that the large gates cause much larger association problems, leading to the slowdown.
+\medskip
+
+There are two obvious remedies to the revisit time problem. Using a better motion model and supplying measurements more often. AIS data offers potential directions for both remedies. As mentioned in \autoref{sec:anatomy}, AIS data can be used to develop more precise vessel state predictions, and given the correct form, these approaches can be integrated into a PMBM. AIS can also be used as a measurement directly. This was done in the original tracker our solution is built upon. While AIS is cooperative we could investigate if AIS and satellite can be used in combination to track non-cooperative vessels.
+\medskip
+
+\TODO{Maybe add a paragraph about how to control the reductions by adding reductions.}
+% \begin{itemize}
+%     \item What made the tracker scale: two separate effects.
+%     \begin{itemize}
+%         \item Clustering makes the run time grow about linearly with the measurements per scan at low clutter (\autoref{fig:res-scale-time}).
+%         \item Recycling keeps clutter from chaining the clusters into one large association problem (C against R in \autoref{tab:res-ladder}).
+%         \item The price, one sentence: the cost moves into the Poisson part, which grows with the clutter (\autoref{fig:res-phase-shares}).
+%     \end{itemize}
+%     \item Why accuracy improved instead of dropping (\autoref{tab:res-missed}):
+%     \begin{itemize}
+%         \item The comparison point S is itself reduced: one list of 100 hypotheses for the whole scene. Per-cluster lists hold far more combined hypotheses.
+%         \item The cost against an exact PMBM cannot be measured at this scale.
+%         \item The clustering adds no approximation of its own beyond the reductions before it (Section~\ref{sec:impl-clustering}). % method.md s5.3: with one cluster it equals the stock PMBM exactly
+%     \end{itemize}
+%     \item Against \textcite{clustered_pmbm}, two sentences: they rebuild the clusters every scan and drop the dependencies from past scans; this tracker keeps them, and pays with clusters held together by old measurement history. The tree depth sets how long. Frame it as a different trade-off, not a correction.
+%     \item Where the reductions stop: one mechanism, too many tracks competing for the same measurements, along three axes.
+%     \begin{itemize}
+%         \item Area and vessels: not reached here; linear up to 200~km at $10^{-9}$~m$^{-2}$.
+%         \item Clutter: at $10^{-7}$~m$^{-2}$ about half the vessels are missed. The limit is starting tracks (a new track's gate holds clutter), not run time. % method.md s5.2
+%         \item Revisit time: from about 3 to 90~s per scan on Mid-coast as the revisit time goes from 5 to 30~min (Section~\ref{sec:res-geometry}).
+%         \item Clustering and recycling move these limits but do not remove them. The thesis setting hits revisit time first.
+%     \end{itemize}
+% \end{itemize}
 
 % =====================================================================
 \subsection{Geometry}
@@ -42,16 +61,17 @@
     \begin{itemize}
         \item The straight-line prediction in the plane is at most 2~m off after 36~km of travel within 100~km of the plane's center, and 14~m off at 300~km from it. % NVECTOR.md s5
         \item That is small against $\sigma = 300$~m and against the prediction uncertainty at long gaps.
-        \item Do not repeat the Kalman-gain point already made with \autoref{tab:res-pairs}.
+        %\item Do not repeat the Kalman-gain point already made with \autoref{tab:res-pairs}.
     \end{itemize}
+    \item Maybe the CV model is not so great.
     % The author's paragraph, moved from the notes at the end of the results (2026-12-11), kept verbatim:
-    \item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
+    %\item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
     \item Why it may still be worth keeping in the thesis (untested, say so):
     \begin{itemize}
         \item It is cheap: 1.3--1.7$\times$ the run time per scan. % method.md s5.1
         \item It needs no projection center, which matters with several sensor footprints spread over a wide area.
     \end{itemize}
-    \item The additions of Chapter~\ref{sec:nvector} (rotation of velocity and covariance, the gate adapted to the PMBM): the exact prediction needs them to stay consistent, whatever it gains in accuracy. Without the rotation the covariance is off by 3.4\,\% and 6.9\,\% after 100 and 200~km of travel. Present them as completing the paper. % NVECTOR.md s5
+    %\item The additions of Chapter~\ref{sec:nvector} (rotation of velocity and covariance, the gate adapted to the PMBM): the exact prediction needs them to stay consistent, whatever it gains in accuracy. Without the rotation the covariance is off by 3.4\,\% and 6.9\,\% after 100 and 200~km of travel. Present them as completing the paper. % NVECTOR.md s5
 \end{itemize}
 
 % =====================================================================
@@ -86,11 +106,11 @@
 \end{itemize}
 
 % =====================================================================
-\subsection{What this means for the thesis}
+\subsection{What this means moving forward}
 \label{sec:disc-thesis}
 \begin{itemize}
     \item A PMBM is viable at this scale. What is left is identity at long revisits, which depends on the motion model and the sensors more than on the choice of filter. An argument, not a tested comparison.
-    \item The key challenges of the project description \TODO{cite the project description}:
+    %\item The key challenges of the project description \TODO{cite the project description}:
     \begin{itemize}
         \item Long measurement histories: the track tree of depth 10.
         \item Geographically distant clusters: handled by the clustering.
@@ -119,5 +139,5 @@
         \item Only the EO sensor; SAR and NRD were built but not used.
         \item AIS gaps bridged by straight lines, which favors the constant-velocity model.
     \end{itemize}
-    \item Run times: one laptop, Python. The Mid-coast runs were three jobs in parallel, so compare them in order of magnitude only. % D12
+    %\item Run times: one laptop, Python. The Mid-coast runs were three jobs in parallel, so compare them in order of magnitude only. % D12
 \end{itemize}
