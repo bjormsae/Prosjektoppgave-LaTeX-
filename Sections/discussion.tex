@@ -7,7 +7,7 @@
     \item What made the tracker scale, and what it cost in accuracy.
     \item How effective the splitting is and why it fails: chaining of harbour vessels by new tracks' gates, truncation creating spurious dependence.
     \item The long-revisit problem: gates grow, groups percolate into one, Murty dominates.
-    \item Where the reductions stop working (Section~\ref{sec:res-scale-limits}): one mechanism along the three axes (tracks sharing measurements: many vessels, much clutter, wide gates). Clustering and recycling move the point where it bites; they do not remove it. Which axis the thesis setting hits first: revisit time.
+    \item Where the reductions stop working: one mechanism along the three axes (tracks sharing measurements: many vessels, much clutter, wide gates). Clustering and recycling move the point where it bites; they do not remove it. Which axis the thesis setting hits first: revisit time.
     \item At high clutter the limit is starting tracks, not run time (about half the vessels missed at $10^{-7}$~m$^{-2}$).
 \end{itemize}
 
@@ -34,7 +34,7 @@
 \subsection{Geometry}
 \label{sec:disc-geometry}
 \begin{itemize}
-    \item No gain at this scale, explained by the single plane's error being small and removed by the update (Section~\ref{sec:res-geometry-error}). Why do it anyway: it is an investment for the thesis setting, at a cost of 1.3--1.7$\times$ run time.
+    \item No gain at this scale, explained by the single plane's error being small and removed by the update. Why do it anyway: it is an investment for the thesis setting, at a cost of 1.3--1.7$\times$ run time.
     \item The rotation as a correction to the paper, independent of the results.
     % Moved from the notes at the end of the results (2026-12-11):
     \item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
