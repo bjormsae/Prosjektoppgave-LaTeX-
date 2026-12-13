@@ -317,26 +317,26 @@ None of the experiments we ran managed to find cases where the geometry matters.
 %     \item Runs: stationary filter off (Table~\ref{tab:exp-runs}), against the different scenes runs of the same windows and seeds; online estimate (Table~\ref{tab:res-moored}, Figure~\ref{fig:res-view-moored}). The continuity metrics: Section~\ref{sec:exp-scoring}.
 %     \item Moored vessels (Section~\ref{sec:exp-defaults}) are 53--68\,\% of the vessels in these three windows.
 % \end{itemize}
-To see if the tracker's behavior differs if moored vessels are kept, we include one comparison. We compare with and without the stationary-filter across three windows. The results are summarized in \autoref{tab:res-moored}. Bergen shows the least difference between the runs. ``Missed'', ``coverage'' and ``tracks/vessel'' remain about the same. The switching rate is worse when filtering is enabled, but with a sticky matching up to 1~km, it makes sense in very close harbors. The biggest difference shows up in track purity and run time. Run time is no surprise and part of the reason why we chose to filter by default. Purity is also the metric that consistently improves the most across all the windows. This is somewhat expected. The sensor standard deviation is 300~m, which means that we should not expect the tracker to be able to differentiate between closely spaced targets in a harbor. This means that vessels are updated with each other's measurements all the time and the metric loses parts of its value.
+To see if the tracker's behavior differs if moored vessels are kept, we include one comparison. We compare with and without the stationary-filter across three windows. The results are summarized in \autoref{tab:res-moored}. Bergen shows the least difference between the runs. ``Missed'' and ``tracks/vessel'' remain about the same. The switching rate is worse when filtering is enabled, but with a sticky matching up to 1~km, it makes sense in very close harbors. The biggest difference shows up in track purity and run time. Run time is no surprise and part of the reason why we chose to filter by default. Purity is also the metric that consistently improves the most across all the windows. This is somewhat expected. The sensor standard deviation is 300~m, which means that we should not expect the tracker to be able to differentiate between closely spaced targets in a harbor. This means that vessels are updated with each other's measurements all the time and the metric loses parts of its value.
 
 \begin{table}[htbp]
 \centering
 \caption{Moored vessels removed (as in all other runs) and kept, mean over 5 seeds, online estimate.}
 \label{tab:res-moored}
 \small
-\begin{tabular}{l l r r r r r r r}
+\begin{tabular}{l l r r r r r r}
 \toprule
-Window & Moored vessels & Vessels & Missed & Coverage & Switches & Purity & Tracks & Run time \\
- & & & [\%] & [\%] & / 1000 & & / vessel & [s/scan] \\
+Window & Moored vessels & Vessels & Missed & Switches & Purity & Tracks & Run time \\
+ & & & [\%] & / 1000 & & / vessel & [s/scan] \\
 \midrule
-Bergen & removed & 51 & 5.5 & 92.3 & 84.2 & 0.66 & 3.16 & 0.30 \\
- & kept & 129 & 5.7 & 92.6 & 66.6 & 0.47 & 3.12 & 0.83 \\
+Bergen & removed & 51 & 5.5 & 84.2 & 0.66 & 3.16 & 0.30 \\
+ & kept & 129 & 5.7 & 66.6 & 0.47 & 3.12 & 0.83 \\
 \addlinespace
-Ålesund & removed & 37 & 4.5 & 94.3 & 56.4 & 0.73 & 2.60 & 0.22 \\
- & kept & 115 & 5.1 & 92.8 & 62.4 & 0.47 & 3.14 & 0.74 \\
+Ålesund & removed & 37 & 4.5 & 56.4 & 0.73 & 2.60 & 0.22 \\
+ & kept & 115 & 5.1 & 62.4 & 0.47 & 3.14 & 0.74 \\
 \addlinespace
-Stad & removed & 27 & 2.6 & 97.4 & 15.7 & 0.92 & 1.33 & 0.20 \\
- & kept & 57 & 4.5 & 94.4 & 26.9 & 0.59 & 1.85 & 0.43 \\
+Stad & removed & 27 & 2.6 & 15.7 & 0.92 & 1.33 & 0.20 \\
+ & kept & 57 & 4.5 & 26.9 & 0.59 & 1.85 & 0.43 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -344,7 +344,7 @@ Stad & removed & 27 & 2.6 & 97.4 & 15.7 & 0.92 & 1.33 & 0.20 \\
 The other windows behave slightly differently from Bergen, and shows tracking improvement across all metrics. Overall the results lie within the expected range and the decision to filter out vessels by default stands.
 
 % \begin{itemize}
-%     \item The moored vessels themselves are tracked about as well as the moving ones: coverage 93--94\,\%, 30--58 ID switches per 1000 vessel-scans.
+%     \item The moored vessels themselves are tracked about as well as the moving ones: 30--58 ID switches per 1000 vessel-scans.
 %     \item They are cheap to cover but expensive to keep apart. They lie closer to each other than $\sigma = 300$~m, so tracks among them are updated with detections of their neighbors (Figure~\ref{fig:res-view-moored}b): purity falls from 0.66--0.92 to 0.47--0.59.
 %     \item They change the scores of the whole run in both directions:
 %     \begin{itemize}
@@ -354,7 +354,6 @@ The other windows behave slightly differently from Bergen, and shows tracking im
 %     So with moored vessels kept, the scores mostly describe the tracker at a quay, not on the moving traffic.
 %     \item The cost falls on the moving vessels (the same vessels in both runs):
 %     \begin{itemize}
-%         \item coverage 1--3 percentage points lower;
 %         \item more tracks per vessel (3.29 against 3.16, 3.43 against 2.60, 1.53 against 1.33);
 %         \item 30\,\% more ID switches in Ålesund, 43\,\% more in Stad; Bergen is the exception (82.4 against 84.2). With the lagged estimate (Section~\ref{sec:res-estimates}) the increase is 23, 39 and 126\,\% (Bergen, Ålesund, Stad).
 %     \end{itemize}
@@ -370,7 +369,7 @@ The other windows behave slightly differently from Bergen, and shows tracking im
 % \begin{itemize}
 %     \item Runs: the different scenes runs (Table~\ref{tab:exp-runs}); Table~\ref{tab:res-scenes}. The two estimates: Section~\ref{sec:exp-scoring}.
 % \end{itemize}
-We proposed two estimators in \autoref{sec:impl-estimation}, one online and one lagged. In this section we compare the two estimators across all nine windows. \autoref{tab:res-scenes} compares the 
+We proposed two estimators in \autoref{sec:impl-estimation}, one online and one lagged. In this section we compare the two estimators across all nine windows. \autoref{tab:res-scenes} compares the two estimators across all the defined metrics. The lagged, smoothed (Lag) estimator performs equally or better than the online one (On) in every single metric across all scenes. This is somewhat expected considering ``Lag'' uses both hindsight and smoothing to improve estimates. We suspect that the improvement in localization error (RMSE) is mainly due to the smoothing, while the decrease in false tracks is due to hindsight. Switches and tracks per vessel also see significant improvements while missed vessels and purity see more modest gains.
 
 \begin{table}[htbp]
 \centering
@@ -410,20 +409,22 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.00 & 1.00 \\
 \end{tabular}
 \end{table}
 
+Numbers alone cannot tell if the lagged estimates are good enough to be used in a maritime surveillance setting. It also helps to get a visual indication of how ``Lag'' compares to ``On''. \autoref{fig:res-view-lagged} shows how one scene differs between the two estimators. The scene was chosen to highlight how big the difference between the estimates can be. The online estimate contains four ID switches where the best global hypothesis has changed between scans. The tracks are also more jagged due to no smoothing making the lagged estimator the clear winner.
+
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.7\textwidth]{Images/view_legend.pdf}\\[2pt]
     \begin{subfigure}{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{Images/view_lag_online.pdf}
-        \caption{Online: 4 ID switches.}
+        \caption{Online}
     \end{subfigure}\hfill
     \begin{subfigure}{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{Images/view_lag_lagged.pdf}
-        \caption{Lagged ($L = 5$, smoothed): none.}
+        \caption{Lagged, smoothed}
     \end{subfigure}
-    \caption{The same run, scans and place in the two estimates: scans 22--32 of Bergen, seed 0, in the fairway west of the harbor. The land is not drawn. Circles with a black edge: the tracks at scan 32; large crosses: the detections at scan 32.}
+    \caption{The same run, scans and place in the two estimates. The scene is from scans 22--32 of Bergen, seed 0. The land is not drawn.}
     \label{fig:res-view-lagged}
 \end{figure}
 
@@ -449,8 +450,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.00 & 1.00 \\
 % \end{itemize}
 
 % =====================================================================
-\subsection{Continuity: scenes and traffic}
-\label{sec:res-scenes}
+The lagged estimator does however not solve the continuity problem completely. \autoref{fig:res-view-scenes} shows the lagged estimates for the North Sea and Bergen windows. The North Sea window offers a relatively simple tracking problem and therefore no ID switches. The Bergen window offers more and closely spaced vessels. We therefore see far more ID switches because of the added ambiguity.
 
 \begin{figure}[htbp]
     \centering
@@ -463,9 +463,9 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.00 & 1.00 \\
     \begin{subfigure}{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{Images/view_bergen.pdf}
-        \caption{Bergen: events in the harbor and the fairways.}
+        \caption{Bergen: switches in the harbor and the fairways.}
     \end{subfigure}
-    \caption{A good and a bad scene in the run viewer: the whole run (50 scans at 120~s), seed 0, lagged estimate. Dashed red: the field of view.}
+    \caption{Two scenarios from the lagged estimator. One simple scenario with no switches and one with many switches in harbors and fairways. The dashed red line is the field of view.}
     \label{fig:res-view-scenes}
 \end{figure}
 
@@ -489,6 +489,8 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.00 & 1.00 \\
 \subsection{Continuity: revisit time}
 \label{sec:res-revisit}
 
+So far we have only evaluated the validity of estimates at relatively short revisit times (2 minutes). As stated in the introduction, this is not realistic for satellite based tracking. This section compares the online and lagged estimates on the runs where we varied revisit time. \autoref{tab:res-revisit} 
+
 % \begin{itemize}
 %     \item Runs: the revisit time runs on Skagerrak and Stad (Table~\ref{tab:exp-runs}), 120--900~s over 240~min, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}), 300--1800~s over 8~h.
 %     \item Scores of the n-vector tracker in Table~\ref{tab:res-revisit}; what it looks like in Figure~\ref{fig:res-view-revisit}.
@@ -496,27 +498,27 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.00 & 1.00 \\
 
 \begin{table}[htbp]
 \centering
-\caption{Revisit time runs (Skagerrak, Stad) and N-vector runs (Mid-coast): the n-vector tracker against revisit time, mean over seeds, online (On) and lagged (Lag) estimate. Coverage and purity: lagged. Run time: online tracker step, three jobs in parallel.}
+\caption{Revisit time runs (Skagerrak, Stad) and N-vector runs (Mid-coast): the n-vector tracker against revisit time, mean over seeds, online (On) and lagged (Lag) estimate. Purity: lagged. Run time: online tracker step, three jobs in parallel.}
 \label{tab:res-revisit}
 \small
-\begin{tabular}{l r r r r r r r r r r}
+\begin{tabular}{l r r r r r r r r r}
 \toprule
-& & \multicolumn{2}{c}{Missed [\%]} & \multicolumn{2}{c}{False [\%]} & \multicolumn{2}{c}{Switches / 1000} & Coverage & Purity & Run time \\
-Window & Revisit & On & Lag & On & Lag & On & Lag & [\%] & & [s/scan] \\
+& & \multicolumn{2}{c}{Missed [\%]} & \multicolumn{2}{c}{False [\%]} & \multicolumn{2}{c}{Switches / 1000} & Purity & Run time \\
+Window & Revisit & On & Lag & On & Lag & On & Lag & & [s/scan] \\
 \midrule
-Skagerrak & 120 s & 2.3 & 1.5 & 2.8 & 0.2 & 3.0 & 2.1 & 98.5 & 0.92 & 0.15 \\
- & 300 s & 6.8 & 3.5 & 8.2 & 1.0 & 8.1 & 4.8 & 96.5 & 0.96 & 0.08 \\
- & 600 s & 14.5 & 6.9 & 15.5 & 3.1 & 30.4 & 6.5 & 93.1 & 0.88 & 0.08 \\
- & 900 s & 27.5 & 19.2 & 11.4 & 4.3 & 43.2 & 24.0 & 80.8 & 0.89 & 0.08 \\
+Skagerrak & 120 s & 2.3 & 1.5 & 2.8 & 0.2 & 3.0 & 2.1 & 0.92 & 0.15 \\
+ & 300 s & 6.8 & 3.5 & 8.2 & 1.0 & 8.1 & 4.8 & 0.96 & 0.08 \\
+ & 600 s & 14.5 & 6.9 & 15.5 & 3.1 & 30.4 & 6.5 & 0.88 & 0.08 \\
+ & 900 s & 27.5 & 19.2 & 11.4 & 4.3 & 43.2 & 24.0 & 0.89 & 0.08 \\
 \addlinespace
-Stad & 120 s & 2.7 & 1.6 & 2.4 & 0.2 & 16.9 & 10.7 & 98.0 & 0.80 & 0.27 \\
- & 300 s & 6.6 & 4.6 & 6.4 & 1.5 & 47.9 & 32.4 & 94.8 & 0.79 & 0.13 \\
- & 600 s & 13.6 & 10.2 & 14.0 & 4.1 & 116.6 & 97.2 & 89.2 & 0.75 & 0.13 \\
- & 900 s & 20.1 & 17.0 & 12.8 & 6.5 & 166.8 & 148.8 & 82.7 & 0.70 & 0.13 \\
+Stad & 120 s & 2.7 & 1.6 & 2.4 & 0.2 & 16.9 & 10.7 & 0.80 & 0.27 \\
+ & 300 s & 6.6 & 4.6 & 6.4 & 1.5 & 47.9 & 32.4 & 0.79 & 0.13 \\
+ & 600 s & 13.6 & 10.2 & 14.0 & 4.1 & 116.6 & 97.2 & 0.75 & 0.13 \\
+ & 900 s & 20.1 & 17.0 & 12.8 & 6.5 & 166.8 & 148.8 & 0.70 & 0.13 \\
 \addlinespace
-Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 93.3 & 0.61 & 4.2 \\
- & 900 s & 19.6 & 17.8 & 11.8 & 9.3 & 298.3 & 300.0 & 81.4 & 0.42 & 11.0 \\
- & 1800 s & 31.6 & 31.6 & 10.3 & 8.5 & 353.7 & 353.7 & 67.9 & 0.32 & 98.7 \\
+Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 0.61 & 4.2 \\
+ & 900 s & 19.6 & 17.8 & 11.8 & 9.3 & 298.3 & 300.0 & 0.42 & 11.0 \\
+ & 1800 s & 31.6 & 31.6 & 10.3 & 8.5 & 353.7 & 353.7 & 0.32 & 98.7 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -542,7 +544,6 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 93.3 & 0.61 & 4.2 \\
 %     \item Detection degrades steadily (lagged):
 %     \begin{itemize}
 %         \item missed on the lanes: 1.5--1.6\,\% at 120~s to 17--19\,\% at 900~s; on Mid-coast 5.8\,\% at 300~s to 31.6\,\% at 1800~s;
-%         \item coverage on the lanes from 98\,\% to 81--83\,\%, on Mid-coast from 93\,\% to 68\,\%;
 %         \item at 1800~s, 36 of the 730 vessels are mostly lost (tracked in less than 20\,\% of their scans in view), against 3 at 300 and 900~s.
 %     \end{itemize}
 %     \item Identity degrades faster than detection:

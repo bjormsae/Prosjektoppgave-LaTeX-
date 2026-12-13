@@ -60,7 +60,7 @@ Coast and sea & Mid-coast & 62.50\,N 5.50\,E & 250 & 06:00 & 769 \\
 \subsection{Evaluation metrics}
 \label{sec:exp-scoring}
 
-We use the generalized optimal sub-pattern assignment (GOSPA) metric \cite{gospa} to evaluate the accuracy of the tracker. It compares the set of estimated vessel positions to the set of true vessel positions at every scan. GOSPA pairs each true vessel with at most one estimate. This is done by solving an optimal assignment problem. The metric then penalizes distance between matched vessels. True vessels left without an estimate is reported as a missed target and estimates left without a true target is a false track. Both cost a fixed penalty. The GOSPA score of a scan grows with the total cost, so lower is better.
+We use the generalized optimal sub-pattern assignment (GOSPA) metric \cite{gospa} to evaluate the accuracy of the tracker. It compares the set of estimated vessel positions to the set of true vessel positions at every scan. GOSPA pairs each true vessel with at most one estimate. This is done by solving an optimal assignment problem. The metric then penalizes distance between matched vessels. True vessels left without an estimate are reported as a missed target and estimates left without a true target is a false track. Both cost a fixed penalty. This splits GOSPA into localization cost and association cost. Localization cost is reported as RMSE for matched vessels while unmatched vessels are reported as missed or false.
 \medskip
 
 GOSPA has three parameters. The cutoff $c$ is the largest distance at which a vessel and an estimate can count as a pair. If they are further apart, they count as one missed vessel and one false estimate. We use $c = 1000$~m. This is about $3.3\sigma$ of the sensor, so a tracked vessel is almost never counted as missed. The second parameter is $p$. It is similar to the $p$-norm and sets how components are weighed relative to each other. With $p = 2$ the localization part is a sum of squared errors. The parameter $\alpha$, between 0 and 2, sets the penalty for each missed vessel or false estimate. We use $\alpha = 2$, for which a missed vessel and a false estimate together costs the same as a pair at the cutoff. GOSPA grows with the number of vessels, so we only compare it between runs on the same scene. We leave out the warm-up scans for scoring.
@@ -78,7 +78,7 @@ GOSPA is scored one scan at a time and does not see whether a vessel keeps its t
 
 \begin{table}[htbp]
 \centering
-\caption{Continuity metrics. Every scan, each vessel keeps the track it was matched to in the previous scan while that track is within $c$; the rest are matched by GOSPA's assignment (as in CLEAR-MOT \cite{clear_mot}). ID switches and coverage as defined for MOTChallenge \cite{motchallenge}.}
+\caption{Continuity metrics. Every scan, each vessel keeps the track it was matched to in the previous scan while that track is within $c$; the rest are matched by GOSPA's assignment (as in CLEAR-MOT \cite{clear_mot}). ID switches as defined for MOTChallenge \cite{motchallenge}.}
 \label{tab:exp-continuity}
 \small
 \begin{tabularx}{\textwidth}{l X}
@@ -86,7 +86,6 @@ GOSPA is scored one scan at a time and does not see whether a vessel keeps its t
 Metric & Definition \\
 \midrule
 ID switch & The vessel's track differs from its last matched track \\
-Coverage & Share of a vessel's scans in view in which it is matched to a track \\
 Tracks per vessel & Number of different tracks matched to a vessel \\
 Purity & Share of a track's measurement updates from its majority vessel (from the measurement labels) \\
 \bottomrule
@@ -180,7 +179,7 @@ N-vector (\textit{Geometry}, \textit{Scale}, \textit{Continuity}) & Big scale, l
 \addlinespace
 Stationary filter off & Is it right to leave the moored vessels out? & Moored vessels kept & Bergen, Ålesund, Stad & 5 & 15 & \ref{sec:res-moored} \\
 \addlinespace
-Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 + 48 & \ref{sec:res-estimates}, \ref{sec:res-scenes} \\
+Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 + 48 & \ref{sec:res-estimates} \\
 \bottomrule
 \end{tabularx}
 
