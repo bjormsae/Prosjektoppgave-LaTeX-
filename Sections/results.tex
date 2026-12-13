@@ -23,7 +23,7 @@
 %     \item Every run can be replayed in the viewer (Figures~\ref{fig:res-view-moored}, \ref{fig:res-view-lagged}, \ref{fig:res-view-scenes} and~\ref{fig:res-view-revisit}).
 %     \item Interpretation kept short here, taken up in Chapter~\ref{sec:discussion}.
 % \end{itemize}
-This chapter present the results of \autoref{sec:experiments} ordered by the three questions we investigate: \textit{Scale} (\autoref{sec:res-scale}), \textit{Geometry} (\autoref{sec:res-geometry}) and \textit{Continuity} (\TODO{Finish}).
+This chapter present the results of \autoref{sec:experiments} ordered by the three questions we investigate: \textit{Scale} (\autoref{sec:res-scale}), \textit{Geometry} (\autoref{sec:res-geometry}) and \textit{Continuity} (\autoref{sec:res-estimates}, \autoref{sec:res-revisit}). \autoref{sec:res-moored} also includes a comparison of scenes with and without moored vessels removed.
 
 % =====================================================================
 \subsection{Scale}
@@ -489,7 +489,7 @@ The lagged estimator does however not solve the continuity problem completely. \
 \subsection{Continuity: revisit time}
 \label{sec:res-revisit}
 
-So far we have only evaluated the validity of estimates at relatively short revisit times (2 minutes). As stated in the introduction, this is not realistic for satellite based tracking. This section compares the online and lagged estimates on the runs where we varied revisit time. \autoref{tab:res-revisit} 
+So far we have only evaluated the validity of estimates at relatively short revisit times (2 minutes). As stated in the introduction, this is not realistic for satellite based tracking. This section compares the online and lagged estimates on the runs where we varied revisit time. \autoref{tab:res-revisit} shows a comparison of the continuity metrics along the missed and false share. The difference between the two estimators is biggest at the smaller revisit times. At 15 and 30 minutes, none of the estimators perform very well. This should not come as a big surprise since assuming constant velocity over 15 or 30 minutes makes little sense for a large portion of the vessel we are aiming to track. We discuss potential remedies in \autoref{sec:disc-continuity}.
 
 % \begin{itemize}
 %     \item Runs: the revisit time runs on Skagerrak and Stad (Table~\ref{tab:exp-runs}), 120--900~s over 240~min, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}), 300--1800~s over 8~h.
@@ -498,30 +498,33 @@ So far we have only evaluated the validity of estimates at relatively short revi
 
 \begin{table}[htbp]
 \centering
-\caption{Revisit time runs (Skagerrak, Stad) and N-vector runs (Mid-coast): the n-vector tracker against revisit time, mean over seeds, online (On) and lagged (Lag) estimate. Purity: lagged. Run time: online tracker step, three jobs in parallel.}
+\caption{Comparison of the online (On) and lagged (Lag) estimate on the runs altering revisit time. Reported as the mean over seeds.}
 \label{tab:res-revisit}
 \small
 \begin{tabular}{l r r r r r r r r r}
 \toprule
-& & \multicolumn{2}{c}{Missed [\%]} & \multicolumn{2}{c}{False [\%]} & \multicolumn{2}{c}{Switches / 1000} & Purity & Run time \\
-Window & Revisit & On & Lag & On & Lag & On & Lag & & [s/scan] \\
+& & \multicolumn{2}{c}{Missed [\%]} & \multicolumn{2}{c}{False [\%]} & \multicolumn{2}{c}{Switches / 1000} & \multicolumn{2}{c}{Purity} \\
+Window & Revisit & On & Lag & On & Lag & On & Lag & On & Lag \\
 \midrule
-Skagerrak & 120 s & 2.3 & 1.5 & 2.8 & 0.2 & 3.0 & 2.1 & 0.92 & 0.15 \\
- & 300 s & 6.8 & 3.5 & 8.2 & 1.0 & 8.1 & 4.8 & 0.96 & 0.08 \\
- & 600 s & 14.5 & 6.9 & 15.5 & 3.1 & 30.4 & 6.5 & 0.88 & 0.08 \\
- & 900 s & 27.5 & 19.2 & 11.4 & 4.3 & 43.2 & 24.0 & 0.89 & 0.08 \\
+Skagerrak & 120 s & 2.3 & 1.5 & 2.8 & 0.2 & 3.0 & 2.1 & 0.91 & 0.92 \\
+ & 300 s & 6.8 & 3.5 & 8.2 & 1.0 & 8.1 & 4.8 & 0.91 & 0.96 \\
+ & 600 s & 14.5 & 6.9 & 15.5 & 3.1 & 30.4 & 6.5 & 0.81 & 0.88 \\
+ & 900 s & 27.5 & 19.2 & 11.4 & 4.3 & 43.2 & 24.0 & 0.84 & 0.89 \\
 \addlinespace
-Stad & 120 s & 2.7 & 1.6 & 2.4 & 0.2 & 16.9 & 10.7 & 0.80 & 0.27 \\
- & 300 s & 6.6 & 4.6 & 6.4 & 1.5 & 47.9 & 32.4 & 0.79 & 0.13 \\
- & 600 s & 13.6 & 10.2 & 14.0 & 4.1 & 116.6 & 97.2 & 0.75 & 0.13 \\
- & 900 s & 20.1 & 17.0 & 12.8 & 6.5 & 166.8 & 148.8 & 0.70 & 0.13 \\
+Stad & 120 s & 2.7 & 1.6 & 2.4 & 0.2 & 16.9 & 10.7 & 0.79 & 0.80 \\
+ & 300 s & 6.6 & 4.6 & 6.4 & 1.5 & 47.9 & 32.4 & 0.78 & 0.79 \\
+ & 600 s & 13.6 & 10.2 & 14.0 & 4.1 & 116.6 & 97.2 & 0.74 & 0.75 \\
+ & 900 s & 20.1 & 17.0 & 12.8 & 6.5 & 166.8 & 148.8 & 0.69 & 0.70 \\
 \addlinespace
-Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 0.61 & 4.2 \\
- & 900 s & 19.6 & 17.8 & 11.8 & 9.3 & 298.3 & 300.0 & 0.42 & 11.0 \\
- & 1800 s & 31.6 & 31.6 & 10.3 & 8.5 & 353.7 & 353.7 & 0.32 & 98.7 \\
+Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 0.60 & 0.61 \\
+ & 900 s & 19.6 & 17.8 & 11.8 & 9.3 & 298.3 & 300.0 & 0.43 & 0.42 \\
+ & 1800 s & 31.6 & 31.6 & 10.3 & 8.5 & 353.7 & 353.7 & 0.32 & 0.32 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\newpage
+To see how the lagged estimates struggle with long revisit times we include \autoref{fig:res-view-revisit}. It shows the same Stad scenario with a revisit time of 2 and 15 minutes. While some switches are present in the tight fairways, the tracks on the left look usable. On the right however, we see less quality tracks. Many tracks initiate too late, switch to other vessels or are entirely made up. This offers far less value in a surveillance setting and can be highly misleading if solely depended on.
 
 \begin{figure}[htbp]
     \centering
@@ -536,7 +539,7 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 0.61 & 4.2 \\
         \includegraphics[width=\textwidth]{Images/view_stad_900.pdf}
         \caption{Revisit 900~s (16 scans).}
     \end{subfigure}
-    \caption{The same 240~min of Stad in the run viewer at two revisit times: the whole run, seed 0, lagged estimate. At 900~s the tracks are straight lines between sparse detections, and some jump between vessels on different lanes.}
+    \caption{The same 240~min of Stad at two revisit times and the lagged estimates. At 900~s the tracks are straight lines between sparse detections, and some jump between vessels.}
     \label{fig:res-view-revisit}
 \end{figure}
 
