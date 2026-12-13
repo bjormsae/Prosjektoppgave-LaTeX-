@@ -18,7 +18,7 @@ We use the developed simulator to evaluate the PMBM tracker's performance. The t
 %\end{itemize}
 
 % =====================================================================
-\subsection{Named Windows}
+\subsection{Named windows}
 \label{sec:exp-windows}
 
 \autoref{fig:exp-windows} shows the locations and default sizes of the nine named windows used in tracker evaluation. \autoref{tab:exp-windows} shows the same information in numbers and adds the number of vessels at the chosen date and time. The locations were chosen to inhabit different challenges and characteristics. Harbors are dense, with closely spaced traffic, open sea quite sparse, while the rest offers a mix of both. The Mid-coast window is mainly added to offer a large area where geometry might matter. The exact locations were chosen somewhat arbitrarily, but they needed to have few long AIS gaps for moving vessels. Gaps are bridged by straight lines, which would make the ground truth favor the CV-model unfairly. 
@@ -96,7 +96,7 @@ Purity & Share of a track's measurement updates from its majority vessel (from t
 \subsection{Defaults}
 \label{sec:exp-defaults}
 
-Tracker specific parameters are specified in \autoref{sec:impl-parameters} and were not altered throughout testing. Tracker and simulator parameters are also matched in all experiments. The hardware used in the experiments was an \textit{M3 16GB MacBook Air} running \textit{macOS} 15.7.4 and \textit{Python} 3.11. All experiments involving timing of scans or functions were run sequentially as the only load on the machine. 
+Tracker specific parameters are specified in \autoref{sec:impl-parameters} and were not altered throughout testing. The tracker uses the same measurement model parameters as the simulator in all experiments. The hardware used in the experiments was an \textit{M3 16GB MacBook Air} running \textit{macOS} 15.7.4 and \textit{Python} 3.11. All experiments involving timing of scans or functions were run sequentially as the only load on the machine. 
 \medskip
 
 The default values of the tracker runs are listed in \autoref{tab:exp-defaults}. Stationary vessels are filtered out before tracking. The reason is twofold: fewer vessels allow for running bigger tracking scenarios and dense harbors with close stationary vessels require a more accurate sensor model to provide an interesting tracking problem.
@@ -116,7 +116,7 @@ Clutter rate & $10^{-9}$~m$^{-2}$ & The sensors we are simulating generally have
 \addlinespace
 Scans & 50 at 120~s intervals & Two minutes is a good baseline which the tracker should be able to handle \\
 \addlinespace
-Tracker & n-vector geometry, clustered, recycling enabled & Parameters: Section~\ref{sec:impl-parameters} \\
+Tracker & N-vector geometry, clustered, recycling enabled & Parameters: Section~\ref{sec:impl-parameters} \\
 \addlinespace
 Stationary vessels & Left out & Threshold: within 100~m of the median position at every scan \\
 \addlinespace
@@ -179,7 +179,7 @@ N-vector (\textit{Geometry}, \textit{Scale}, \textit{Continuity}) & Big scale, l
 \addlinespace
 Stationary filter off & Is it right to leave the moored vessels out? & Moored vessels kept & Bergen, Ålesund, Stad & 5 & 15 & \ref{sec:res-moored} \\
 \addlinespace
-Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 + 48 & \ref{sec:res-estimates} \\
+Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 + 46 & \ref{sec:res-estimates} \\
 \bottomrule
 \end{tabularx}
 

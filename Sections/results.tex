@@ -1,38 +1,13 @@
 \section{Results}
 \label{sec:results}
 
-% DRAFT 2026-11-18, as bullets for the author to write out. Every number below comes from the campaign run files at
-% commit b6e1d45 (tag report-freeze), or from the phase profiles in integration/output/profile_bergen_*_filtered.json.
-% Run names here (as in tab:exp-runs) -> campaign names in the code (integration/run_campaign.py): tracker improvement
-% runs = study1 (2024 replays: replay/run_points.py on original-2024), single-scan profiles = study2, stationary filter
-% off = study5, different scenes runs = study4a (varied start times: study4b), revisit time runs = study3a,
-% N-vector runs (Mid-coast) = study3b.
-% Analysis and figure scripts: results_campaign.py, study3b_paired.py and make_views.py (the viewer figures, drawn
-% with integration/viewer.py) in the session scratchpad; to be given a permanent home.
-% Comments marked "cut candidate" are the parts the author expects to shorten first.
-
-% \begin{itemize}
-%     \item The runs, the windows, the defaults and the scoring: Chapter~\ref{sec:experiments}. Each section below opens with the runs it uses and ends with its finding.
-%     \item Order:
-%     \begin{itemize}
-%         \item scale: run time, accuracy, and where the reductions stop working as the area, the clutter and the revisit time grow (Section~\ref{sec:res-scale});
-%         \item geometry (Section~\ref{sec:res-geometry});
-%         \item the evaluation itself: moored vessels (Section~\ref{sec:res-moored}), then the lagged estimate (Section~\ref{sec:res-estimates}). From there on, results are given for both estimates, with continuity;
-%         \item continuity: how the track histories hold up as the scene, the traffic and the revisit time vary (Sections~\ref{sec:res-scenes} and~\ref{sec:res-revisit}).
-%     \end{itemize}
-%     \item Every run can be replayed in the viewer (Figures~\ref{fig:res-view-moored}, \ref{fig:res-view-lagged}, \ref{fig:res-view-scenes} and~\ref{fig:res-view-revisit}).
-%     \item Interpretation kept short here, taken up in Chapter~\ref{sec:discussion}.
-% \end{itemize}
-This chapter present the results of \autoref{sec:experiments} ordered by the three questions we investigate: \textit{Scale} (\autoref{sec:res-scale}), \textit{Geometry} (\autoref{sec:res-geometry}) and \textit{Continuity} (\autoref{sec:res-estimates}, \autoref{sec:res-revisit}). \autoref{sec:res-moored} also includes a comparison of scenes with and without moored vessels removed.
+This chapter presents the results of \autoref{sec:experiments} ordered by the three questions we investigate: \textit{Scale} (\autoref{sec:res-scale}), \textit{Geometry} (\autoref{sec:res-geometry}) and \textit{Continuity} (\autoref{sec:res-estimates}, \autoref{sec:res-revisit}). \autoref{sec:res-moored} also includes a comparison of scenes with and without moored vessels removed.
 
 % =====================================================================
 \subsection{Scale}
 \label{sec:res-scale}
 
 How our tracker performs with respect to scale is tested two ways. First we compare our tracker with the original 2024 one, both on run time and accuracy. We use different versions of our tracker to evaluate the effect of clustering and recycling on increasingly larger and more cluttered scenes. We then analyze our tracker based on which parts of the tracking cycle takes the most time in different scenarios. Together these also show some of the limitations of the tracker.
-% \begin{itemize}
-%     \item Runs: the tracker improvement runs (Table~\ref{tab:exp-runs}), code versions O, S, C and R.
-% \end{itemize}
 
 \subsubsection{Run time}
 
@@ -67,7 +42,7 @@ Radius & Clutter [m$^{-2}$] & Meas. & Vessels & O & S & C & R \\
 $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the operating system for lack of memory during the second scan. \\ $^c$ Median 1.9~s; one scan took 53~s. \\ $^d$ Projected over one hour: S at 118~s per scan after 8 scans, C at 171~s per scan after 6.
 \end{table}
 
-\autoref{fig:res-scale-time} shows the run time of all $10^{-9}$ clutter runs, plotted as a function of measurements per scan. We sort the runs by the tracker version and plot on logarithmic scales to fit them all. Comparing the lines of (O) and (S) versus (C) and (R), we see that the clustered versions seem to scale linearly with the number of measurement, while the non-clustered don't. Looking at \autoref{tab:res-ladder} we see that this only holds at the lowest clutter setting. Possible explanations for this is presented in \autoref{sec:res-phases}.
+\autoref{fig:res-scale-time} shows the run time of all $10^{-9}$ clutter runs, plotted as a function of measurements per scan. We sort the runs by the tracker version and plot on logarithmic scales to fit them all. Comparing the lines of (O) and (S) versus (C) and (R), we see that the clustered versions seem to scale linearly with the number of measurement, while the non-clustered don't. Looking at \autoref{tab:res-ladder} we see that this only holds at the lowest clutter setting. Possible explanations for this are presented in \autoref{sec:res-phases}.
 
 \begin{figure}[htbp]
     \centering
@@ -76,36 +51,13 @@ $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the oper
     \label{fig:res-scale-time}
 \end{figure}
 
-% \begin{itemize}
-%     \item Result: Table~\ref{tab:res-ladder}; the growth at low clutter in Figure~\ref{fig:res-scale-time}.
-%     \item O to S (speed-ups that leave results unchanged):
-%     \begin{itemize}
-%         \item 12 times faster at 12~km, 38 times at 100~km;
-%         \item same answer: at 50~km and $10^{-8}$~m$^{-2}$ every score of O and S is identical; elsewhere the differences are within the tie-breaking noise of the original code \TODO{ref to the reproducibility fix, Section sec:impl-other};
-%         \item O also needs memory: 3.6~GB at its peak at 100~km; at 490 and 880 measurements per scan the operating system stopped it during its second scan \TODO{state the memory figure (about 60~GB) only with a source}.
-%     \end{itemize}
-%     \item Clustering changes how run time grows, not only its level:
-%     \begin{itemize}
-%         \item power law, run time per scan against measurements per scan, 50--200~km at $10^{-9}$~m$^{-2}$: exponent 2.3 for S (2.2 for O, from 50 and 100~km only), 1.2 for C, 1.1 for R;
-%         \item so the gain from clustering grows with size: none at 12~km, a 15\,\% loss at 25~km, 2.2 times at 100~km, 8.7 times at 200~km;
-%         \item 2024 code to shipped tracker: 84 times at 100~km;
-%         \item why close to linear (single-scan profiles): from 12 to 200~km the number of association groups per scan grows from 4 to 236, the largest group only from 22 to 72 tracks (Section~\ref{sec:res-phases}).
-%     \end{itemize}
-%     \item Recycling:
-%     \begin{itemize}
-%         \item no difference to run time at $10^{-9}$~m$^{-2}$: C and R agree within noise at every radius;
-%         \item with more clutter it makes the tracker usable: at $10^{-8}$~m$^{-2}$ R is 4.1 times faster than C at 50~km, 5.5 times at 100~km;
-%         \item at $10^{-7}$~m$^{-2}$ only R finishes: 1.3~s per scan at 50~km, 4.9~s at 100~km with 3300 measurements per scan; S and C stopped at 118 and 171~s per scan.
-%     \end{itemize}
-% \end{itemize}
-
 \subsubsection{Accuracy}
 
 \autoref{tab:res-missed} shows missed target percentage of the same runs as \autoref{tab:res-ladder}. We use the missed target percentage to evaluate accuracy since GOSPA makes little sense when comparing different vessel counts. The table shows at least two interesting things. Firstly, clustering improves accuracy, especially for low clutter scenes. Apart from the outlier at 12~km, the clustered tracker performs better than the stock and original. The difference is greatest at the largest scenes. This makes sense, considering the stock tracker has to fit all ambiguities into a single list of 100 hypotheses. Secondly, the recycling also adds a lot in terms of accuracy. The tracker with clustering and recycling performs the best across the board, even at the lowest clutter scenes. The biggest difference between recycling and just clustering is however at the $10^{-8}$ intensity. The clustered tracker going from 24\,\% to 30\,\% missed, when the recycled tracker goes from 11\,\% to 9\,\%, indicates that the clustered tracker suffers from managing the size of groups (\autoref{sec:impl-clustering}) in cluttered environments. The recycled tracker does however have its limits, indicated by the results at $10^{-7}$.
 
 \begin{table}[htbp]
 \centering
-\caption{Tracker improvement runs. Shows the percentage of missed targets by the same runs as \autoref{tab:res-ladder}}
+\caption{Tracker improvement runs. Shows the percentage of missed targets by the same runs as \autoref{tab:res-ladder}.}
 \label{tab:res-missed}
 \small
 \begin{tabular}{r l r r r r}
@@ -127,22 +79,6 @@ Radius & Clutter [m$^{-2}$] & O & S & C & R \\
 \end{tabular}
 \end{table}
 
-% \begin{itemize}
-%     \item The single hypothesis list loses vessels as the scene grows (Table~\ref{tab:res-missed}):
-%     \begin{itemize}
-%         \item at $10^{-9}$~m$^{-2}$ S misses 5.1\,\% of the vessel-scans at 50~km and 14.9\,\% at 200~km; C and R stay at 3.3--5.5\,\%;
-%         \item O misses as many as S (8.4 against 8.3\,\% at 100~km): the loss belongs to the single list, not to the speed-ups;
-%         \item false shares alike for all versions (1.9--2.7\,\% from 100~km).
-%     \end{itemize}
-%     \item C, without recycling, keeps nearly all of R's accuracy: the gain comes from clustering.
-%     \item Likely reason: the single list holds 100 global hypotheses for the whole scene, so the more tracks it covers, the fewer alternatives per track; each cluster keeps 100 of its own \TODO{a mechanism, not shown; discuss in Chapter~\ref{sec:discussion}}.
-%     \item With clutter, recycling also improves accuracy:
-%     \begin{itemize}
-%         \item at $10^{-8}$~m$^{-2}$ C misses 24--30\,\%, R 9--11\,\%;
-%         \item at $10^{-7}$~m$^{-2}$ R finishes but misses about half (47 and 49\,\%), with 19--25\,\% false: the tracker fails to start tracks, not to keep up \TODO{initiation at high clutter is an open decision, method.md s6}.
-%     \end{itemize}
-% \end{itemize}
-
 \subsubsection{Where the time goes}
 \label{sec:res-phases}
 
@@ -158,87 +94,25 @@ By timing the different function calls of the tracker we gain insight into where
 We see from \autoref{fig:res-phase-shares} that the runs at $10^{-9}$ clutter are quite similar. From the 12~km radius to the 200~km one, the tracker spends about the same share of time doing the same type of work. These are the same type of runs where the run time scales linearly (\autoref{fig:res-scale-time}), indicating that clustered tracker manages to effectively break the scene into independent problems. Moving on to the higher clutter cases of tracker R, we see that two phases begin increasing their share. These two are the Poisson components and the Murty algorithm. The increase in the Poisson phase indicates that the tracker is recycling an increased share of measurements. The relative decrease in ``children'' and ``predict'' further strengthens this claim. Between $10^{-8}$ and $10^{-7}$ clutter, there is an increase in the Murty-phase. The increase in measurement density gives larger group sizes and therefore larger association problems.
 \medskip
 
-The effect of recycling becomes clear when comparing the clustered tracker (C), with the clustered and recycling one (R). As the clutter rate is increased, we see that Murty dominates more and more for tracker C. The large amount of uniform clutter chains clusters into large groups at association time leading to Murty dominating. This shows up in run time, but also in accuracy (\autoref{tab:res-missed}). The cap of 100 hypotheses, can potentially lead to large truncations when many clusters are merged. The discrepancy between R and C mainly shows up at higher clutter, as their $10^{-9}$ runs are similar. Here, the effect of clustering alone also shows when we compare with the stock tracker (S).
-
-% \begin{itemize}
-%     \item Runs: the single-scan profiles (Table~\ref{tab:exp-runs}); Figure~\ref{fig:res-phase-shares}.
-%     \item Absolute times include the timers, so run time is quoted from the tracker improvement runs; the profiles are for the shares.
-%     \item At $10^{-9}$~m$^{-2}$ the shares hardly change from 12 to 200~km:
-%     \begin{itemize}
-%         \item children 24--29\,\%, track prediction 25--32\,\%, Murty 14--18\,\%, reward matrices 5--8\,\%, Poisson 2--5\,\%, other 12--14\,\%;
-%         \item no phase takes over as the scene grows, which matches the near-linear growth;
-%         \item the n-vector geometry, called from inside these phases, takes 36--43\,\% of a scan.
-%     \end{itemize}
-%     \item With clutter, Murty and the Poisson part take over. At 100~km and $10^{-7}$~m$^{-2}$: Murty 30\,\%, Poisson 34\,\% (prediction 23\,\%, gating 6.5\,\%, initiation 4.7\,\%), other 9\,\%.
-%     \item The Poisson share grows with clutter: 2--5\,\% at $10^{-9}$, 10 and 14\,\% at $10^{-8}$ (50 and 100~km), 26 and 34\,\% at $10^{-7}$~m$^{-2}$.
-%     \item The cause is the number of Poisson components, mean per scan: 8--570 at $10^{-9}$, 310 and 1200 at $10^{-8}$, 3500 and 12\,900 at $10^{-7}$~m$^{-2}$.
-%     \item Recycling moves the cost, it does not remove it: from Murty's algorithm (95\,\% without recycling, below) to a Poisson intensity of thousands of short-lived clutter components.
-%     \item Without recycling, the association takes over:
-%     \begin{itemize}
-%         \item 50~km, $10^{-8}$~m$^{-2}$: a scan takes three times as long (1.21 against 0.41~s), largest group 313 tracks instead of 70;
-%         \item 50~km, $10^{-7}$~m$^{-2}$: 265~s instead of 2.0~s, 95\,\% in Murty's algorithm on one group of 2600 tracks, matrices of up to 5133 rows; with recycling the largest group has 133 tracks.
-%     \end{itemize}
-%     \item Stock code, 50~km, $10^{-9}$~m$^{-2}$: 40\,\% of its scan in Murty's algorithm, on one list of 226 tracks.
-% \end{itemize}
-
-%\subsubsection{Where the reductions stop working}
-%\label{sec:res-scale-limits}
-
-% \begin{itemize}
-%     \item Runs: the tracker improvement runs (Table~\ref{tab:res-ladder}) for area and clutter; the revisit time runs and the N-vector runs on Mid-coast (Table~\ref{tab:res-revisit}, run time column) for revisit time. The Mid-coast run times were measured with three jobs in parallel, the tracker improvement runs one job at a time, so compare the two only in order of magnitude.
-%     \item Area and number of vessels (Tables~\ref{tab:res-ladder} and~\ref{tab:res-missed}): the 2024 code stops first (150~km); S still runs at 200~km but misses 14.9\,\%; R reaches no limit in the tested range (200~km, 425 vessels, 1.8~s per scan).
-%     \item Clutter (Section~\ref{sec:res-phases}): without recycling S and C stop at $10^{-7}$~m$^{-2}$; R still runs (4.9~s per scan at 100~km) but misses about half the vessel-scans, so its limit there is starting tracks, not run time.
-%     \item Revisit time (moved from Section~\ref{sec:res-revisit}):
-%     \begin{itemize}
-%         \item small windows: does not grow with revisit time (0.08--0.27~s per scan);
-%         \item Mid-coast, with the same 810--825 measurements per scan: 4.2~s at 300~s, 11~s at 900~s, 99~s at 1800~s, while the largest cluster stays small (9--24 tracks on average);
-%         \item the cost is in the association: with larger gates more tracks share measurements. Before the campaign a profile at 100~km and 900~s found one group of about 510 tracks and 510 measurements, with 83\,\% of the scan in Murty's algorithm \TODO{source: method.md s5.2, regime B; confirm with a profile of Mid-coast at 1800~s}.
-%     \end{itemize}
-%     \item The same mechanism along all three axes: when tracks share measurements (many tracks, much clutter, wide gates) the groups grow and Murty's algorithm takes over. Clustering and recycling move this point; they do not remove it.
-%     \item \textbf{Finding:} clustering makes run time grow almost linearly with the number of measurements, and keeps the vessels that a single hypothesis list loses at scale. Recycling makes clutter above $10^{-9}$~m$^{-2}$ usable, and moves the cost to a Poisson intensity that grows with the clutter. The shipped tracker is 84 times faster than the 2024 code at 100~km. Its limits lie in clutter, where at $10^{-7}$~m$^{-2}$ it misses about half the vessels, and in revisit time, where run time on a large window grows to about 100~s per scan, in the association.
-% \end{itemize}
+The effect of recycling becomes clear when comparing the clustered tracker (C), with the clustered and recycling one (R). As the clutter rate is increased, we see that Murty dominates more and more for tracker C. The large amount of uniform clutter chains clusters into large groups at association time leading to Murty dominating. This shows up in run time, but also in accuracy (\autoref{tab:res-missed}). The cap of 100 hypotheses can potentially lead to large truncations when many clusters are merged. The discrepancy between R and C mainly shows up at higher clutter, as their $10^{-9}$ runs are similar. Here, the effect of clustering alone also shows when we compare with the stock tracker (S).
 
 % =====================================================================
 \subsection{Geometry}
 \label{sec:res-geometry}
 
 We move on to evaluation of the N-vector geometry. This section looks at the differences between the tracker when using N-vector geometry and the tracker when projected onto a single plane. We expected differences to be most visible at high revisit times and large scenes, so those were the parameters we varied. There ended up being no noticeable difference between the two geometries in the tests we ran. We discuss possible reasons why in \autoref{sec:disc-geometry}.
-% \begin{itemize}
-%     \item Runs: the revisit time runs on Skagerrak and Stad, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}): the baseline (one plane) and the n-vector tracker on the same measurements.
-% \end{itemize}
-
-% \begin{itemize}
-%     \item Moved from Chapter~\ref{sec:nvector}. Here it explains the finding; it is not presented as an expectation set before the runs.
-%     \item Analytic statement, no experiment: compare a single flat plane at the region centre with the great circle.
-%     \item The error comes from using one fixed plane, not from flat prediction as such: a flat constant-velocity step from the vessel's own position, in a plane centered there, follows the great circle exactly (to $10^{-9}$~m, NVECTOR.md \S3.2). The baseline uses one plane at the center of the field of view for all tracks, so its error grows with the distance from the center.
-%     \item Constant velocity in one plane versus the great circle: at most 2~m after 36~km of travel within 100~km of the plane centre, 14~m at 300~km from it, and about 100~m after 360~km of travel at 100~km from it.
-%     \item The paper's ``$\approx$\,5~km'' (Fig.~9) is a straight line in 3-D ECEF: almost all of it is height above the surface (0.13~km horizontal after 250~km).
-%     \item Consequence: a visible difference needs hundreds of km of travel between updates or long gaps; the Mid-coast window was chosen for this (Section~\ref{sec:exp-runs}).
-%     \item The error-budget figure, if any: the error against the distance from the center. Only if it makes one clear point.
-% \end{itemize}
 
 \subsubsection{Windows of 35--40~km}
 
 To test the effect of varying revisit time, we first tested both geometries on the two smaller windows ``Stad'' (40~km) and ``Skagerrak'' (35~km). 2, 5, 10 and 15 minutes were tested, and the results with respect to continuity is covered in \autoref{sec:res-revisit}. In the case of geometry, the results showed no measurable difference between the two geometries. In 39 of the 40 runs, both geometries gave the same estimates, at most 18~cm apart. The single run that differed, had one association go differently, resulting in a difference in GOSPA of 2.7~m (0.16\,\%).
 
-% \begin{itemize}
-%     \item Revisit time runs: Stad and Skagerrak, revisit 120--900~s.
-%     \item 39 of 40 runs: the same estimates in both modes, at most 18~cm apart (median of the runs' largest differences 7~mm); every score identical to the printed precision.
-%     \item The remaining run (Stad, 120~s, one seed): one association went differently; over the five seeds the mean GOSPA then differs by 0.5~m (online) and 3~m (lagged).
-% \end{itemize}
-
 \subsubsection{A 250~km window}
 
-Because of the null result, we decided to test both geometries at the 250~km ``mid-coast'' window. 5, 15 and 30 minutes were tested, across three seeds each. \autoref{tab:res-3b} shows a comparison of accuracy between the planar baseline (B) and N-vector (N). Across the runs, the GOSPA difference between B and N remains well within a standard deviation. The missed percentage and Switches per 1000 also tells no difference. These two metrics does however show that the tracking performance becomes significantly worse when the revisit time is increased.
-% \begin{itemize}
-%     \item N-vector runs on Mid-coast: 250~km, about 770 moving vessels, revisit 300, 900 and 1800~s.
-%     \item Over the distances a vessel travels between scans, the error budget of Section~\ref{sec:res-geometry-error} puts the single plane's prediction error at up to about 14~m at the window's edge.
-%     \item The scores of the two modes agree within the spread over seeds at every revisit time, for both estimates (Table~\ref{tab:res-3b}).
-% \end{itemize}
+Because of the null result, we decided to test both geometries at the 250~km ``Mid-coast'' window. 5, 15 and 30 minutes were tested, across three seeds each. \autoref{tab:res-3b} shows a comparison of accuracy between the planar baseline (B) and N-vector (N). Across the runs, the GOSPA difference between B and N remains well within a standard deviation. The missed percentage and Switches per 1000 also tell no difference. These two metrics do however show that the tracking performance becomes worse when the revisit time is increased.
 
 \begin{table}[htbp]
 \centering
-\caption{The runs on Mid-coast: planar baseline (B) against n-vector (N), online estimate, mean over 3 seeds. GOSPA $\pm$ the standard deviation over seeds. The lagged estimate also shows no measurable difference.}
+\caption{The runs on Mid-coast: planar baseline (B) against N-vector (N), online estimate, mean over 3 seeds. GOSPA $\pm$ the standard deviation over seeds. The lagged estimate also shows no measurable difference.}
 \label{tab:res-3b}
 \small
 \begin{tabular}{r r r r r r r}
@@ -253,12 +127,7 @@ Revisit & B & N & B & N & B & N \\
 \end{tabular}
 \end{table}
 
-% \begin{itemize}
-%     \item The scores hide whether individual estimates differ. So: pair each baseline estimate with the n-vector estimate of the same scan updated with the same measurement (96--100\,\% of the updated estimates find a partner).
-%     \item Same history: both tracks updated with the same measurements, and missed the same scans, up to that scan. The difference then comes from the geometry alone.
-%     \item Result for the online estimate: Table~\ref{tab:res-pairs} and Figure~\ref{fig:res-geometry-pairs}.
-% \end{itemize}
-In \autoref{tab:res-pairs} we cover how the association history differs between N and B. We compare if the same tracks use the same measurements between geometries and how much the estimates differ. The table shows, perhaps surprisingly, that higher revisit times give more shared measurement history. It also shows that when the history is shared, more estimates agree within 1~cm and 1~mm. This makes sense considering that positional uncertainty grows with revisit time cubed (\autoref{sec:model-this-work}). Filtering will therefore pull uncertain states harder onto the measurement. When the histories differ, an earlier association went differently and the estimates still differ by tens to hundreds of meters.
+In \autoref{tab:res-pairs} we cover how the association history differs between N and B. We compare if the same tracks use the same measurements between geometries and how much the estimates differ. The table shows, perhaps surprisingly, that higher revisit times give more shared measurement history. It also shows that when the history is shared, more estimates agree within 1~cm and 1~mm. This makes sense considering that positional variance grows with revisit time cubed (\autoref{sec:model-this-work}). Filtering will therefore pull uncertain states harder onto the measurement. When the histories differ, an earlier association went differently and the estimates still differ by tens to hundreds of meters.
 
 \begin{table}[htbp]
 \centering
@@ -289,34 +158,10 @@ None of the experiments we ran managed to find cases where the geometry matters.
     \label{fig:res-geometry-pairs}
 \end{figure}
 
-
-% \begin{itemize}
-%     \item Same history: the modes agree within a centimeter in 95--99.9\,\% of the pairs; median difference at most 0.1~mm.
-%     \item Why (last column of Table~\ref{tab:res-pairs}): in the update $\hat{x} = \bar{x} + K(z - H\bar{x})$, an error $\delta$ in the predicted position reaches the estimate as $(1 - K)\delta$.
-%     \begin{itemize}
-%         \item After 30~min without an update the predicted position is uncertain by kilometers, far more than $\sigma = 300$~m: gain on position 0.998, the estimate follows the measurement. 14~m in the prediction becomes about 3~cm in the estimate.
-%         \item At 300~s the gain is 0.84, but the distance traveled, and with it the prediction error, is six times shorter.
-%         \item The single plane's error is real in the prediction, but the update removes it.
-%     \end{itemize}
-%     \item Pairs that differ by meters or more have diverged histories: at some scan the modes chose different associations, and the tracks evolved apart from there. Not a geometry effect either:
-%     \begin{itemize}
-%         \item the share of diverged pairs shows no clear trend towards the edge, where the single plane is worst: at 300~s it lies between 36 and 48\,\% in every 50~km ring, 41\,\% within 50~km of the center, 48\,\% at 200--250~km;
-%         \item near-ties between hypotheses are decided by numerical differences of the size above, and the outcome then propagates;
-%         \item neither mode is more accurate: mean difference in position error, baseline minus n-vector, between $-0.22$ and $+0.15$~m per seed and revisit time, standard errors at most 0.14~m, no trend with distance from the center (scripts/geometry\_pairs.py, rebuilt 2026-12-12);
-%         \item position NEES of the two modes agrees to the third decimal (2.104 and 2.105 at 300~s, 1.987 and 1.986 at 1800~s, against an expected 2).
-%     \end{itemize}
-%     \item The n-vector tracker costs run time: 1.3--1.75 times the baseline's on the lanes, 1.03--1.4 times on Mid-coast. Both modes ran in the same job, one after the other.
-%     \item \textbf{Finding:} the exact spherical geometry changes neither the estimates nor the scores, up to a 250~km window at 30~min revisit time. The measurement update removes the single plane's prediction error; the remaining differences come from near-tied associations and favor neither mode.
-% \end{itemize}
-
 % =====================================================================
 \subsection{Moored vessels}
 \label{sec:res-moored}
 
-% \begin{itemize}
-%     \item Runs: stationary filter off (Table~\ref{tab:exp-runs}), against the different scenes runs of the same windows and seeds; online estimate (Table~\ref{tab:res-moored}, Figure~\ref{fig:res-view-moored}). The continuity metrics: Section~\ref{sec:exp-scoring}.
-%     \item Moored vessels (Section~\ref{sec:exp-defaults}) are 53--68\,\% of the vessels in these three windows.
-% \end{itemize}
 To see if the tracker's behavior differs if moored vessels are kept, we include one comparison. We compare with and without the stationary-filter across three windows. The results are summarized in \autoref{tab:res-moored}. Bergen shows the least difference between the runs. ``Missed'' and ``tracks/vessel'' remain about the same. The switching rate is worse when filtering is enabled, but with a sticky matching up to 1~km, it makes sense in very close harbors. The biggest difference shows up in track purity and run time. Run time is no surprise and part of the reason why we chose to filter by default. Purity is also the metric that consistently improves the most across all the windows. This is somewhat expected. The sensor standard deviation is 300~m, which means that we should not expect the tracker to be able to differentiate between closely spaced targets in a harbor. This means that vessels are updated with each other's measurements all the time and the metric loses parts of its value.
 
 \begin{table}[htbp]
@@ -341,35 +186,13 @@ Stad & removed & 27 & 2.6 & 15.7 & 0.92 & 1.33 & 0.20 \\
 \end{tabular}
 \end{table}
 
-The other windows behave slightly differently from Bergen, and shows tracking improvement across all metrics. Overall the results lie within the expected range and the decision to filter out vessels by default stands.
-
-% \begin{itemize}
-%     \item The moored vessels themselves are tracked about as well as the moving ones: 30--58 ID switches per 1000 vessel-scans.
-%     \item They are cheap to cover but expensive to keep apart. They lie closer to each other than $\sigma = 300$~m, so tracks among them are updated with detections of their neighbors (Figure~\ref{fig:res-view-moored}b): purity falls from 0.66--0.92 to 0.47--0.59.
-%     \item They change the scores of the whole run in both directions:
-%     \begin{itemize}
-%         \item missed share up (5.5 to 5.7\,\%, 4.5 to 5.1\,\%, 2.6 to 4.5\,\%);
-%         \item ID switches per 1000 vessel-scans down in Bergen (84.2 to 66.6), since 78 vessels with many easy scans are added; up in Ålesund and Stad.
-%     \end{itemize}
-%     So with moored vessels kept, the scores mostly describe the tracker at a quay, not on the moving traffic.
-%     \item The cost falls on the moving vessels (the same vessels in both runs):
-%     \begin{itemize}
-%         \item more tracks per vessel (3.29 against 3.16, 3.43 against 2.60, 1.53 against 1.33);
-%         \item 30\,\% more ID switches in Ålesund, 43\,\% more in Stad; Bergen is the exception (82.4 against 84.2). With the lagged estimate (Section~\ref{sec:res-estimates}) the increase is 23, 39 and 126\,\% (Bergen, Ålesund, Stad).
-%     \end{itemize}
-%     \item Run time per scan grows by a factor 2.2--3.4, the number of vessels by 2.1--3.1.
-%     \item Hence the filter in all other runs: moored vessels are not the targets of interest, they cost run time, and they hide the moving vessels' scores. Tracking them is a different problem \TODO{discussion: a moored-vessel model, or leaving known berths to the AIS}.
-%     \item \textbf{Finding:} moored vessels cost 2.2--3.4 times the run time and hide the scores of the moving vessels. With them kept, the moving vessels get more tracks per vessel and, except online in Bergen, more ID switches. So they are left out.
-% \end{itemize}
+The other windows behave slightly differently from Bergen, and show tracking improvement across all metrics. Overall the results lie within the expected range and the decision to filter out vessels by default stands.
 
 % =====================================================================
 \subsection{Online and lagged estimates}
 \label{sec:res-estimates}
 
-% \begin{itemize}
-%     \item Runs: the different scenes runs (Table~\ref{tab:exp-runs}); Table~\ref{tab:res-scenes}. The two estimates: Section~\ref{sec:exp-scoring}.
-% \end{itemize}
-We proposed two estimators in \autoref{sec:impl-estimation}, one online and one lagged. In this section we compare the two estimators across all nine windows. \autoref{tab:res-scenes} compares the two estimators across all the defined metrics. The lagged, smoothed (Lag) estimator performs equally or better than the online one (On) in every single metric across all scenes. This is somewhat expected considering ``Lag'' uses both hindsight and smoothing to improve estimates. We suspect that the improvement in localization error (RMSE) is mainly due to the smoothing, while the decrease in false tracks is due to hindsight. Switches and tracks per vessel also see significant improvements while missed vessels and purity see more modest gains.
+We proposed two estimators in \autoref{sec:impl-estimation}, one online and one lagged. In this section we compare the two estimators across all eight windows. \autoref{tab:res-scenes} compares the two estimators across all the defined metrics. The lagged, smoothed (Lag) estimator performs equally or better than the online one (On) in every single metric across all scenes. This is somewhat expected considering ``Lag'' uses both hindsight and smoothing to improve estimates. We suspect that the improvement in localization error (RMSE) is mainly due to the smoothing, while the decrease in false tracks is due to hindsight. Switches and tracks per vessel also see significant improvements while missed vessels and purity see more modest gains.
 
 \begin{table}[htbp]
 \centering
@@ -428,27 +251,6 @@ Numbers alone cannot tell if the lagged estimates are good enough to be used in 
     \label{fig:res-view-lagged}
 \end{figure}
 
-% \begin{itemize}
-%     \item The lagged estimate is better in every window:
-%     \begin{itemize}
-%         \item GOSPA 21--40\,\% lower;
-%         \item false share 64--100\,\% lower: tracks that coast after their vessel has gone are not reported;
-%         \item RMSE 21--43\,\% lower, from the smoothing;
-%         \item ID switches 24--53\,\% lower where there are any, fewer tracks per vessel (Finnmark: 1.00 in both). Likely because a flip of the best hypothesis that is undone within 5 scans no longer shows;
-%         \item the missed share changes least (7--29\,\% lower); purity hardly changes.
-%     \end{itemize}
-%     \item What that looks like (Figure~\ref{fig:res-view-lagged}): two vessels meeting in the fairway west of the Bergen harbor, scans 22--32 of a scene run, about 10~km across.
-%     \begin{itemize}
-%         \item online: the best hypothesis flips between the vessels while they are close, 4 ID switches; tracks zig-zag around the truth;
-%         \item lagged: the same 55 estimates of the same 5 tracks, no events, and the tracks follow the truth. RMSE of the matched estimates in the panel 335~m online, 201~m lagged;
-%         \item the flips are undone within 5 scans, so the lagged estimate never reports them.
-%     \end{itemize}
-%     \item How the gain depends on the revisit time: Section~\ref{sec:res-revisit}. It shrinks as five scans become a long time.
-%     \item The price is delay. Whether 10~min is acceptable depends on the use \TODO{discussion: online for alerts, lagged for the picture}.
-%     \item From here on both estimates are reported.
-%     \item \textbf{Finding:} the lagged estimate, 5 scans late, is better in every window: GOSPA 21--40\,\% lower, most false tracks gone, and 24--53\,\% fewer ID switches where there are any.
-% \end{itemize}
-
 % =====================================================================
 The lagged estimator does however not solve the continuity problem completely. \autoref{fig:res-view-scenes} shows the lagged estimates for the North Sea and Bergen windows. The North Sea window offers a relatively simple tracking problem and therefore no ID switches. The Bergen window offers more and closely spaced vessels. We therefore see far more ID switches because of the added ambiguity.
 
@@ -469,32 +271,11 @@ The lagged estimator does however not solve the continuity problem completely. \
     \label{fig:res-view-scenes}
 \end{figure}
 
-% \begin{itemize}
-%     \item Runs: the different scenes runs (Table~\ref{tab:exp-runs}).
-%     \item At 120~s every window is detected well: 0.7--4.1\,\% missed and at most 1.6\,\% false (lagged; Table~\ref{tab:res-scenes}).
-%     \item The windows differ in identity:
-%     \begin{itemize}
-%         \item busy harbors Bergen and Ålesund: 43--55 ID switches per 1000 vessel-scans, 2.4--2.6 tracks per vessel, purity 0.67--0.75 (lagged); online 56--84 switches and up to 3.2 tracks per vessel;
-%         \item lanes and open sea: at most 8 switches per 1000 vessel-scans, at most 1.23 tracks per vessel (lagged);
-%         \item Tromsø, a harbor with 12 moving vessels, behaves like a lane.
-%     \end{itemize}
-%     \item What that looks like (Figure~\ref{fig:res-view-scenes}): in the North Sea each vessel is one track from start to end; in Bergen the switches sit where vessels meet, in the harbor and where the fairways join.
-%     \item Harbors are not hard for run time: every window runs at 0.05--0.30~s per scan, Murty 7--11\,\% of it.
-%     \item They are hard for association: largest group per scan 45--51 tracks on average in Bergen and Ålesund (up to 116), against 10--33 in the other windows.
-%     \item Time of day (Appendix~\ref{app:time-of-day}, one seed): the scores follow the traffic over the day (rank correlation with the number of vessels 0.58 for ID switches, lagged), but less within a window (0.35) than between windows: the kind of scene matters beyond its traffic.
-%     \item \textbf{Finding:} harbors cost identity, not detection. Every window is detected well at 120~s, but the busy harbors have 43--55 ID switches per 1000 vessel-scans (lagged), the lanes and the open sea at most 8. Over the day the scores follow the traffic, but the kind of scene matters beyond the number of vessels.
-% \end{itemize}
-
 % =====================================================================
 \subsection{Continuity: revisit time}
 \label{sec:res-revisit}
 
 So far we have only evaluated the validity of estimates at relatively short revisit times (2 minutes). As stated in the introduction, this is not realistic for satellite based tracking. This section compares the online and lagged estimates on the runs where we varied revisit time. \autoref{tab:res-revisit} shows a comparison of the continuity metrics along the missed and false share. The difference between the two estimators is biggest at the smaller revisit times. At 15 and 30 minutes, none of the estimators perform very well. This should not come as a big surprise since assuming constant velocity over 15 or 30 minutes makes little sense for a large portion of the vessel we are aiming to track. We discuss potential remedies in \autoref{sec:disc-continuity}.
-
-% \begin{itemize}
-%     \item Runs: the revisit time runs on Skagerrak and Stad (Table~\ref{tab:exp-runs}), 120--900~s over 240~min, and the N-vector runs on Mid-coast (Table~\ref{tab:exp-runs}), 300--1800~s over 8~h.
-%     \item Scores of the n-vector tracker in Table~\ref{tab:res-revisit}; what it looks like in Figure~\ref{fig:res-view-revisit}.
-% \end{itemize}
 
 \begin{table}[htbp]
 \centering
@@ -542,26 +323,3 @@ To see how the lagged estimates struggle with long revisit times we include \aut
     \caption{The same 240~min of Stad at two revisit times and the lagged estimates. At 900~s the tracks are straight lines between sparse detections, and some jump between vessels.}
     \label{fig:res-view-revisit}
 \end{figure}
-
-% \begin{itemize}
-%     \item Detection degrades steadily (lagged):
-%     \begin{itemize}
-%         \item missed on the lanes: 1.5--1.6\,\% at 120~s to 17--19\,\% at 900~s; on Mid-coast 5.8\,\% at 300~s to 31.6\,\% at 1800~s;
-%         \item at 1800~s, 36 of the 730 vessels are mostly lost (tracked in less than 20\,\% of their scans in view), against 3 at 300 and 900~s.
-%     \end{itemize}
-%     \item Identity degrades faster than detection:
-%     \begin{itemize}
-%         \item Stad: ID switches from 11 to 149 per 1000 vessel-scans between 120 and 900~s (lagged);
-%         \item Mid-coast: 58 at 300~s, 300 at 900~s, 354 at 1800~s;
-%         \item purity on Mid-coast falls from 0.61 to 0.42 and 0.32: at long revisit times a track is increasingly made of detections of different vessels. Figure~\ref{fig:res-view-revisit}b shows tracks that jump between vessels on different lanes;
-%         \item Skagerrak, with fewer and more widely spaced vessels, keeps identities much better (2 to 24 switches per 1000 vessel-scans, lagged).
-%     \end{itemize}
-%     \item The lagged estimate's advantage depends on the revisit time:
-%     \begin{itemize}
-%         \item at short revisit times it removes most false tracks: on the lanes the false share falls from 2.4--2.8\,\% to about 0.2\,\% at 120~s, and from 14--15\,\% to 3--4\,\% at 600~s;
-%         \item on Skagerrak it halves the missed share at 300 and 600~s and removes most switches at 600~s (30.4 to 6.5 per 1000 vessel-scans);
-%         \item at 1800~s on Mid-coast the estimates are nearly the same (missed 31.6\,\% for both, switches identical, GOSPA 14\,426 against 14\,621~m): five scans of hindsight then mean 2.5~h in which most tracks change little.
-%     \end{itemize}
-%     \item Run time against revisit time (the last column of Table~\ref{tab:res-revisit}): Section~\ref{sec:res-scale-limits}.
-%     \item \textbf{Finding:} as the revisit time grows from 2 to 30~min, the tracker loses detections (missed 1.5 to 32\,\%, lagged) and, faster, identity (up to about 350 ID switches per 1000 vessel-scans), and the lagged estimate stops helping.
-% \end{itemize}
