@@ -370,48 +370,49 @@ The other windows behave slightly differently from Bergen, and shows tracking im
 % \begin{itemize}
 %     \item Runs: the different scenes runs (Table~\ref{tab:exp-runs}); Table~\ref{tab:res-scenes}. The two estimates: Section~\ref{sec:exp-scoring}.
 % \end{itemize}
+We proposed two estimators in \autoref{sec:impl-estimation}, one online and one lagged. In this section we compare the two estimators across all nine windows. \autoref{tab:res-scenes} compares the 
 
 \begin{table}[htbp]
 \centering
-\caption{Different scenes runs: mean over 5 seeds, windows grouped by kind (harbors, shipping lanes, open sea), online (On) and lagged (Lag) estimate. Run time (online tracker step): 0.05--0.30~s per scan in every window.}
+\caption{Different scenes runs: mean over 5 seeds, windows grouped by kind (harbors, shipping lanes, open sea), online (On) and lagged (Lag) estimate.}
 \label{tab:res-scenes}
 \small
 \setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{l r l r r r r r r r r}
+\begin{tabular}{l r l r r r r r r r}
 \toprule
-Window & Vessels & Est. & GOSPA & Missed & False & RMSE & Switches & Frag. & Purity & Tracks \\
- & & & [m] & [\%] & [\%] & [m] & / 1000 & / 1000 & & / vessel \\
+Window & Vessels & Est. & GOSPA & Missed & False & RMSE & Switches & Purity & Tracks \\
+ & & & [m] & [\%] & [\%] & [m] & / 1000 & & / vessel \\
 \midrule
-Bergen & 51 & On & 2802 & 5.5 & 5.3 & 372 & 84.2 & 42.8 & 0.66 & 3.16 \\
- & & Lag & 2202 & 4.1 & 1.6 & 294 & 55.3 & 29.1 & 0.67 & 2.57 \\
+Bergen & 51 & On & 2802 & 5.5 & 5.3 & 372 & 84.2 & 0.66 & 3.16 \\
+ & & Lag & 2202 & 4.1 & 1.6 & 294 & 55.3 & 0.67 & 2.57 \\
 \addlinespace
-Ålesund & 37 & On & 2460 & 4.5 & 3.7 & 370 & 56.4 & 33.9 & 0.73 & 2.60 \\
- & & Lag & 1847 & 3.2 & 1.0 & 281 & 43.1 & 19.0 & 0.75 & 2.40 \\
+Ålesund & 37 & On & 2460 & 4.5 & 3.7 & 370 & 56.4 & 0.73 & 2.60 \\
+ & & Lag & 1847 & 3.2 & 1.0 & 281 & 43.1 & 0.75 & 2.40 \\
 \addlinespace
-Tromsø & 12 & On & 1079 & 2.8 & 2.2 & 345 & 8.6 & 9.2 & 0.89 & 1.18 \\
- & & Lag & 720 & 2.4 & 0.3 & 225 & 4.6 & 1.7 & 0.90 & 1.11 \\
+Tromsø & 12 & On & 1079 & 2.8 & 2.2 & 345 & 8.6 & 0.89 & 1.18 \\
+ & & Lag & 720 & 2.4 & 0.3 & 225 & 4.6 & 0.90 & 1.11 \\
 \addlinespace
-Skagerrak & 17 & On & 1347 & 1.7 & 2.2 & 333 & 3.1 & 6.2 & 0.95 & 1.08 \\
- & & Lag & 850 & 1.4 & 0.2 & 207 & 2.3 & 0.8 & 0.96 & 1.07 \\
+Skagerrak & 17 & On & 1347 & 1.7 & 2.2 & 333 & 3.1 & 0.95 & 1.08 \\
+ & & Lag & 850 & 1.4 & 0.2 & 207 & 2.3 & 0.96 & 1.07 \\
 \addlinespace 
-Fedje & 21 & On & 1504 & 1.5 & 3.2 & 330 & 6.1 & 5.7 & 0.88 & 1.09 \\
- & & Lag & 1017 & 1.2 & 1.1 & 220 & 2.9 & 1.6 & 0.88 & 1.08 \\
+Fedje & 21 & On & 1504 & 1.5 & 3.2 & 330 & 6.1 & 0.88 & 1.09 \\
+ & & Lag & 1017 & 1.2 & 1.1 & 220 & 2.9 & 0.88 & 1.08 \\
 \addlinespace 
-Stad & 27 & On & 1701 & 2.6 & 3.6 & 335 & 15.7 & 8.5 & 0.92 & 1.33 \\
- & & Lag & 1113 & 1.8 & 0.6 & 223 & 7.7 & 3.5 & 0.92 & 1.23 \\
+Stad & 27 & On & 1701 & 2.6 & 3.6 & 335 & 15.7 & 0.92 & 1.33 \\
+ & & Lag & 1113 & 1.8 & 0.6 & 223 & 7.7 & 0.92 & 1.23 \\
 \addlinespace
-North Sea & 19 & On & 1462 & 0.9 & 0.5 & 325 & 1.1 & 2.0 & 0.97 & 1.02 \\
- & & Lag & 902 & 0.7 & 0.1 & 195 & 0.0 & 0.0 & 0.98 & 1.00 \\
+North Sea & 19 & On & 1462 & 0.9 & 0.5 & 325 & 1.1 & 0.97 & 1.02 \\
+ & & Lag & 902 & 0.7 & 0.1 & 195 & 0.0 & 0.98 & 1.00 \\
 \addlinespace 
-Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
- & & Lag & 371 & 2.1 & 0.0 & 179 & 0.0 & 0.0 & 1.00 & 1.00 \\
+Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.00 & 1.00 \\
+ & & Lag & 371 & 2.1 & 0.0 & 179 & 0.0 & 1.00 & 1.00 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.85\textwidth]{Images/view_legend.pdf}\\[2pt]
+    \includegraphics[width=0.7\textwidth]{Images/view_legend.pdf}\\[2pt]
     \begin{subfigure}{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{Images/view_lag_online.pdf}
@@ -432,7 +433,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 %         \item GOSPA 21--40\,\% lower;
 %         \item false share 64--100\,\% lower: tracks that coast after their vessel has gone are not reported;
 %         \item RMSE 21--43\,\% lower, from the smoothing;
-%         \item ID switches 24--53\,\% lower where there are any, fragmentations lower in every window, fewer tracks per vessel (Finnmark: 1.00 in both). Likely because a flip of the best hypothesis that is undone within 5 scans no longer shows;
+%         \item ID switches 24--53\,\% lower where there are any, fewer tracks per vessel (Finnmark: 1.00 in both). Likely because a flip of the best hypothesis that is undone within 5 scans no longer shows;
 %         \item the missed share changes least (7--29\,\% lower); purity hardly changes.
 %     \end{itemize}
 %     \item What that looks like (Figure~\ref{fig:res-view-lagged}): two vessels meeting in the fairway west of the Bergen harbor, scans 22--32 of a scene run, about 10~km across.
@@ -453,7 +454,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.85\textwidth]{Images/view_legend.pdf}\\[2pt]
+    \includegraphics[width=0.7\textwidth]{Images/view_legend.pdf}\\[2pt]
     \begin{subfigure}{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{Images/view_north_sea.pdf}
@@ -477,7 +478,7 @@ Finnmark & 4 & On & 613 & 2.3 & 0.2 & 313 & 0.0 & 1.6 & 1.00 & 1.00 \\
 %         \item lanes and open sea: at most 8 switches per 1000 vessel-scans, at most 1.23 tracks per vessel (lagged);
 %         \item Tromsø, a harbor with 12 moving vessels, behaves like a lane.
 %     \end{itemize}
-%     \item What that looks like (Figure~\ref{fig:res-view-scenes}): in the North Sea each vessel is one track from start to end; in Bergen the switches and fragmentations sit where vessels meet, in the harbor and where the fairways join.
+%     \item What that looks like (Figure~\ref{fig:res-view-scenes}): in the North Sea each vessel is one track from start to end; in Bergen the switches sit where vessels meet, in the harbor and where the fairways join.
 %     \item Harbors are not hard for run time: every window runs at 0.05--0.30~s per scan, Murty 7--11\,\% of it.
 %     \item They are hard for association: largest group per scan 45--51 tracks on average in Bergen and Ålesund (up to 116), against 10--33 in the other windows.
 %     \item Time of day (Appendix~\ref{app:time-of-day}, one seed): the scores follow the traffic over the day (rank correlation with the number of vessels 0.58 for ID switches, lagged), but less within a window (0.35) than between windows: the kind of scene matters beyond its traffic.
@@ -522,7 +523,7 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 93.3 & 0.61 & 4.2 \\
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.85\textwidth]{Images/view_legend.pdf}\\[2pt]
+    \includegraphics[width=0.7\textwidth]{Images/view_legend.pdf}\\[2pt]
     \begin{subfigure}{0.49\textwidth}
         \centering
         \includegraphics[width=\textwidth]{Images/view_stad_120.pdf}

@@ -78,7 +78,7 @@ GOSPA is scored one scan at a time and does not see whether a vessel keeps its t
 
 \begin{table}[htbp]
 \centering
-\caption{Continuity metrics. Every scan, each vessel keeps the track it was matched to in the previous scan while that track is within $c$; the rest are matched by GOSPA's assignment (as in CLEAR-MOT \cite{clear_mot}). ID switches, fragmentations and coverage as defined for MOTChallenge \cite{motchallenge}.}
+\caption{Continuity metrics. Every scan, each vessel keeps the track it was matched to in the previous scan while that track is within $c$; the rest are matched by GOSPA's assignment (as in CLEAR-MOT \cite{clear_mot}). ID switches and coverage as defined for MOTChallenge \cite{motchallenge}.}
 \label{tab:exp-continuity}
 \small
 \begin{tabularx}{\textwidth}{l X}
@@ -86,7 +86,6 @@ GOSPA is scored one scan at a time and does not see whether a vessel keeps its t
 Metric & Definition \\
 \midrule
 ID switch & The vessel's track differs from its last matched track \\
-Fragmentation & The vessel is matched, then unmatched, then matched again, whatever the track \\
 Coverage & Share of a vessel's scans in view in which it is matched to a track \\
 Tracks per vessel & Number of different tracks matched to a vessel \\
 Purity & Share of a track's measurement updates from its majority vessel (from the measurement labels) \\
