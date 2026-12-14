@@ -57,36 +57,41 @@ There are two obvious remedies to the revisit time problem; using a better motio
 % =====================================================================
 \subsection{What this means moving forward}
 \label{sec:disc-thesis}
-\begin{itemize}
-    \item A PMBM is viable at this scale. What is left is identity at long revisits, which depends on the motion model and the sensors more than on the choice of filter. An argument, not a tested comparison.
-    %\item The key challenges of the project description \TODO{cite the project description}:
-    \begin{itemize}
-        \item Long measurement histories: the track tree of depth 10.
-        \item Geographically distant clusters: handled by the clustering.
-        \item Out-of-sequence measurements: not addressed (one sensor only).
-    \end{itemize}
-\end{itemize}
+
+Through this work we have shown that a PMBM can scale up to large surveillance areas with clutter. We have shown that the tracker gives usable track histories at low revisit times and sparse scenes. What remains is being able to preserve identity across dense scenes and longer revisit times. In \autoref{sec:disc-continuity} we argued that potential solutions for both problems exists in our choice of measurement and motion models. This is within the modelling choices of the filter itself, and thus we argue that the PMBM filter is still a viable solution to the large scale maritime surveillance problem.
 
 % =====================================================================
 \subsection{Limitations}
 \label{sec:disc-limitations}
-\begin{itemize}
-    \item Seeds and data:
-    \begin{itemize}
-        \item One seed for the scale runs, 3--5 elsewhere.
-        \item One day of AIS on one coast.
-        \item Moored vessels left out, so the harbor results cover moving traffic only.
-    \end{itemize}
-    \item Model assumptions:
-    \begin{itemize}
-        \item Birth rate and initial intensity taken from the truth.
-        \item Constant $\PD$ over the whole field of view; tracks of vessels just outside it count as false. % method.md row 88
-        \item Untuned process noise.
-    \end{itemize}
-    \item Sensors and truth:
-    \begin{itemize}
-        \item Only the EO sensor; SAR and NRD were built but not used.
-        \item AIS gaps bridged by straight lines, which favors the constant-velocity model.
-    \end{itemize}
-    %\item Run times: one laptop, Python. The Mid-coast runs were three jobs in parallel, so compare them in order of magnitude only. % D12
-\end{itemize}
+
+We end the discussion chapter by presenting some of the limitations of our studies. This section covers seeds and data, model assumptions and the sensor models.
+\medskip
+
+Due to a limited time budget the scale runs used a single seed per setting. Minor differences in the scale runs, such as those between C and R at low clutter, may therefore lie within the variation between seeds. Another limitation is that all data comes from a single AIS day, which may not represent the traffic of other seasons or weather.
+\medskip
+
+The tracker was also given a matched model. $\PD$, the clutter intensity and the measurement noise are identical to those of the simulated sensor. The birth rate and initial intensity are taken from the truth (\autoref{sec:impl-parameters}). If the tracker were to be deployed these parameters would have to be estimated, so our results show the tracker under favorable conditions. Finally, the process noise was not tuned. It lies within the range recommended by \textcite{process_noise}, but a consistency check on a short scenario indicated that the filter may be slightly overconfident.
+\medskip
+
+Only the simplest of the developed sensor models was used (EO). SAR and NRD models (\autoref{sec:sim-sensors}) were built but not tested with the tracker, so the results say nothing about their noise and detection characteristics or about fusing several sensors. The uniform clutter model is a convenient simplification, while real clutter tends to gather around land, wakes and weather. The way we generate ground truth also favors the tracker's motion model. Gaps in the AIS data are bridged by straight lines, which is exactly what the CV model predicts. To limit this effect we chose windows with few long gaps.
+
+% \begin{itemize}
+%     \item Seeds and data:
+%     \begin{itemize}
+%         \item One seed for the scale runs, 3--5 elsewhere.
+%         \item One day of AIS on one coast.
+%         \item Moored vessels left out, so the harbor results cover moving traffic only.
+%     \end{itemize}
+%     \item Model assumptions:
+%     \begin{itemize}
+%         \item Birth rate and initial intensity taken from the truth.
+%         \item Constant $\PD$ over the whole field of view; tracks of vessels just outside it count as false. % method.md row 88
+%         \item Untuned process noise.
+%     \end{itemize}
+%     \item Sensors and truth:
+%     \begin{itemize}
+%         \item Only the EO sensor; SAR and NRD were built but not used.
+%         \item AIS gaps bridged by straight lines, which favors the constant-velocity model.
+%     \end{itemize}
+%     %\item Run times: one laptop, Python. The Mid-coast runs were three jobs in parallel, so compare them in order of magnitude only. % D12
+% \end{itemize}
