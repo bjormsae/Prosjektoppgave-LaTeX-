@@ -15,47 +15,20 @@ This report is the result of a specialization project. In it, we lay the groundw
 \subsection{Setting and scope}
 \label{sec:scope}
 
-\autoref{tab:scope} compares the setting the thesis aims at with what this project covers. The targets are vessels, treated as point targets that give at most one position measurement per scan. The thesis setting has several satellite sensors with different noise and clutter, which see only part of the area at each pass and revisit it at long intervals. This project uses one simulated EO sensor with a constant field of view, and revisit times of up to 30~minutes. The simulator and the geometry are already built for the larger setting; the sensor model and the motion model are not.
+The targets we aim to track are vessels. These are treated as point targets that give at most one position measurement per scan. The thesis setting has several satellite sensors which see only part of the area at each pass and revisit it at long intervals. In this project we use one simulated EO sensor with a static field of view and constant $P_{\mathrm{D}}$. We use a constant-velocity motion model, revisit times of up to 30~minutes and areas of up to 250~km radius.
 \medskip
 
-\begin{table}[htbp]
-\centering
-\caption{The setting the thesis aims at and what this project covers.}
-\label{tab:scope}
-\small
-\begin{tabularx}{\textwidth}{l X X}
-\toprule
- & Target setting (thesis) & This project \\
-\midrule
-Targets & Vessels as point targets; position, possibly with size and color & Position only \\
-\addlinespace
-Sensors & Several satellite sensors, asynchronous: SAR with clutter, NRD with a noise estimate per measurement and almost no clutter, EO with constant noise & One simulated EO sensor, constant $R$ and $P_{\mathrm{D}}$ \\
-\addlinespace
-Revisit time & Tens of minutes to hours & 120--1800~s \\
-\addlinespace
-Area and density & Large areas with many vessels, sparse away from the coast & Up to 250~km radius and 769 moving vessels; the scale runs up to 200~km and 425 vessels \\
-\addlinespace
-Coverage & Partial per pass, $P_{\mathrm{D}}(x) = 0$ outside the footprint & One static circular field of view, constant $P_{\mathrm{D}}$ \\
-\addlinespace
-Geometry & Earth curvature matters over long distances & N-vector prediction and gating \\
-\addlinespace
-Motion & Maneuvers over long intervals, for example ferries & Constant velocity only \\
-\addlinespace
-Ground truth & -- & AIS, interpolated to the scan times \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Some approaches are left out of this project. Track-before-detect works on the raw sensor data, while we assume a detector has already produced point measurements. Extended-object tracking is not needed, since a vessel gives at most one detection at the resolution of these sensors. Appearance features and re-identification are not used, since the simulated sensor gives positions only. End-to-end learned trackers need labeled sensor data that we do not have. AIS as a sensor is left for further work (\autoref{sec:further-work}).
+Some approaches are left out of this project. We assume a detector has already produced point measurements while track-before-detect works on the raw sensor data. Extended-object tracking is not used, since we assume a detector reduces each vessel to a single point detection (\autoref{sec:formulation}). This project is focused at traditional probabilistic approaches, so end-to-end learned trackers are out of scope. AIS as a sensor is left for further work (\autoref{sec:further-work}).
+\clearpage
 
 \subsection{Problem statement and research questions}
 \label{sec:rq}
 
-The aim of this project is a PMBM tracker for wide-area maritime surveillance from satellite-type sensors, which the thesis can build on. We test it against three research questions, referred to by name in the rest of the report:
+The aim of this project is to evaluate if a PMBM tracker can be used in the setting of large scale maritime surveillance from satellite-type sensors. We test it against three research questions, referred to by name in the rest of the report:
 \begin{itemize}
-    \item \textbf{Scale:} Which reductions does a track-oriented PMBM need to run on realistic maritime scenes (hundreds of vessels, areas of 100--200~km radius, clutter up to $10^{-7}$~m$^{-2}$), what do they cost in accuracy, and where do they stop working as the area, the clutter and the revisit time grow?
-    \item \textbf{Geometry:} Does exact spherical geometry (N-vector prediction and gating \cite{b_gade_2024}) change tracking performance, and for which areas and revisit times should it be expected to?
-    \item \textbf{Continuity:} Does the tracker give usable track histories, and where and why does it lose vessels or their identity, in dense harbors and as the revisit time grows towards satellite values?
+    \item \textbf{Scale:} Which reductions does a PMBM need to run on realistic maritime scenes (hundreds of vessels, areas of 100--200~km radius, clutter), what do they cost in accuracy, and where do they stop working as the area, the clutter intensity and the revisit time grow?
+    \item \textbf{Geometry:} Does exact spherical geometry (N-vector prediction and gating \cite{b_gade_2024}) change tracking performance, and for which areas and revisit times should we expect it to?
+    \item \textbf{Continuity:} Does the tracker give usable track histories? Where and why does it lose vessels or their identity?
 \end{itemize}
 
 \subsection{Contributions}
@@ -63,17 +36,18 @@ The aim of this project is a PMBM tracker for wide-area maritime surveillance fr
 
 The main contributions of this project are:
 \begin{itemize}
-    \item A measurement simulator with real AIS tracks as ground truth, EO, SAR and NRD sensor models, and uniform clutter on the sphere. Only the EO model is used in the experiments.
+    \item A measurement simulator with real AIS tracks as ground truth, EO, SAR and NRD sensor models, and uniform clutter on the sphere.
     \item The integration of N-vector geometry into an existing PMBM implementation \cite{ais_imm_pmbm}.
-    \item Clustering with persistent clusters that are split only when their tracks share no measurement history, new for the PMBM as far as we know. Combined with recycling of single-Bernoulli clusters \cite{williams_2012_recycling}, it lets the PMBM run with hundreds of vessels and clutter up to $10^{-7}$~m$^{-2}$, although at the highest clutter it misses about half of the vessels.
-    \item A lagged, smoothed estimate taken along the track tree, for more stable track histories.
-    \item An evaluation of run time, accuracy and track continuity against scale, clutter and revisit time, on simulated measurements of real AIS traffic, which identifies the limits the thesis must address.
+    \item Clustering with persistent clusters that are split only when their tracks share no measurement history. This is new for the PMBM as far as we know. It is combined with recycling of single-Bernoulli clusters \cite{williams_2012_recycling}, 
+    resulting in a PMBM that can run with hundreds of vessels and clutter up to $10^{-7}$~m$^{-2}$. At the highest clutter it does however miss about half of the vessels.
+    \item A lagged, smoothed estimator taken along the track tree, for more stable track histories.
+    \item An evaluation of run time, accuracy and track continuity against scale, clutter and revisit time, on simulated measurements of real AIS traffic.
 \end{itemize}
 
 \subsection{Outline}
 \label{sec:outline}
 
-\autoref{sec:mtt} gives an overview of multi-target tracking: the problem, what makes it difficult, and the families of methods. \autoref{sec:pmbm} presents the PMBM filter, and \autoref{sec:nvector} how tracking can be done on a sphere with N-vectors. \autoref{sec:method} describes the tracker implemented in this project, and where it deviates from the two chapters before it. \autoref{sec:simulator} presents the simulator, and \autoref{sec:experiments} the experiments run with it. \autoref{sec:results} gives the results, ordered by the three research questions, and \autoref{sec:discussion} discusses them. \autoref{sec:further-work} lists further work, and \autoref{sec:conclusion} concludes. The appendices hold implementation details: defects fixed in the existing code, speed-ups, parameter sweeps and how to reproduce the results.
+\autoref{sec:mtt} gives an overview of multi-target tracking and presents trackers as a sum of independent blocks that are aimed at difficulties of the problem. This leads to the choice of tracker. \autoref{sec:pmbm} presents the PMBM filter, and \autoref{sec:nvector} how tracking can be done on a sphere using N-vectors. \autoref{sec:method} describes the tracker implemented in this project, and where it deviates from the two chapters before it. \autoref{sec:simulator} presents the simulator, and \autoref{sec:experiments} the experiments run with it. \autoref{sec:results} gives the results, ordered by the three research questions, and \autoref{sec:discussion} discusses them. \autoref{sec:further-work} lists further work, and \autoref{sec:conclusion} concludes. The appendices hold implementation details: defects fixed in the existing code, speed-ups and how to reproduce the results.
 
 % Old bullets, worked into the text above (2026-12-14):
 % \subsection{Motivation}
