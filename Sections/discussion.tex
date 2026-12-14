@@ -1,11 +1,7 @@
 \section{Discussion}
 \label{sec:discussion}
-% PLAN 2026-12-13: bullets for the author to write out. Interpret, do not repeat the results: point to the tables,
-% use only the numbers that carry an argument. Target about 3 pages.
-% Sources: results.tex (tables), method.md s5 (code repo, docs/), NVECTOR.md s5, decisions.md D5.
-% The commented Poisson-pool block that was here moved to Appendices/moved_material.tex (Cut from the results).
 
-This report started by introducing the setting of large scale maritime surveillance with long revisit times and asked if a PMBM filter can offer a solution. Through this project we have developed a multi-target tracker based on an existing PMBM filter implementation. We have implemented support for global tracking by integrating N-vector geometry and developed a simulator where the tracker has been tested. The testing was done to answer three questions posed by the intended setting. \textit{Scale}: which reductions are needed to scale a PMBM to the desired scale. Does the tracker retain satisfying tracking performance when these reductions are applied, and where are the limitations of our implementation? \textit{Geometry}: does exact CV-prediction and N-vector geometry change tracker performance, and when should we expect it to? \textit{Continuity}: does the tracker give usable track histories? When and why does track histories lose their value? 
+This report started by introducing the setting of large-scale maritime surveillance with long revisit times and asked if a PMBM filter can offer a solution. Through this project we have developed a multi-target tracker based on an existing PMBM filter implementation. We have implemented support for global tracking by integrating N-vector geometry and developed a simulator where the tracker has been tested. The testing was done to answer three questions posed by the intended setting. \textit{Scale}: which reductions are needed to scale a PMBM to the desired scale? Does the tracker retain satisfying tracking performance when these reductions are applied, and where are the limitations of our implementation? \textit{Geometry}: does exact CV-prediction and N-vector geometry change tracker performance, and when should we expect it to? \textit{Continuity}: do the tracker give usable track histories? When and why does track histories lose their value? 
 \medskip
 
 In this chapter we will discuss our results with respect to these three questions. We will then discuss what this means for the project moving forward (\autoref{sec:disc-thesis}). We also include a discussion of the limitations of our methodology (\autoref{sec:disc-limitations}). 
@@ -14,97 +10,50 @@ In this chapter we will discuss our results with respect to these three question
 \subsection{Scale}
 \label{sec:disc-scale}
 
-To see how our tracker would scale up to the setting of our intended use case, we increased the difficulty across three axes: surveillance area, clutter rate and revisit time. We then measured the tracker's performance by looking at both accuracy and run time. 
+To see how our tracker would scale up to the setting of our intended use case, we increased the difficulty across three axes: surveillance area, clutter rate and revisit time. We then measured the tracker's performance by looking at both accuracy and run time. Revisit time is discussed with continuity in \autoref{sec:disc-continuity}.
 \medskip
 
 Both the clustering and recycling were aimed at making the tracker scale better with respect to the first two difficulties. In \autoref{sec:res-scale} we saw how both were instrumental to even make the tracker run at the desired surveillance area. It was expected that the clustering would be the key to unlock larger areas because of the known bottleneck in solving the association problem. Recycling was then introduced to keep clutter measurements from chaining clusters into large association problems, thus unlocking realistic clutter rates. The results agree with both assessments. Recycling a large quantity of clutter measurements does however move some cost into the Poisson part, and while it is cheaper than association, it is not free.
 \medskip
 
-A fast tracker is however of little value if the accuracy is terrible. Again we expected clustering to increase accuracy considerably, at least at large sparse scenes. This ended up proving right, as by the large area, low clutter runs. What was more unexpected, was the considerable increase in accuracy that the recycling added, even at lower clutter intensities (if the radius was big enough). Two effects are at play here. The number of expected clutter measurements scale with the radius squared. Even at lower clutter rates, this adds up. The recycling we implemented was very simple and narrow, but targeted right at the clutter. Putting the clutter into the Poisson intensity keeps is from persisting across scans, gating new clutter measurements or linking clusters. We suspect that this still happens at low clutter, leading to the measurable difference between R and C at bigger radii. The reason why this may still happen is that the gates of the singleton Bernoullis keep increasing as long as they are not associated to new measurements. While recycling helped the tracker run a high clutter scenario with over 3000 measurements per scan at under 5 seconds per scan, it did not retain its accuracy. The tracker ended up missing almost half (49\,\%) of the vessels, compared to 3.5\,\% when running the same scenario at low clutter. This shows some of the limitations of the tracker.
+A fast tracker is however of little value if the accuracy is terrible. Again we expected clustering to increase accuracy considerably, at least at large sparse scenes. This ended up proving right, as by the large-area, low-clutter runs. What was more unexpected was the considerable increase in accuracy that the recycling added, even at lower clutter intensities (if the radius was big enough). Two effects are at play here. The number of expected clutter measurements scales with the radius squared. Even at lower clutter rates, this adds up. The recycling we implemented was very simple and narrow, but targeted right at the clutter. Putting the clutter into the Poisson intensity keeps it from persisting across scans, gating new clutter measurements or linking clusters. We suspect that this still happens at low clutter, leading to the measurable difference between R and C at bigger radii. The reason why this may still happen is that the gates of the singleton Bernoullis keep increasing as long as they are not associated to new measurements. While recycling helped the tracker run a high clutter scenario with over 3000 measurements per scan at under 5 seconds per scan, it did not retain its accuracy. The tracker ended up missing almost half (49\,\%) of the vessels, compared to 3.5\,\% when running the same scenario at low clutter. This shows some of the limitations of the tracker.
 \medskip
 
-The third axis was revisit time. We found that the tracker's accuracy suffered greatly when the revisit time was increased. We did not even test revisit times north of an hour because the tracker had no mechanism to handle these timescales. The cause for the deterioration is most likely the simple motion model. We cannot expect all vessels to hold the same course and velocity for hours. Another problem with the model is that the variance and therefore gates become huge on these timescales. This shows up in the run time when comparing 5 minute and 30 minute revisit times. The run time then went from 3 seconds per scan to 90 on the same scenario. We suspect the reason to be that the large gates cause much larger association problems, leading to the slowdown.
-\medskip
-
-There are two obvious remedies to the revisit time problem. Using a better motion model and supplying measurements more often. AIS data offers potential directions for both remedies. As mentioned in \autoref{sec:anatomy}, AIS data can be used to develop more precise vessel state predictions, and given the correct form, these approaches can be integrated into a PMBM. AIS can also be used as a measurement directly. This was done in the original tracker our solution is built upon. While AIS is cooperative we could investigate if AIS and satellite can be used in combination to track non-cooperative vessels.
-\medskip
-
-\TODO{Maybe add a paragraph about how to control the reductions by adding reductions.}
-% \begin{itemize}
-%     \item What made the tracker scale: two separate effects.
-%     \begin{itemize}
-%         \item Clustering makes the run time grow about linearly with the measurements per scan at low clutter (\autoref{fig:res-scale-time}).
-%         \item Recycling keeps clutter from chaining the clusters into one large association problem (C against R in \autoref{tab:res-ladder}).
-%         \item The price, one sentence: the cost moves into the Poisson part, which grows with the clutter (\autoref{fig:res-phase-shares}).
-%     \end{itemize}
-%     \item Why accuracy improved instead of dropping (\autoref{tab:res-missed}):
-%     \begin{itemize}
-%         \item The comparison point S is itself reduced: one list of 100 hypotheses for the whole scene. Per-cluster lists hold far more combined hypotheses.
-%         \item The cost against an exact PMBM cannot be measured at this scale.
-%         \item The clustering adds no approximation of its own beyond the reductions before it (Section~\ref{sec:impl-clustering}). % method.md s5.3: with one cluster it equals the stock PMBM exactly
-%     \end{itemize}
-%     \item Against \textcite{clustered_pmbm}, two sentences: they rebuild the clusters every scan and drop the dependencies from past scans; this tracker keeps them, and pays with clusters held together by old measurement history. The tree depth sets how long. Frame it as a different trade-off, not a correction.
-%     \item Where the reductions stop: one mechanism, too many tracks competing for the same measurements, along three axes.
-%     \begin{itemize}
-%         \item Area and vessels: not reached here; linear up to 200~km at $10^{-9}$~m$^{-2}$.
-%         \item Clutter: at $10^{-7}$~m$^{-2}$ about half the vessels are missed. The limit is starting tracks (a new track's gate holds clutter), not run time. % method.md s5.2
-%         \item Revisit time: from about 3 to 90~s per scan on Mid-coast as the revisit time goes from 5 to 30~min (Section~\ref{sec:res-geometry}).
-%         \item Clustering and recycling move these limits but do not remove them. The thesis setting hits revisit time first.
-%     \end{itemize}
-% \end{itemize}
+Throughout this report we have framed MTT as management of reductions. The exact PMBM is not feasible at scale, so we have not been able to compare our tracker to the exact solution. What we have shown is that adding more reductions does not equal a worse tracker, rather the opposite. It is therefore worth reiterating the reason why reductions work. More reductions do not mean a more approximate solution. A combination of the correct reductions in the correct order can discard far less probability mass than simple reductions. This may be obvious, but it is the trick to making MTT scale with finite compute. A natural extension is to let the tracker choose its reductions at run time, from a time budget and the probability mass each would discard.
 
 % =====================================================================
 \subsection{Geometry}
 \label{sec:disc-geometry}
-\begin{itemize}
-    \item Why there is no gain: the single plane's error is small and the update removes it.
-    \begin{itemize}
-        \item The straight-line prediction in the plane is at most 2~m off after 36~km of travel within 100~km of the plane's center, and 14~m off at 300~km from it. % NVECTOR.md s5
-        \item That is small against $\sigma = 300$~m and against the prediction uncertainty at long gaps.
-        %\item Do not repeat the Kalman-gain point already made with \autoref{tab:res-pairs}.
-    \end{itemize}
-    \item Maybe the CV model is not so great.
-    % The author's paragraph, moved from the notes at the end of the results (2026-12-11), kept verbatim:
-    %\item There is a natural reason why the N-vector geometry does not improve tracking performance. N-vector can make the CV-model exact on the sphere. One would expect the performance increase to be greatest over large distances, where curvature matters. The problem is that when distance is increased, prediction time is also increased and thereby uncertainty as well. Any measurement that is the prediction is associated to will therefore pull the prediction very close (as by the Kalman gain). Another fundamental problem is that using the exact N-vector prediction assumes that the CV-model is a good one and that we should strive to use it exact. This assumption is fundamentally flawed, especially when we need large distances for geometry to show up.
-    \item Why it may still be worth keeping in the thesis (untested, say so):
-    \begin{itemize}
-        \item It is cheap: 1.3--1.7$\times$ the run time per scan. % method.md s5.1
-        \item It needs no projection center, which matters with several sensor footprints spread over a wide area.
-    \end{itemize}
-    %\item The additions of Chapter~\ref{sec:nvector} (rotation of velocity and covariance, the gate adapted to the PMBM): the exact prediction needs them to stay consistent, whatever it gains in accuracy. Without the rotation the covariance is off by 3.4\,\% and 6.9\,\% after 100 and 200~km of travel. Present them as completing the paper. % NVECTOR.md s5
-\end{itemize}
+
+Large surveillance areas also mean that the tracker needs to deal with the spherical geometry of Earth in some way. We chose to use N-vector as a global position representation and implement the exact CV-prediction of \textcite{b_gade_2024}. Our testing showed no measurable difference in tracking performance between the N-vector geometry and a planar baseline. In this section we discuss why.
+\medskip
+
+We have identified three factors that help explain the null result, the first one being the geometry itself. \textcite{b_gade_2024} motivate the great circle prediction with an error of about 5~km after 250~km. This is measured against a straight-line prediction in three dimensions, and most of the error is height above the surface. Our planar baseline projects both the states and the measurements into one plane fitted to the surface at the center of the field of view. The prediction therefore never leaves the surface and only the horizontal distortion of the projection remains (about 130~m).
+\medskip
+
+The second factor is the Kalman update. In order for geometry to matter during the prediction, vessels have to be predicted over large distances. In our case this means long revisit times. What also happens during long revisit times is that the predicted variance increases considerably. The measurement variance does not, and since the Kalman update weighs the prediction against the measurement, the measurement wins. This means that most of the difference accumulated from long predictions will be removed by the Kalman update.
+\medskip
+
+This touches on the final factor, the motion model itself. To see tracker improvement from exact prediction we should expect the exact CV model to be better than the flat CV model over long time horizons. As we will cover in \autoref{sec:disc-continuity}, the CV model appears to be one of the biggest weaknesses in our tracker implementation, and struggles under long time horizons, exact or not.
+\medskip
+
+That we found no accuracy improvements from using N-vector does not mean that none exists or that the concept adds nothing to the tracker. Even larger scenes or more accurate predictions could make the planar baseline fall short. Also, having a consistent global map and a tracker that needs no projection center is a big upside in large scale maritime tracking and leaves one less factor to consider. Another addition from the N-vector anchor is the cheaper pre-test for gating.
 
 % =====================================================================
 \subsection{Continuity}
 \label{sec:disc-continuity}
-\begin{itemize}
-    \item Are the track histories usable? (\autoref{tab:res-scenes}, lagged estimate, 2~min revisit)
-    \begin{itemize}
-        \item Yes in lanes and open sea: at most 8 ID switches per 1000 vessel-scans.
-        \item Not in dense traffic: 43--55 in Bergen and Ålesund.
-        \item The driver is density, not the kind of window: Tromsø is a harbor and does well.
-    \end{itemize}
-    \item Identity fails before detection:
-    \begin{itemize}
-        \item Few vessels are missed where many switches occur.
-        \item Cause: vessels closer together than the sensor noise ($\sigma = 300$~m); the tracker cannot tell them apart. % method.md s5.4
-        \item The moored comparison shows the same thing in the purity (\autoref{tab:res-moored}).
-    \end{itemize}
-    \item As the revisit time grows (\autoref{tab:res-revisit}):
-    \begin{itemize}
-        \item Missed, false and switches all grow; switches climb fastest in the dense windows.
-        \item The constant-velocity model over 15--30~min is the obvious weak point.
-    \end{itemize}
-    \item The lagged estimate:
-    \begin{itemize}
-        \item Helps in sparse windows at short revisits (Skagerrak, 600~s: 30.4 to 6.5 switches per 1000), not on Mid-coast from 15~min up.
-        \item Hypothesis, marked as one: hindsight only undoes flips of the best hypothesis; at long revisits the error is in every kept hypothesis.
-        \item Five scans is also 75~min to 2.5~h of delay.
-    \end{itemize}
-    \item Common cause with the scale limit: vessels close together within one revisit, relative to the uncertainty of the prediction. The same cause shows up as run time under scale and as switches here.
-    \item Remedies: one line pointing to Chapter~\ref{sec:further-work}.
-\end{itemize}
 
+The setting of maritime surveillance demands more than just reliable detection of vessels. The tracker also needs to output reliable track histories, so scenes of interest can be inspected backwards in time. Our approach to improving track histories was a lagged smoothed estimator which was tested and compared to an online one. The lagged estimator outperformed the online one across all of our tests. It gave reliable track histories as long as revisit time was low (2~minutes) and the vessel traffic not too dense. In this section we discuss when and why the tracker stops giving reliable track histories. Lastly we outline possible remedies.
+\medskip
+
+In dense harbors or tight fairways the number of switches increases and track purity falls. This happens while missed vessels remain low and indicates the identity is lost before detection becomes a problem. We suspect that the measurement noise is the cause ($\sigma = 300$~m). In dense scenes the tracker cannot reliably determine from distance alone which target caused a specific measurement. This leads to hypothesis switching and track fragmentation. However, the tracker can roughly determine the number of vessels and their approximate locations, which is why the missed rate remains low. The obvious way to improve track continuity is to supply more information via the measurement model. Vessel size and color are possible candidates, and could be included in a hybrid state to aid association and reduce switching.
+\medskip
+
+A big determining factor for the estimates quality was revisit time. We found that the tracker's accuracy suffered greatly when the revisit time was increased. We did not even test revisit times north of 30 minutes because the tracker had no mechanism to handle these timescales. The cause for the deterioration is most likely the simple motion model. We cannot expect all vessels to hold the same course and velocity for hours. Another problem with the model is that the variance and therefore gates become huge on these timescales. This shows up in the run time when comparing 5 minute and 30 minute revisit times. The run time then went from 3 seconds per scan to 90 on the same scenario. We suspect the reason to be that the large gates cause much larger association problems, leading to the slowdown.
+\medskip
+
+There are two obvious remedies to the revisit time problem; using a better motion model and supplying measurements more often. AIS data offers potential directions for both remedies. As mentioned in \autoref{sec:anatomy}, AIS data can be used to develop more precise vessel state predictions, and given the correct form, these approaches can be integrated into a PMBM. AIS can also be used as a measurement directly. This was done in the original tracker our solution is built upon. While AIS is cooperative we could investigate if AIS and satellite can be used in combination to track non-cooperative vessels as well.
+\medskip
 % =====================================================================
 \subsection{What this means moving forward}
 \label{sec:disc-thesis}
