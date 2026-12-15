@@ -2,7 +2,7 @@
 \label{sec:further-work}
 % Source: FUTURE_WORK.md (code repo, docs/); numbers from method.md s5.2 and FUTURE_WORK.md, as marked.
 
-This chapter lists the possible future work that follows from the discussion. The first two sections are aimed at the two ways the tracker lost track identity in \autoref{sec:disc-continuity}. These are long revisit times and dense scenes. We also propose improvements to the simulator, sensors and run time, along with further comparisons between N-vector and the planar baseline.
+This chapter lists the possible future work that follows from the discussion. The first part addresses the two ways the tracker lost track identity in \autoref{sec:disc-continuity}. These are long revisit times and dense scenes. We also propose improvements to the simulator, sensors and run time, along with further comparisons between N-vector and the planar baseline.
 \medskip
 
 Long revisit times remain the main open problem for the tracker. \autoref{sec:disc-continuity} proposed two remedies: better prediction and more frequent updates. For prediction, we propose two ways to proceed. Over longer horizons, AIS data can be used to train learned predictors \cite{long_term_pred_trans, long_term_pred_rec}, as mentioned in \autoref{sec:anatomy}. The CV model could alternatively be combined with a coordinated turn mode in an IMM \cite{imm}. To make this work over large timescales it would probably need to be combined with more frequent measurements.
