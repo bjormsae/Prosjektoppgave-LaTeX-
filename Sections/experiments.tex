@@ -7,7 +7,7 @@
 % justified; the rest are settings.
 % Run names -> campaign names in the code (integration/run_campaign.py): scale runs = study1 (2024 replays:
 % replay/run_points.py on original-2024), phase profiles = study2, moored kept = study5, scene runs = study4a,
-% lane revisit runs = study3a, Mid-coast runs = study3b, time-of-day runs = study4b.
+% lane revisit runs = study3a, Mid-coast runs = study3b.
 % Map: Images/exp_windows_map.pdf, from scripts/make_window_map.py (run with the code repo venv; Natural Earth 10 m land).
 We use the developed simulator to evaluate the PMBM tracker's performance. The three main axes we want to evaluate are \textit{Scale}, \textit{Geometry} and \textit{Continuity}. \textit{Scale} refers both to accuracy and run time, alongside finding the limitations of the tracker. \textit{Geometry} refers to comparing with and without the N-vector geometry and \textit{Continuity} looks at whether the track histories are useful. The following chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces nine named windows in which the experiments were conducted. \autoref{sec:exp-scoring} defines the metrics the runs are scored with. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
 
@@ -182,7 +182,7 @@ N-vector (\textit{Geometry}, \textit{Scale}, \textit{Continuity}) & Big scale, l
 \addlinespace
 Stationary filter off & Is it right to leave the moored vessels out? & Moored vessels kept & Bergen, Ålesund, Stad & 5 & 15 & \ref{sec:res-moored} \\
 \addlinespace
-Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows, time of day & -- & 5 for stock window, 1 per varied start time & 40 + 46 & \ref{sec:res-estimates} \\
+Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows & -- & 5 & 40 & \ref{sec:res-estimates} \\
 \bottomrule
 \end{tabularx}
 
