@@ -32,7 +32,7 @@ The PMBM density is a union of two independent random finite sets: one Poisson p
 \medskip
 
 \subsubsection{Birth and undetected Poisson point process}
-\autoref{eq:ppp} shows the pdf of the PPP. $\lambda^u_{k|k}(x)$ is the Poisson intensity, which tells us where we expect new or undetected targets. It is normal to parameterize the Poisson intensity by Gaussian mixtures. One for the undetected targets, as shown in \autoref{eq:ppp_gm}, and one for the birth process, similar, but not repeated.
+\autoref{eq:ppp} shows the set density of the PPP. $\lambda^u_{k|k}(x)$ is the Poisson intensity, which tells us where we expect new or undetected targets. It is normal to parameterize the Poisson intensity by Gaussian mixtures. One for the undetected targets, as shown in \autoref{eq:ppp_gm}, and one for the birth process, similar, but not repeated.
 
 \begin{equation}
   \mathcal{P}_{k|k}(\mathbf{x}^u_k) = e^{-\int \lambda^u_{k|k}(x)\,\mathrm{d}x} \prod_{x \in \mathbf{x}^u_k} \lambda^u_{k|k}(x),
@@ -54,7 +54,7 @@ This means that the Gaussian mixture does not have to be a pdf, where the weight
 \medskip
 
 \subsubsection{The multi-Bernoulli mixture}
-The MBM holds different hypotheses of states for the detected targets. Multiple hypotheses are needed because of ambiguity of measurement to target association. Also, a target being detected does not mean that it is guaranteed to actually exist, which is handled by the existence probabilities. The MBM pdf is shown in \autoref{eq:mbm}, where $\mathcal{A}_{k|k}$ is the set of global hypotheses and $w^{a}_{k|k}$ is the weight of said hypotheses. Each global hypothesis weight is proportional to a product of local hypotheses weights and the weight of global hypotheses must sum to one (\autoref{eq:weights}). Just as in \autoref{eq:pmbm}, each global hypothesis is a union of independent Bernoulli random finite sets. This yields the same ``sum of combinations'' formula, but with $n$ sets instead of two.
+The MBM holds different hypotheses of states for the detected targets. Multiple hypotheses are needed because of ambiguity of measurement to target association. Also, a target being detected does not mean that it is guaranteed to actually exist, which is handled by the existence probabilities. The MBM set density is shown in \autoref{eq:mbm}, where $\mathcal{A}_{k|k}$ is the set of global hypotheses and $w^{a}_{k|k}$ is the weight of said hypotheses. Each global hypothesis weight is proportional to a product of local hypotheses weights and the weight of global hypotheses must sum to one (\autoref{eq:weights}). Just as in \autoref{eq:pmbm}, each global hypothesis is a union of independent Bernoulli random finite sets. This yields the same ``sum of combinations'' formula, but with $n$ sets instead of two.
 
 \begin{equation}
   \mathcal{MBM}_{k|k}(\mathbf{x}^d_k) = \sum_{a \in \mathcal{A}_{k|k}} w^{a}_{k|k} \sum_{\mathbf{x}^1 \uplus \cdots \uplus \mathbf{x}^{n} = \mathbf{x}^d_k} \prod_{i=1}^{n} \mathcal{B}^{i,a^i}_{k|k}(\mathbf{x}^i), 
