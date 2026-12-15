@@ -15,13 +15,13 @@ For this project, we build upon an existing tracker and don't develop one from s
 \subsection{Starting point}
 \label{sec:impl-start}
 
-The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is partly dropped because it is used as ground truth in the measurement simulator. Another reason is that we are trying to determine if a PMBM filter can be utilized for surveillance in a non-cooperative setting. AIS can be added back later for improved performance if the PMBM is deemed adequate. The IMM is mainly dropped to simplify the system. Implementing an exact CT model prediction using N-vector would also involve deriving these equations. Without the exact CT-model we would have a harder time evaluating the benefit of the N-vector geometry.
+The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is partly dropped because it is used as ground truth in the measurement simulator. Another reason is that we are trying to determine if a PMBM filter can be utilized for surveillance in a non-cooperative setting. AIS can be added back later for improved performance if the purely radar-based PMBM is deemed adequate. The IMM is mainly dropped to simplify the system. An exact coordinated-turn prediction on the sphere would need its own counterpart of \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}, which \textcite{b_gade_2024} do not provide. Without the exact CT-model we would have a harder time evaluating the benefit of the N-vector geometry.
 \medskip
 
-The stock PMBM filter uses the HO-TO-hybrid formulation. Bernoullis form track trees and weights are cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at 10, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murty's k-best assignment algorithm. Having a full PMBM with its data structures and modules gives us a solid foundation to build our tracker upon.
+The 2024 PMBM filter uses the HO-TO hybrid formulation (\autoref{sec:families}). Bernoullis form track trees and weights are cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at 10, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murty's k-best assignment algorithm. Having a full PMBM with its data structures and modules gives us a solid foundation to build our tracker upon.
 \medskip
 
-While valuable as a working starting point, initial testing showed that the implementation would not scale very well. The PMBM was intended for small research examples, something which became apparent when the tracker crashed beyond about 40 measurements per scan. This was simply due to storing indexes as eight bit integers and thus easily fixable, but it nonetheless shows the intended scale of the implementation.
+While valuable as a working starting point, initial testing showed that the implementation would not scale very well. The PMBM was written for small research scenarios, something which became apparent when the tracker crashed beyond about 40 measurements per scan. This was due to storing indexes as eight-bit integers and was easily fixed. The run time, however, still grew too fast with the size of the scene. This motivated the speed-ups (Appendix~\ref{app:speedups}), the clustering and the recycling of this chapter.
 
 % =====================================================================
 \subsection{One scan of the implemented tracker}
@@ -70,7 +70,7 @@ Before going into details of how we modified the PMBM, we present an overview of
 \subsection{N-vector integration}
 \label{sec:impl-nvector}
 % source: NVECTOR.md s3.1-3.10 (anchors, predict, innovation, initiation, birth, smoother), s4.1 (gating), s6 (verification); method.md s4
-To avoid introducing bugs we implement the geometry of \autoref{sec:nvector} in a way that leaves most of the existing filter untouched. In addition to the planar state already defined in the filter, we add an N-vector anchor. Every Gaussian, Bernoulli or Poisson component gets one. The anchor defines the origin of its own local North-East frame. The local position is then the positional error state of \autoref{sec:nvector}. Between scans the anchor is moved onto the mean, so the anchor is the position estimate. Only the prediction needs to know about the anchor; the Kalman update and the state layout of the 2024 code stay unchanged. With the added anchor we implement the exact prediction as outlined in \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}.
+To avoid introducing bugs we implement the geometry of \autoref{sec:nvector} in a way that leaves most of the existing filter untouched. In addition to the planar state already defined in the filter, we add an N-vector anchor. Every Gaussian, Bernoulli or Poisson component gets one. The anchor defines the origin of its own local North-East frame. The local position is then the positional error state of \autoref{sec:nvector}. The local plane is azimuthal-equidistant, so the distance of an offset from the anchor equals the arc length on the sphere. Between scans the anchor is moved onto the mean, so the anchor is the position estimate. The Kalman update equations and the state layout of the 2024 code stay unchanged. With the added anchor we implement the exact prediction as outlined in \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}.
 \medskip
 
 New Bernoullis need one extra step. \autoref{sec:pmbm-update} uses moment matching to combine Gaussians from several Poisson components that gate the same measurement. Here, each component carries its own local frame and is therefore first updated in its own frame. The updated components are then moved into a common frame at the measurement before the mixture is matched.
@@ -79,7 +79,7 @@ New Bernoullis need one extra step. \autoref{sec:pmbm-update} uses moment matchi
 The coarse gating test of \autoref{sec:nvector-gating} is run as one matrix product per scan using NumPy. It is computed between the anchors of all leaves and the N-vectors of all measurements, and likewise for the Poisson components.
 \medskip
 
-Finally, every conversion between an N-vector and a local North-East offset (updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to Earth's large radius). To preserve floating point precision we compute these angles using \autoref{eq:impl-angle}.  
+Finally, every conversion between an N-vector and a local North-East offset (updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to Earth's large radius). To preserve floating point precision we compute these angles using \eqref{eq:impl-angle}.  
 \begin{equation}
     \theta = \operatorname{atan2}\big(\lVert a \times b \rVert,\ a^T b\big),
     \label{eq:impl-angle}
@@ -143,7 +143,7 @@ To complete the reformation of clusters, the global hypotheses need to be margin
     \label{fig:clustering_split}
 \end{figure}
 
-Two main reasons make this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tuneable via the track tree depth, adjusting how long the tracker remembers past measurement conflicts before they are forgotten.
+Two main reasons make this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tunable via the track tree depth, adjusting how long the tracker remembers past measurement conflicts before they are forgotten.
 
 \begin{figure}[htp]
     \centering
@@ -174,7 +174,7 @@ We compare two estimators in this work, one online and one lagged, smoothed. The
 The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. This is estimator one from \autoref{sec:pmbm-estimation} with $\Gamma_{\mathrm{e}} = 0.5$. The threshold makes sense since $r$ greater than fifty percent means that the tracker believes that the target is more likely than not to exist, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.
 
 \subsubsection{Lagged, smoothed estimate}
-Online estimates are nice for real time information, but later information may cause competing hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to hopefully get more stable tracks.
+Online estimates are useful for real-time information, but later information may cause competing hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to obtain more stable tracks.
 \medskip
 
 \begin{figure}[htp]
