@@ -1,7 +1,7 @@
 \section{Tracking on a sphere}
 \label{sec:nvector}
 
-We aim to develop a tracker that can cover large geographical areas. This chapter outlines the geometric part of our approach to this problem. \autoref{sec:nvector-representation} presents N-vector as a consistent representation of global position. A potential issue of tracking moving vessels over large geographical areas is error introduced by flat projections of the Earth's curvature. \autoref{sec:tracking_n_vector} outlines an algorithm by \textcite{b_gade_2024} which extends the CV model to predict along the Earth's curvature. In \autoref{sec:nvector-transport} we supply the detailed equations left out by \cite{b_gade_2024}. Together, these sections provide the equations needed to implement the N-vector position and exact CV-model in a tracker. In later experiments (\autoref{sec:res-geometry}) we investigate whether the N-vector geometry improves tracking accuracy. This is tested in relation to long revisit times and large geographical areas. \autoref{sec:nvector-gating} explains how \textcite{b_gade_2024} perform a cheap test using N-vector geometry to speed up gating. We then show how this can be adapted to a PMBM, which is an addition of this work.
+We aim to develop a tracker that can cover large geographical areas. This chapter outlines the geometric part of our approach to this problem. \autoref{sec:nvector-representation} presents N-vector as a consistent representation of global position. A potential issue of tracking moving vessels over large geographical areas is error introduced by flat projections of the Earth's curvature. \autoref{sec:tracking_n_vector} outlines an algorithm by \textcite{b_gade_2024} which extends the CV model to predict along the Earth's curvature. In \autoref{sec:nvector-transport} we complete the algorithm with the equations for re-expressing velocity and covariance. Together, these sections provide the equations needed to implement the N-vector position and exact CV-model in a tracker. In later experiments (\autoref{sec:res-geometry}) we investigate whether the N-vector geometry improves tracking accuracy. This is tested in relation to long revisit times and large geographical areas. \autoref{sec:nvector-gating} explains how \textcite{b_gade_2024} perform a cheap test using N-vector geometry to speed up gating. We then show how this can be adapted to a PMBM, which is an addition of this work.
 
 \subsection{N-vector as a position representation}
 \label{sec:nvector-representation}
@@ -22,22 +22,25 @@ When tracking objects on Earth over large distances, we require some way of repr
 
 \subsection{Tracking using N-vector}
 \label{sec:tracking_n_vector}
-We now present the algorithm outlined by \textcite{b_gade_2024}. It is based on the idea that long revisit times mean that vessels are predicted over large distances. A tempting approach is therefore to do the prediction along the Earth's curvature, and only use flat-Earth approximations for a local Bayes update. The equations cover the prediction and Kalman update using N-vector for a single target measurement correspondence. As covered in \autoref{sec:pmbm}, this is enough to cover everything needed by the PMBM filter, since targets are predicted independently and local hypotheses are just updated with a single measurement. $F$ and $Q^N$ are the CV model matrices derived in \autoref{sec:model-this-work} where $N$ is added to emphasize that the noise is defined in the local North-East frame. This frame (the N-frame) is the tangent plane at $n^E$ in \autoref{fig:nvector_frame}, with $\hat{N}^E$ pointing North and $\hat{E}^E$ pointing East \eqref{eq:ne_axes}. \autoref{tab:nvector-frames} lists which frame each quantity lives in. In the implementation, each component carries an anchor that defines its local frame (\autoref{sec:impl-nvector}). It is worth noting that there is a sign convention difference between the algorithm presented in \parencite{b_gade_2024} and what will be presented here. This is due to the way the error state is defined, but it makes no difference in the actual implementation.
+We now present the algorithm outlined by \textcite{b_gade_2024}. It is based on the idea that long revisit times mean that vessels are predicted over large distances. A tempting approach is therefore to do the prediction along the Earth's curvature, and only use flat-Earth approximations for a local Bayes update. The equations cover the prediction and Kalman update using N-vector for a single target measurement correspondence. As covered in \autoref{sec:pmbm}, this is enough to cover everything needed by the PMBM filter, since targets are predicted independently and local hypotheses are just updated with a single measurement.
+\medskip
+
+The local North-East frame (the N-frame) is the tangent plane at $n^E$ in \autoref{fig:nvector_frame}, with $\hat{N}^E$ pointing North and $\hat{E}^E$ pointing East \eqref{eq:ne_axes}. \autoref{tab:nvector-frames} lists which frame each quantity lives in. $F$ and $Q^N$ are the CV model matrices derived in \autoref{sec:model-this-work}, where $N$ is added to emphasize that the noise is defined in the N-frame. In the implementation, each component carries an anchor that defines its local frame (\autoref{sec:impl-nvector}). It is worth noting that there is a sign convention difference between the algorithm presented in \parencite{b_gade_2024} and what will be presented here. This is due to the way the error state is defined, but it makes no difference in the actual implementation.
 
 \begin{table}[htbp]
 \centering\small
-\caption{The quantities of \autoref{sec:tracking_n_vector} and the frame each one is expressed in.}
+\caption{The quantities of \autoref{sec:tracking_n_vector} and the frame each one is expressed in. N-frame quantities are expressed at the track's current position estimate: $n^E_{k|k-1}$ in Steps 1--3 and $n^E_{k+1|k}$ after Step 4.}
 \label{tab:nvector-frames}
 \begin{tabular}{lll}
 \toprule
 Quantity & Meaning & Frame \\
 \midrule
 $n^E$ & Position (n-vector) & $E$ \\
-$v^N$ & Velocity & N-frame at the current position \\
-$P$ & Covariance of $[\delta p^\top\ \delta v^\top]^\top$ & N-frame at the current position \\
-$Q^N$ & Process noise covariance & N-frame at the current position \\
-$\epsilon^N$, $R^N$ & Innovation, measurement noise covariance & N-frame at the predicted position \\
-$\delta p$, $\delta v$ & Position and velocity errors & N-frame at the predicted position \\
+$v^N$ & Velocity & N-frame \\
+$P$ & Covariance of $[\delta p^\top\ \delta v^\top]^\top$ & N-frame \\
+$Q^N$ & Process noise covariance & N-frame \\
+$\epsilon^N$, $R^N$ & Innovation, measurement noise covariance & N-frame \\
+$\delta p$, $\delta v$ & Position and velocity errors & N-frame \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -79,7 +82,7 @@ Using the error estimates $\widehat{\delta p}_{k \vert k}$ and $\widehat{\delta 
 \medskip
 
 \textbf{Step 4: Great circle prediction} \\
-Prediction is done using a constant velocity model along the curvature of the Earth. The predicted N-vector is given by \eqref{eq:great_circle_prediction} while the velocity is unchanged. The prediction can be used across large distances and the velocity and covariance are still defined in the old tangent plane at $n^E_{k \vert k}$. We must therefore re-express the velocity and the covariance in the local North-East frame of the new predicted point $n^E_{k+1 \vert k}$ (\autoref{sec:nvector-transport}).
+Prediction is done using a constant velocity model along the curvature of the Earth. The predicted N-vector is given by \eqref{eq:great_circle_prediction} while the velocity is unchanged. Since the vessel may move far, the velocity and covariance are still expressed in the old tangent plane at $n^E_{k \vert k}$. We must therefore re-express the velocity and the covariance in the local North-East frame of the new predicted point $n^E_{k+1 \vert k}$ (\autoref{sec:nvector-transport}).
 
 \begin{equation}
     n^{E}_{k+1|k} = n^{E}_{k|k} \cdot \cos \left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r} \right)
@@ -91,7 +94,7 @@ Prediction is done using a constant velocity model along the curvature of the Ea
     v^N_{k+1 \vert k} = v^N_{k \vert k} \: (\text{re-expressed in the new N-frame, centered at } n^E_{k+1 \vert k})
 \end{equation*}
 
-Here $v^E_{k|k} = v_N \hat{N}^E + v_E \hat{E}^E$ is the velocity $v^N_{k|k} = [v_N,\ v_E]^\top$ expressed in $E$ \eqref{eq:ne_axes}. Note that $\lvert v_{k|k}\rvert$ is independent of frame. This is because the length of the vector, the absolute velocity, is independent of frame. $r$ is the mean radius of the Earth.
+Here $v^E_{k|k} = v_N \hat{N}^E + v_E \hat{E}^E$ is the velocity $v^N_{k|k} = [v_N,\ v_E]^\top$ expressed in $E$ \eqref{eq:ne_axes}. Its length $\lvert v_{k|k}\rvert$, the speed, is the same in every frame. $r$ is the mean radius of the Earth.
 \medskip
 
 The covariance $P_{k+1 \vert k}$ is also predicted. This is done by the standard Kalman filter prediction with the standard constant velocity matrix $F$.
@@ -116,7 +119,7 @@ Use the predicted position and velocity, $n^{E}_{k+1|k}$ and $v^N_{k+1 \vert k}$
 Step~4 of \autoref{sec:tracking_n_vector} moves the position along the great circle and mentions that velocity should be re-expressed in the new frame. The same holds for the covariance $P_{k+1|k}$, which is expressed in the same axes. The equations of this procedure are not shown in \cite{b_gade_2024}, so we derive them here.
 \medskip
 
-To see why the correction is needed we imagine a target moving East at high latitude. As we move along the great circle our compass will start drifting. This is because the direction of North will shift relative to your direction of travel, which is illustrated in \autoref{fig:nvector_frame_turn}. To correct the velocity and covariance we need to find the angle by which the North-East frame has rotated during prediction. Since we assume constant velocity (and direction), we can compare frames through this great circle direction (blue in \autoref{fig:nvector_frame_turn}). In this section we define the local North-East frame expressed in world coordinates as the vectors $\hat{N}^E$ and $\hat{E}^E$.
+To see why the correction is needed we imagine a target moving East at high latitude. As we move along the great circle our compass will start drifting. This is because the direction of North will shift relative to your direction of travel, which is illustrated in \autoref{fig:nvector_frame_turn}. To correct the velocity and covariance we need to find the angle by which the North-East frame has rotated during prediction. Since we assume constant velocity (and direction), we can compare frames through this great circle direction (blue in \autoref{fig:nvector_frame_turn}). Recall the North-East axes $\hat{N}^E$ and $\hat{E}^E$ of \autoref{fig:nvector_frame}.
 
 \begin{figure}[htbp]
     \centering
