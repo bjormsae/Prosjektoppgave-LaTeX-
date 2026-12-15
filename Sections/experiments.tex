@@ -9,7 +9,7 @@
 % replay/run_points.py on original-2024), phase profiles = study2, moored kept = study5, scene runs = study4a,
 % lane revisit runs = study3a, Mid-coast runs = study3b.
 % Map: Images/exp_windows_map.pdf, from scripts/make_window_map.py (run with the code repo venv; Natural Earth 10 m land).
-We use the developed simulator to evaluate the PMBM tracker's performance. The three main axes we want to evaluate are \textit{Scale}, \textit{Geometry} and \textit{Continuity}. \textit{Scale} refers both to accuracy and run time, alongside finding the limitations of the tracker. \textit{Geometry} refers to comparing with and without the N-vector geometry and \textit{Continuity} looks at whether the track histories are useful. The following chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces nine named windows in which the experiments were conducted. \autoref{sec:exp-scoring} defines the metrics the runs are scored with. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
+We use the developed simulator to evaluate the PMBM tracker's performance. The three main axes we want to evaluate are \textit{Scale}, \textit{Geometry} and \textit{Continuity}. \textit{Scale} refers both to accuracy and run time, alongside finding the limitations of the tracker. \textit{Geometry} refers to comparing with and without the N-vector geometry and \textit{Continuity} looks at whether the track histories are useful. This chapter systematically describes the experiments that were conducted and why they were chosen. \autoref{sec:exp-windows} introduces nine named windows in which the experiments were conducted. \autoref{sec:exp-scoring} defines the metrics the runs are scored with. \autoref{sec:exp-defaults} presents the shared parameters between all runs and their motivation. \autoref{sec:exp-runs} contains an overview of all the experiment runs that were conducted and a brief motivation for each.
 
 %\begin{itemize}
 %    \item One campaign on the code at commit \texttt{b6e1d45} (tag \texttt{report-freeze}), on one laptop (Apple M3, 16~GB, Python 3.11); 4~h 41~min in all. Every setting: Appendix~\ref{app:reproduction}.
@@ -21,7 +21,7 @@ We use the developed simulator to evaluate the PMBM tracker's performance. The t
 \subsection{Named windows}
 \label{sec:exp-windows}
 
-\autoref{fig:exp-windows} shows the locations and default sizes of the nine named windows used in tracker evaluation. \autoref{tab:exp-windows} shows the same information in numbers and adds the number of vessels at the chosen date and time. The locations were chosen to inhabit different challenges and characteristics. Harbors are dense, with closely spaced traffic, open sea quite sparse, while the rest offers a mix of both. The Mid-coast window is mainly added to offer a large area where geometry might matter. The exact locations were chosen somewhat arbitrarily, but they needed to have few long AIS gaps for moving vessels. Gaps are bridged by straight lines, which would make the ground truth favor the CV-model unfairly. 
+\autoref{fig:exp-windows} shows the locations and default sizes of the nine named windows used in tracker evaluation. \autoref{tab:exp-windows} shows the same information in numbers and adds the number of vessels at the chosen date and time. The locations were chosen to represent different challenges and characteristics. Harbors are dense, with closely spaced traffic, open sea quite sparse, while the rest offers a mix of both. The Mid-coast window is mainly added to offer a large area where geometry might matter. The exact locations were chosen somewhat arbitrarily, but they needed to have few long AIS gaps for moving vessels. Gaps are bridged by straight lines, which would make the ground truth favor the CV-model unfairly. 
 
 
 \begin{figure}[htbp]
@@ -60,10 +60,10 @@ Coast and sea & Mid-coast & 62.50\,N 5.50\,E & 250 & 06:00 & 769 \\
 \subsection{Evaluation metrics}
 \label{sec:exp-scoring}
 
-We use the generalized optimal sub-pattern assignment (GOSPA) metric \cite{gospa} to evaluate the accuracy of the tracker. It compares the set of estimated vessel positions to the set of true vessel positions at every scan. GOSPA pairs each true vessel with at most one estimate. This is done by solving an optimal assignment problem. The metric then penalizes distance between matched vessels. True vessels left without an estimate are reported as a missed target and estimates left without a true target is a false track. Both cost a fixed penalty. This splits GOSPA into localization cost and association cost. Localization cost is reported as RMSE for matched vessels while unmatched vessels are reported as missed or false.
+We use the generalized optimal sub-pattern assignment (GOSPA) metric \cite{gospa} to evaluate the accuracy of the tracker. It compares the set of estimated vessel positions to the set of true vessel positions at every scan. GOSPA pairs each true vessel with at most one estimate. This is done by solving an optimal assignment problem. The metric then penalizes distance between matched vessels. True vessels left without an estimate are reported as a missed target and estimates left without a true target are false tracks. Both cost a fixed penalty. This splits GOSPA into localization cost and association cost. Localization cost is reported as RMSE for matched vessels while unmatched vessels are reported as missed or false.
 \medskip
 
-GOSPA has three parameters. The cutoff $c$ is the largest distance at which a vessel and an estimate can count as a pair. If they are further apart, they count as one missed vessel and one false estimate. We use $c = 1000$~m. This is about $3.3\sigma$ of the sensor, so a tracked vessel is almost never counted as missed. The second parameter is $p$. It is similar to the $p$-norm and sets how components are weighed relative to each other. With $p = 2$ the localization part is a sum of squared errors. The parameter $\alpha$, between 0 and 2, sets the penalty for each missed vessel or false estimate. We use $\alpha = 2$, for which a missed vessel and a false estimate together costs the same as a pair at the cutoff. GOSPA grows with the number of vessels, so we only compare it between runs on the same scene. We leave out the warm-up scans for scoring.
+GOSPA has three parameters. The cutoff $c$ is the largest distance at which a vessel and an estimate can count as a pair. If they are further apart, they count as one missed vessel and one false estimate. We use $c = 1000$~m. This is about $3.3\sigma$ of the sensor, so a tracked vessel is almost never counted as missed. The second parameter is $p$. It is similar to the $p$-norm and sets how components are weighed relative to each other. With $p = 2$ the localization part is a sum of squared errors. The parameter $\alpha$, between 0 and 2, sets the penalty for each missed vessel or false estimate. We use $\alpha = 2$, for which a missed vessel and a false estimate together cost the same as a pair at the cutoff. GOSPA grows with the number of vessels, so we only compare it between runs on the same scene. We leave out the warm-up scans for scoring. The missed share is the number of missed vessels divided by the number of true vessels in the field of view. The false share is the number of false estimates divided by the same number. RMSE is over the matched pairs.
 \medskip
 
 % The equation, left out of the text (2026-12-11, author: GOSPA in words only). Rahmathullah et al. 2017,
@@ -73,7 +73,7 @@ GOSPA has three parameters. The cutoff $c$ is the largest distance at which a ve
 % |Y|-|gamma| false (Section II-B). A pair farther apart than c costs d^p > c^p, more than leaving both unpaired
 % (2 * c^p/2), so the minimum never uses it.
 
-GOSPA is scored one scan at a time and does not see whether a vessel keeps its track over time. We therefore use separate metrics for evaluating track continuity (\autoref{tab:exp-continuity}). We use the same sticky matching as in CLEAR-MOT \cite{clear_mot}, where a vessel-estimate pair is kept if they are still within the distance $c$. This keeps close calls from being evaluated as bad continuity. The remaining vessels are matched by GOSPA's assignment.
+GOSPA is scored one scan at a time and does not see whether a vessel keeps its track over time. We therefore use separate metrics for evaluating track continuity (\autoref{tab:exp-continuity}). We use the same sticky matching as in CLEAR-MOT \cite{clear_mot}, where a vessel-estimate pair is kept if they are still within the distance $c$. This keeps close calls from being evaluated as bad continuity. The remaining vessels are matched by GOSPA's assignment. ID switches are counted over the scored scans and reported per 1000 vessel-scans in the field of view. Purity is computed per track and averaged over the tracks.
 \medskip
 
 \begin{table}[htbp]
@@ -112,7 +112,7 @@ Setting & Value & Note \\
 \midrule
 Sensor & EO, $\sigma = 300$~m, $P_{\mathrm{D}} = 0.9$ & Within realistic bounds. Not the focus of the study. \\
 \addlinespace
-Clutter rate & $10^{-9}$~m$^{-2}$ & The sensors we are simulating generally have low clutter rate \\ % source: method.md s2
+Clutter rate & $10^{-9}$~m$^{-2}$ & Low clutter as the default; $10^{-8}$ and $10^{-7}$ in the scale runs \\ % source: method.md s2
 \addlinespace
 Scans & 50 at 120~s intervals & Two minutes is a good baseline which the tracker should be able to handle \\
 \addlinespace
@@ -140,7 +140,7 @@ GOSPA & $p = 2$, $\alpha = 2$, $c = 1000$~m & Section~\ref{sec:exp-scoring} \\
 \subsection{Sets of runs}
 \label{sec:exp-runs}
 
-\autoref{tab:exp-runs} show an overview of all the experiments that we ran. \autoref{tab:exp-versions} defines the shorthand for the different versions of the PMBM that were compared.
+\autoref{tab:exp-runs} shows an overview of all the experiments that we ran. \autoref{tab:exp-versions} defines the shorthand for the different versions of the PMBM that were compared.
 \medskip
 
 The geometry runs compare the N-vector tracker (N) with a planar baseline (B). The baseline uses the same local North-East frame as described in \autoref{sec:impl-nvector}, but with one anchor fixed at the center of the field of view for the whole run. The tracker then runs the standard linear CV prediction  of \autoref{sec:model-this-work} in that plane.
@@ -155,9 +155,9 @@ The geometry runs compare the N-vector tracker (N) with a planar baseline (B). T
 Version & Change \\
 \midrule
 O & The 2024 implementation \cite{ais_imm_pmbm} with two one-line fixes so that it runs on today's data. \\
-S & All speed-ups excluding clustering and recycling (Appendix~\ref{app:speedups}); Still one list of global hypotheses. \\
-C & Clustering (Section~\ref{sec:impl-clustering}), without recycling \\
-R & Recycling (Section~\ref{sec:impl-recycling}): the tracker of every other run \\
+S & Unclustered: the tracker of this work without clustering and recycling. This means it carries only one list of global hypotheses. \\
+C & Clustered: S with clustering (Section~\ref{sec:impl-clustering}), without recycling \\
+R & Clustered + recycling: C with recycling (Section~\ref{sec:impl-recycling}); the tracker of every other run \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -176,13 +176,13 @@ Tracker improvement (\textit{Scale}) & What does each change to the code buy in 
 \addlinespace
 Single scan profile (\textit{Scale}) & Where does the time go each scan? & The scale runs' points (R); C at 50~km, $10^{-9}$, $10^{-8}$, $10^{-7}$; S at 50~km, $10^{-9}$ & As the scale runs; 12 scans; phase timers & 1 & 14 & \ref{sec:res-phases} \\
 \addlinespace
-Revisit time (\textit{Continuity}, \textit{Scale}, \textit{Geometry}) & Does the tracker degrade with revisit time? Does the geometry matter there? & Revisit 120, 300, 600, 900~s, number of scans & Skagerrak, Stad; total time 240~min; both geometries & 5 & 40 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
+Revisit time (\textit{Continuity}, \textit{Scale}, \textit{Geometry}) & Does the tracker degrade with revisit time? Does the geometry matter there? & Revisit 120, 300, 600, 900~s, number of scans & Skagerrak, Stad; total time 240~min; both geometries; warm-up 5 scans & 5 & 80 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
 \addlinespace
-N-vector (\textit{Geometry}, \textit{Scale}, \textit{Continuity}) & Big scale, large revisit time to make the geometry matter. & Revisit 300, 900, 1800~s & Mid-coast; 8~h; both geometries & 3 & 9 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
+N-vector (\textit{Geometry}, \textit{Scale}, \textit{Continuity}) & Big scale, large revisit time to make the geometry matter. & Revisit 300, 900, 1800~s & Mid-coast; 8~h; both geometries; warm-up 5 scans & 3 & 18 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
 \addlinespace
 Stationary filter off & Is it right to leave the moored vessels out? & Moored vessels kept & Bergen, Ålesund, Stad & 5 & 15 & \ref{sec:res-moored} \\
 \addlinespace
-Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows & -- & 5 & 40 & \ref{sec:res-estimates} \\
+Different scenes (\textit{Continuity}) & Gather varied data for both quantitative and qualitative evaluation & The eight windows other than Mid-coast & -- & 5 & 40 & \ref{sec:res-estimates} \\
 \bottomrule
 \end{tabularx}
 
