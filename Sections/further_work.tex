@@ -5,34 +5,23 @@
 This chapter lists the possible future work that follows from the discussion. The first two sections are aimed at the two ways the tracker lost track identity in \autoref{sec:disc-continuity}. These are long revisit times and dense scenes. We also propose improvements to the simulator, sensors and run time, along with further comparisons between N-vector and the planar baseline.
 \medskip
 
-\subsection{Long revisit times}
-\label{sec:fw-revisit}
-
-Long revisit times remain the main open problem for the tracker. \autoref{sec:disc-continuity} proposed two remedies: better prediction and more frequent updates. For prediction, we propose two ways to proceed. Over longer horizons, AIS data can be used to train learned predictors \cite{long_term_pred_trans, long_term_pred_rec}, as mentioned in \autoref{sec:anatomy}. The CV model could alternatively be combined with a coordinated turn mode in an IMM \cite{imm}, which would also handle ferries that turn around before the next measurement arrives. To make this work over large timescales it would probably need to be combined with more frequent measurements.
+Long revisit times remain the main open problem for the tracker. \autoref{sec:disc-continuity} proposed two remedies: better prediction and more frequent updates. For prediction, we propose two ways to proceed. Over longer horizons, AIS data can be used to train learned predictors \cite{long_term_pred_trans, long_term_pred_rec}, as mentioned in \autoref{sec:anatomy}. The CV model could alternatively be combined with a coordinated turn mode in an IMM \cite{imm}. To make this work over large timescales it would probably need to be combined with more frequent measurements.
 \medskip
 
 While only cooperative, AIS data is readily available and offers frequent measurements on a large portion of vessels. The original tracker \cite{ais_imm_pmbm} already incorporates AIS as a measurement, making this a short step. AIS would then cover the cooperative vessels with frequent and accurate positions, and leave non-cooperative vessels for the satellite sensors. The question then becomes whether the tracker can follow those vessels at long revisit times.
-
-\subsection{Identity in dense scenes}
-\label{sec:fw-identity}
+\medskip
 
 In dense scenes, identity is lost because vessels lie closer together than the measurement noise (\autoref{sec:disc-continuity}) and position alone cannot tell them apart. Image-based sensors such as EO and SAR can also give additional features such as the size and color of a detection. Adding these to the state would give the association more to go on than just distance. AIS also provides identities through MMSI, making it a possible solution in the dense scenes as well. 
+\medskip
 
-\subsection{Sensor realism}
-\label{sec:fw-sensors}
-
-The sensor model tested in this work is quite simple. It can be improved in multiple ways to better align with the sensors we are modelling and to support multiple and moving field of views. Firstly, $\PD$ should depend on the state, with $\PD = 0$ outside the sensor's field of view. With a constant $\PD$, tracks of vessels that leave the field of view die slowly. This is a prerequisite to testing several different sensors with moving field of views. Secondly, the single Gaussian birth at the center puts most of its probability mass there, while vessels enter at the edge. A uniform birth over the field of view would match this better.
+The sensor model tested in this work is quite simple. It can be improved in multiple ways to better align with the sensors we are modelling and to support multiple and moving fields of view. Firstly, $\PD$ should depend on the state, with $\PD = 0$ outside the sensor's field of view. With a constant $\PD$, every scan a vessel spends outside the field of view counts as a missed detection, and its track ends after a few scans. That is right for a vessel that has left a fixed area, but with partial or moving coverage, a track outside the current view should not be penalized for misses that could not have happened. This is therefore a prerequisite to testing several different sensors with moving fields of view. Secondly, the single Gaussian birth at the center puts most of its probability mass there, while vessels enter at the edge. A uniform birth over the field of view would match this better.
 \medskip
 
 The tracker should also be tested with a mismatched model, where the parameters are estimated rather than given. This would show how much of the performance in \autoref{sec:results} depends on the matched model. Another possibility is to test the tracker on real satellite-sensor data, taking a step towards real settings.
-
-\subsection{Geometry at scale}
-\label{sec:fw-geometry}
+\medskip
 
 In \autoref{sec:disc-geometry} we argued that the N-vector geometry should pay off over larger areas. Once the tracker supports several moving fields of view this can be tested by using multiple sensors at distant locations. The comparison between N-vector and a planar baseline could then be repeated in that setting.
+\medskip
 
-\subsection{Run time}
-\label{sec:fw-runtime}
-
-Throughout the development, the tracker has been through multiple run-time profiles, measuring where inefficiencies remain. Some potential speed-up that do not change result remain. At long revisit times, about 45\,\% of Murty's time goes to copying sub-matrices, which can be avoided by masking entries in place. At shorter revisit times the largest gain would come from vectorizing the per-leaf work, child creation and prediction. Another approach to run time was suggested in \autoref{sec:disc-scale}. This was a scheme where the tracker chooses its reductions at run time, from a time budget and the probability mass each would discard.
+Throughout the development, the tracker has been through multiple run-time profiles, measuring where inefficiencies remain. Some speed-ups that do not change the results remain. At long revisit times, about 45\,\% of Murty's time goes to copying sub-matrices, which can be avoided by masking entries in place. At shorter revisit times the largest gain would come from vectorizing the per-leaf work, child creation and prediction. Another approach to run time was suggested in \autoref{sec:disc-scale}. This was a scheme where the tracker chooses its reductions at run time, from a time budget and the probability mass each would discard.
  % FUTURE_WORK.md 1.1-1.3; gains are estimates, not measured
