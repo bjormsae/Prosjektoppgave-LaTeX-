@@ -23,7 +23,7 @@ This chapter gives an overview of the PMBM filter. We will start by defining the
 \end{figure}
 
 \subsection{PMBM density}
-The PMBM density is a union of two independent random finite sets: one Poisson point process (PPP) and one multi-Bernoulli mixture (MBM). The PPP is used for modeling new targets, the dynamics of targets not yet observed and targets forgotten by the MBM. We will come back to the last point when discussing the reduction step. The multi-Bernoulli (\textbf{MB}M) models targets we have observed at least once, their probability of existence and their state, given they exist. The mixture (MB\textbf{M}) handles uncertainty in measurement origin by considering multiple global hypotheses. \autoref{eq:pmbm} shows the factorization into the independent PPP and MBM densities. The sum goes over the disjoint union of undetected ($\mathbf{x}^u_k$) and detected ($\mathbf{x}^d_k$) target sets. That is, we sum over each possible combination of assignments of targets ($\mathbf{x}_k$), into undetected or detected targets.
+The PMBM density is a union of two independent random finite sets: one Poisson point process (PPP) and one multi-Bernoulli mixture (MBM). The PPP is used for modeling new targets, the dynamics of targets not yet observed and targets forgotten by the MBM. We will come back to the last point when discussing the reduction step. The multi-Bernoulli part (\textbf{MB}M) models targets we have observed at least once, their probability of existence and their state, given they exist. The mixture part (MB\textbf{M}) handles uncertainty in measurement origin by considering multiple global hypotheses. Equation~\eqref{eq:pmbm} shows the factorization into the independent PPP and MBM densities. The sum goes over the disjoint union of undetected ($\mathbf{x}^u_k$) and detected ($\mathbf{x}^d_k$) target sets. That is, we sum over each possible combination of assignments of targets ($\mathbf{x}_k$), into undetected or detected targets.
 
 \begin{equation}
   \mathcal{PMBM}_{k|k}(\mathbf{x}_k) = \sum_{\mathbf{x}^u_k \uplus \mathbf{x}^d_k = \mathbf{x}_k} \mathcal{P}_{k|k}(\mathbf{x}^u_k)\, \mathcal{MBM}_{k|k}(\mathbf{x}^d_k),
@@ -32,7 +32,7 @@ The PMBM density is a union of two independent random finite sets: one Poisson p
 \medskip
 
 \subsubsection{Birth and undetected Poisson point process}
-\autoref{eq:ppp} shows the set density of the PPP. $\lambda^u_{k|k}(x)$ is the Poisson intensity, which tells us where we expect new or undetected targets. It is normal to parameterize the Poisson intensity by Gaussian mixtures. One for the undetected targets, as shown in \autoref{eq:ppp_gm}, and one for the birth process, similar, but not repeated.
+Equation~\eqref{eq:ppp} shows the set density of the PPP. $\lambda^u_{k|k}(x)$ is the Poisson intensity, which tells us where we expect new or undetected targets. It is normal to parameterize the Poisson intensity by Gaussian mixtures. One for the undetected targets, as shown in \eqref{eq:ppp_gm}, and one for the birth process, similar, but not repeated.
 
 \begin{equation}
   \mathcal{P}_{k|k}(\mathbf{x}^u_k) = e^{-\int \lambda^u_{k|k}(x)\,\mathrm{d}x} \prod_{x \in \mathbf{x}^u_k} \lambda^u_{k|k}(x),
@@ -50,11 +50,11 @@ The expected number of targets can be found by integrating the intensity over th
     \int \lambda^u_{k|k}(x)\,\mathrm{d}x = \sum_{h} w^{u,h}_{k|k}
 \end{equation*}
 
-This means that the Gaussian mixture does not have to be a pdf, where the weights sum to one. Another common parameterization of the birth process, is to make it uniform inside the FOV. The Gaussian-mixture recursion is then no longer exact, since the product of a uniform intensity and a Gaussian likelihood is a truncated Gaussian. However, when the surveillance region is large compared to the measurement noise the truncation is negligible and the result is well approximated by a Gaussian.
+This means that the Gaussian mixture does not have to be a pdf, where the weights sum to one. Another common parameterization of the birth process, is to make it uniform inside the field of view (FOV). The Gaussian-mixture recursion is then no longer exact, since the product of a uniform intensity and a Gaussian likelihood is a truncated Gaussian. However, when the surveillance region is large compared to the measurement noise the truncation is negligible and the result is well approximated by a Gaussian.
 \medskip
 
 \subsubsection{The multi-Bernoulli mixture}
-The MBM holds different hypotheses of states for the detected targets. Multiple hypotheses are needed because of ambiguity of measurement to target association. Also, a target being detected does not mean that it is guaranteed to actually exist, which is handled by the existence probabilities. The MBM set density is shown in \autoref{eq:mbm}, where $\mathcal{A}_{k|k}$ is the set of global hypotheses and $w^{a}_{k|k}$ is the weight of said hypotheses. Each global hypothesis weight is proportional to a product of local hypotheses weights and the weight of global hypotheses must sum to one (\autoref{eq:weights}). Just as in \autoref{eq:pmbm}, each global hypothesis is a union of independent Bernoulli random finite sets. This yields the same ``sum of combinations'' formula, but with $n$ sets instead of two.
+The MBM holds different hypotheses of states for the detected targets. Multiple hypotheses are needed because of ambiguity of measurement to target association. Also, a target being detected does not mean that it is guaranteed to actually exist, which is handled by the existence probabilities. The MBM set density is shown in \eqref{eq:mbm}, where $\mathcal{A}_{k|k}$ is the set of global hypotheses and $w^{a}_{k|k}$ is the weight of said hypotheses. Each global hypothesis weight is proportional to a product of local hypothesis weights and the weight of global hypotheses must sum to one \eqref{eq:weights}. Just as in \eqref{eq:pmbm}, each global hypothesis is a union of independent Bernoulli random finite sets. This yields the same ``sum of combinations'' formula, but with $n$ sets instead of two.
 
 \begin{equation}
   \mathcal{MBM}_{k|k}(\mathbf{x}^d_k) = \sum_{a \in \mathcal{A}_{k|k}} w^{a}_{k|k} \sum_{\mathbf{x}^1 \uplus \cdots \uplus \mathbf{x}^{n} = \mathbf{x}^d_k} \prod_{i=1}^{n} \mathcal{B}^{i,a^i}_{k|k}(\mathbf{x}^i), 
@@ -68,7 +68,7 @@ The MBM holds different hypotheses of states for the detected targets. Multiple 
   \label{eq:weights}
 \end{equation}
 
-The Bernoulli densities are shown in \autoref{eq:bernoulli}. Within each local hypothesis $a^i$, the target either exists or does not exist. This is handled by that specific targets existence probability within the local hypothesis ($r^{i,a^i}_{k|k}$). Given a target exists, it is distributed according to $p^{i,a^i}_{k|k}(x)$, within the specific local hypothesis.
+The Bernoulli densities are shown in \eqref{eq:bernoulli}. Within each local hypothesis $a^i$, the target either exists or does not exist. This is handled by that target's existence probability within the local hypothesis ($r^{i,a^i}_{k|k}$). Given a target exists, it is distributed according to $p^{i,a^i}_{k|k}(x)$, within the specific local hypothesis.
 
 \begin{equation}
   \mathcal{B}^{i,a^i}_{k|k}(\mathbf{x}) =
@@ -88,7 +88,7 @@ The PMBM prediction follows from the model assumptions outlined in the problem f
 \medskip
 
 \subsubsection{PPP prediction}
-As seen in \autoref{eq:pred_ppp}, PPP prediction consists of predicting the undetected targets and adding the birth density. Since targets are not guaranteed to survive until new measurements arrive, $\PS$ enters the Chapman-Kolmogorov integral.
+As seen in \eqref{eq:pred_ppp}, PPP prediction consists of predicting the undetected targets and adding the birth density. Since targets are not guaranteed to survive until new measurements arrive, $\PS$ enters the Chapman-Kolmogorov integral.
 
 \begin{equation}
   \lambda^u_{k|k-1}(x_k) = \lambda^b_k(x_k)
@@ -96,7 +96,7 @@ As seen in \autoref{eq:pred_ppp}, PPP prediction consists of predicting the unde
   \label{eq:pred_ppp}
 \end{equation}
 
-Applying the linear Gaussian motion model and assuming constant $\PS$ gives the predicted density shown in \autoref{eq:lg_ppp_pred}. Each of the ${H_{k-1|k-1}}$ undetected components is predicted by the standard Kalman filter prediction and their weights are multiplied by the probability of survival. 
+Applying the linear Gaussian motion model and assuming constant $\PS$ gives the predicted density shown in \eqref{eq:lg_ppp_pred}. Each of the ${H_{k-1|k-1}}$ undetected components is predicted by the standard Kalman filter prediction and their weights are multiplied by the probability of survival. 
 
 \begin{equation}
 \begin{split}
@@ -109,7 +109,7 @@ Applying the linear Gaussian motion model and assuming constant $\PS$ gives the 
 \end{equation}
 
 \subsubsection{MBM prediction}
-MBM prediction follows the same model assumptions as the PPP. This means each Bernoulli can be predicted independently, shown in \autoref{eq:pred_w} through \ref{eq:pred_p}. Notice the normalization constant in \autoref{eq:pred_p} being the same integral as in \autoref{eq:pred_r}. The weights are unchanged through the prediction. This makes sense since only new measurements can give information about which previous associations are more likely. 
+MBM prediction follows the same model assumptions as the PPP. This means each Bernoulli can be predicted independently, shown in \eqref{eq:pred_w} through \eqref{eq:pred_p}. Notice the normalization constant in \eqref{eq:pred_p} being the same integral as in \eqref{eq:pred_r}. The weights are unchanged through the prediction. This makes sense since only new measurements can give information about which previous associations are more likely. 
 
 \begin{align}
   w^{i,a^i}_{k|k-1} &= w^{i,a^i}_{k-1|k-1}, \label{eq:pred_w} \\
@@ -138,11 +138,11 @@ When applying linear Gaussian and constant $\PS$ assumptions, the integral simpl
 Having used birth, survival and a motion model to predict in the absence of measurement, we will now move on to inference from measurements. \autoref{fig:pmbm_flow} introduces the vocabulary for the section: detections and missed detections. This is also the way hypotheses evolve, as each measurement can come from an existing target, a new target or clutter. The updates outlined in this section are the single-target updates given some data association. How these relate to data association and global hypotheses is outlined in \autoref{sec:pmbm-da}.
 \medskip
 
-To limit the number of new hypotheses generated, gating must be performed to discard very unlikely measurement $\leftrightarrow$ target combinations. This is a prerequisite to the update, so only gated measurements will be used in each specific update.
+To limit the number of new hypotheses generated, gating is usually performed to discard very unlikely measurement $\leftrightarrow$ target combinations. Only gated measurements are then used in each specific update.
 \medskip
 
 \subsubsection{PPP update: Missed detection}
-The probability of detection ($\PD$) splits the PPP into undetected and detected hypotheses. To reflect the missed detection hypotheses, each component of the intensity is scaled by the probability of missed detection (\autoref{eq:upd_ppp_md}). This is done for each component, regardless of whether it gated any measurements. The logic behind this is that the hypotheses covering detected targets are handled by the new Bernoullis described next.
+The probability of detection ($\PD$) splits the PPP into undetected and detected hypotheses. To reflect the missed detection hypotheses, each component of the intensity is scaled by the probability of missed detection \eqref{eq:upd_ppp_md}. This is done for each component, regardless of whether it gated any measurements. The logic behind this is that the hypotheses covering detected targets are handled by the new Bernoullis described next.
 
 \begin{equation}
   \lambda^u_{k|k}(x) = \big(1 - \PD(x)\big)\, \lambda^u_{k|k-1}(x).
@@ -159,7 +159,7 @@ Assuming constant $\PD$, only the weights of the Gaussian mixture change. The me
 \medskip
 
 \subsubsection{PPP update: Detected (new target)}
-Every measurement $z^j_k$ may be from a new target and thanks to the undetected PPP, we already have a prior for this target. For each measurement we create a Bernoulli with two local hypotheses. In $a^i = 1$, $z^j_k$ is associated to a previously detected target, and the new target therefore does not exist. Since a global hypothesis consists of picking a local hypothesis for each Bernoulli, this option must also be included (\autoref{eq:upd_ppp_d_none}). The second hypothesis, $a^i = 2$, covers the scenario where $z^j_k$ originates from either clutter or a new target. The uncertainty of origin is captured in the existence probability, as can be seen in \autoref{eq:upd_ppp_d_r}.
+Every measurement $z^j_k$ may be from a new target and thanks to the undetected PPP, we already have a prior for this target. For each measurement we create a Bernoulli with two local hypotheses. In $a^i = 1$, $z^j_k$ is associated to a previously detected target, and the new target therefore does not exist. Since a global hypothesis consists of picking a local hypothesis for each Bernoulli, this option must also be included \eqref{eq:upd_ppp_d_none}. The second hypothesis, $a^i = 2$, covers the scenario where $z^j_k$ originates from either clutter or a new target. The uncertainty of origin is captured in the existence probability, as can be seen in \eqref{eq:upd_ppp_d_r}.
 
 \begin{align}
   w^{i,1}_{k|k} &= 1, \qquad r^{i,1}_{k|k} = 0, \label{eq:upd_ppp_d_none}\\
@@ -183,14 +183,14 @@ Using constant $\PD$, linear Gaussian assumptions, and the measurement model $h(
   \tilde P^{h}_k &= \big(I - K^{u,h}_k H\big) P^{u,h}_{k|k-1}.
 \end{align*}
 
-The likelihood in \autoref{eq:upd_ppp_d_e} now becomes a weighted sum over the gated components. The weight and existence probability are the same as in \autoref{eq:upd_ppp_d_w} and \autoref{eq:upd_ppp_d_r}, but using this measurement likelihood instead.
+The likelihood in \eqref{eq:upd_ppp_d_e} now becomes a weighted sum over the gated components. The weight and existence probability are the same as in \eqref{eq:upd_ppp_d_w} and \eqref{eq:upd_ppp_d_r}, but using this measurement likelihood instead.
 
 \begin{equation*}
   e^j_k = \PD \sum_{h \in \mathcal{H}^j} w^{u,h}_{k|k-1}\,
     \mathcal{N}\big(z^j_k;\, \hat z^{u,h}_{k|k-1},\, S^{u,h}_k\big).
 \end{equation*}
 
-The posterior density in \autoref{eq:upd_ppp_d_p} is now a Gaussian mixture with weights $\beta^{h,j}_k$. Each mixture component comes from a PPP component which gated the measurement. For complexity reasons, we would like to have a single Gaussian represent the new target. Moment matching is therefore performed to reduce the mixture to a single Gaussian.
+The posterior density in \eqref{eq:upd_ppp_d_p} is now a Gaussian mixture with weights $\beta^{h,j}_k$. Each mixture component comes from a PPP component which gated the measurement. For complexity reasons, we would like to have a single Gaussian represent the new target. Moment matching is therefore performed to reduce the mixture to a single Gaussian.
 
 \begin{align*}
   \beta^{h,j}_k &= \frac{\PD\, w^{u,h}_{k|k-1}\,
@@ -203,7 +203,7 @@ The posterior density in \autoref{eq:upd_ppp_d_p} is now a Gaussian mixture with
 \medskip
 
 \subsubsection{MBM update: Missed detection}
-All local hypotheses $a^i$ need to create a missed detection hypothesis, denoted $(a^i, 0)$. The reason is that all measurements can be generated by either new or other existing targets no matter how many measurements a hypothesis gates. \autoref{eq:upd_mbm_md_w} to \ref{eq:upd_mbm_md_p} show the updated parameters. Notice that in the absence of measurements, information can only be gained from $\PD(x)$. 
+All local hypotheses $a^i$ need to create a missed detection hypothesis, denoted $(a^i, 0)$. The reason is that all measurements can be generated by either new or other existing targets no matter how many measurements a hypothesis gates. Equations~\eqref{eq:upd_mbm_md_w} to \eqref{eq:upd_mbm_md_p} show the updated parameters. Notice that in the absence of measurements, information can only be gained from $\PD(x)$. 
 
 \begin{align}
   w^{i,(a^i,0)}_{k|k} &= w^{i,a^i}_{k|k-1}
@@ -256,16 +256,16 @@ Under linear Gaussian assumptions and constant $\PD$, this is a standard Kalman 
 % Rule: Section sec:families and fig:hyprep already explain track trees, HO versus TO and the hybrid;
 % Section sec:anatomy-da explains Murty, its O(kn^3) cost and Gibbs sampling. Refer back, do not repeat.
 % Here: how the PMBM's own parameters map onto that structure, and the assignment problem the PMBM gives.
-\autoref{sec:pmbm-update} gave the new local hypotheses of each track. This includes one per gated measurement, one for missed detection and a new target hypothesis. In this section we outline how data association is solved in the PMBM and how local hypotheses are formed into global hypotheses.
+\autoref{sec:pmbm-update} gave the new local hypotheses. Each existing track gets one per gated measurement and one for missed detection, while each measurement starts a new Bernoulli that holds the new-target hypothesis. In this section we outline how data association is solved in the PMBM and how local hypotheses are formed into global hypotheses.
 \medskip
 
-The split into local and global hypotheses reflects a track oriented structure. This follows the algorithm described by \textcite{garcia_2018_pmbm} and is a good choice given the benefits discussed in \autoref{sec:families}. Local hypotheses (Bernoullis) form tracks by building track trees that branch deeper for every scan. In the PMBM, each tree's root is a measurement, since every measurement starts a new track. This gives each track a natural identity, which was part of the problem mentioned in \autoref{sec:anatomy-identity}. 
+The split into local and global hypotheses reflects a track-oriented structure. This follows the algorithm described by \textcite{garcia_2018_pmbm} and is a good choice given the benefits discussed in \autoref{sec:families}. Local hypotheses (Bernoullis) form tracks by building track trees that branch deeper for every scan. In the PMBM, each tree's root is a measurement, since every measurement starts a new track. This gives each track a natural identity, which was part of the problem mentioned in \autoref{sec:anatomy-identity}. 
 \medskip
 
-Global hypotheses are formed by selecting one leaf node per track tree. The weight of a valid global hypothesis is the product of the weights of its leaves, normalized over all global hypotheses (\autoref{eq:weights}). However, not all combinations constitute a valid hypothesis. Every measurement must be assigned to exactly one track and no measurement can be left out. This is one place where the PMBM differs from MHT. In the PMBM formulation of \textcite{garcia_2018_pmbm}, there is no explicit association hypothesis that the measurement is clutter. Instead, the measurement is assigned to a new track, whose existence probability is adjusted by the likelihood that the measurement is clutter (\autoref{eq:upd_ppp_d_r}).
+Global hypotheses are formed by selecting one leaf node per track tree. The weight of a valid global hypothesis is the product of the weights of its leaves, normalized over all global hypotheses \eqref{eq:weights}. However, not all combinations constitute a valid hypothesis. Every measurement must be assigned to exactly one track and no measurement can be left out. This is one place where the PMBM differs from MHT. In the PMBM formulation of \textcite{garcia_2018_pmbm}, there is no explicit association hypothesis that the measurement is clutter. Instead, the measurement is assigned to a new track, whose existence probability is adjusted by the likelihood that the measurement is clutter \eqref{eq:upd_ppp_d_r}.
 \medskip
 
-The PMBM finds the best new global hypotheses by formulating the assignment problem. This is the HO-TO-hybrid described in \autoref{sec:families}, where storage is TO while the assignment problem is solved for a single scan as in HO. The assignment problem is solved by Murty's algorithm by constructing the following cost matrix \cite{garcia_2018_pmbm}.
+The PMBM finds the best new global hypotheses by formulating the assignment problem. This is the HO-TO hybrid described in \autoref{sec:families}, where storage is TO while the assignment problem is solved for a single scan as in HO. The assignment problem is solved by Murty's algorithm by constructing the following cost matrix \cite{garcia_2018_pmbm}.
 \begin{equation}
   C = -\big[\, \ln W_{\mathrm{ot}},\ \ln W_{\mathrm{nt}} \,\big],
   \label{eq:da_cost}
@@ -291,10 +291,10 @@ Murty's algorithm returns the $k$-best assignments, and we need to run the algor
 The PMBM is an algorithm that can make use of all the reductions mentioned in \autoref{sec:complexity}. This section will first list the reductions used by \textcite{garcia_2018_pmbm}. Then we explain how clustering and recycling can be added to the PMBM alongside other possible reductions.
 \medskip
 
-First we cover pruning. In the PPP, birth components are added every scan while undetected objects over time decay by $\PS$ in prediction (\autoref{eq:lg_ppp_pred}) and $1-\PD$ in update (\autoref{eq:upd_ppp_md}). We therefore simply discard components with weights below a threshold. In the MBM, global hypotheses beyond $N_h$ are discarded and weights renormalized. Then local Bernoullis with existence probabilities below a threshold are removed alongside Bernoullis that no global hypothesis references.
+First we cover pruning. In the PPP, birth components are added every scan while undetected objects over time decay by $\PS$ in prediction \eqref{eq:lg_ppp_pred} and $1-\PD$ in update \eqref{eq:upd_ppp_md}. We therefore simply discard components with weights below a threshold. In the MBM, global hypotheses beyond $N_h$ are discarded and weights renormalized. Then local Bernoullis with existence probabilities below a threshold are removed alongside Bernoullis that no global hypothesis references.
 \medskip
 
-Merging is partially used in the PMBM by moment matching Poisson component for new target initialization (\autoref{sec:pmbm-update}). While merging is nontrivial in the MBM, it could be used further in the PPP. With recycling or a birth intensity with a lot of components, the number of PPP components can quickly grow. Further merging of similar components could therefore be employed.
+Merging is partially used in the PMBM by moment matching Poisson components for new target initialization (\autoref{sec:pmbm-update}). While merging is nontrivial in the MBM, it could be used further in the PPP. With recycling or a birth intensity with a lot of components, the number of PPP components can quickly grow. Further merging of similar components could therefore be employed.
 
 \subsubsection{Recycling}
 
@@ -307,7 +307,7 @@ While not implemented in \textcite{garcia_2018_pmbm}, recycling fits perfectly i
 \label{sec:pmbm-clustering}
 % Rule: Section sec:complexity already introduces clustering (exact given the gates, clusters grow
 % through past ambiguity). Here only the PMBM-specific statement. Merge and split rules: Section sec:impl-clustering.
-Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmbm}, but it is a standard reduction of MHT \cite{reid_mht}. In \autoref{sec:complexity} we argued that track that do not share any measurement history or gate the same measurements can be treated independently. Formally this can be stated as the MBM factorizing into $L$ independent MBMs, one per cluster (\autoref{eq:mbm_clusters}).
+Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmbm}, but it is a standard reduction of MHT \cite{reid_mht}. In \autoref{sec:complexity} we argued that tracks that do not share any measurement history or gate the same measurements can be treated independently. Formally this can be stated as the MBM factorizing into $L$ independent MBMs, one per cluster \eqref{eq:mbm_clusters}.
 
 \begin{equation}
   \mathcal{MBM}_{k|k}(\mathbf{x}^d_k) = \sum_{\mathbf{x}^{1} \uplus \cdots \uplus \mathbf{x}^{L} = \mathbf{x}^d_k} \prod_{l=1}^{L} \mathcal{MBM}^{l}_{k|k}(\mathbf{x}^{l}),
@@ -316,20 +316,20 @@ Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmb
 where each cluster $l$ has its own global hypotheses and weights that sum to one. The Poisson intensity is shared by all clusters, since an undetected target can be detected anywhere.
 \medskip
 
-The benefit of clustering is twofold. Smaller cost matrices make Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster gives better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large scenes with well separated targets.
+The benefit of clustering is twofold. Smaller cost matrices make Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster give better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large scenes with well separated targets.
 
 % =====================================================================
-\subsection{Estimation}
+\subsection{Extracting multi-target estimates}
 \label{sec:pmbm-estimation}
 % Rule: Section sec:anatomy-identity already covers the general estimator choices, MOSPA, trajectory PMBM
 % and identity swaps. Here only the three estimators of garcia_2018_pmbm, Sec. VI, and identity.
-Estimation is discussed generally in \autoref{sec:anatomy-identity}. \textcite{garcia_2018_pmbm} outline and compare three estimators for the PMBM which we will relay here. All of them are based on picking a single global hypothesis and reporting the means of some of its Bernoullis.
+This section is about extracting a multi-target estimate from the whole PMBM. The problem includes deciding which targets to report and with which states. This is the problem discussed generally in \autoref{sec:anatomy-identity}. \textcite{garcia_2018_pmbm} outline and compare three estimators for the PMBM which we will relay here. All of them are based on picking a single global hypothesis and reporting the means of some of its Bernoullis.
 \medskip
 
 Estimator one picks the single most likely global hypothesis and reports Bernoullis with existence probabilities greater than some threshold $\Gamma_{\mathrm{e}}$. This is one of the estimators discussed in \autoref{sec:anatomy-identity} and the simplest to implement.
 \medskip
 
-Estimator two finds the MAP estimate for the number of targets $n^*$ from the cardinality distribution of the MBM. It then finds the global hypothesis which best explains exactly $n^*$ targets existing and reports the means of the $n^*$ most likely targets of this hypothesis.
+Estimator two finds the maximum a posteriori (MAP) estimate for the number of targets $n^*$ from the cardinality distribution of the MBM. It then finds the global hypothesis which best explains exactly $n^*$ targets existing and reports the means of the $n^*$ most likely targets of this hypothesis.
 \medskip
 
 Estimator three is similar to estimator one. It also picks a single global hypothesis, but reports the Bernoullis with $r \geq 0.5$. This is where existence becomes more likely than non-existence. Where it differs is how the hypothesis is chosen. Where estimator one picks the highest weight hypothesis, we here weigh existence up against the local hypothesis weights such that certain existence is rewarded.
