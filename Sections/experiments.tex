@@ -96,7 +96,7 @@ Purity & Share of a track's measurement updates from its majority vessel (from t
 \subsection{Defaults}
 \label{sec:exp-defaults}
 
-Tracker specific parameters are specified in \autoref{sec:impl-parameters} and were not altered throughout testing. The tracker uses the same measurement model parameters as the simulator in all experiments. The hardware used in the experiments was an \textit{M3 16GB MacBook Air} running \textit{macOS} 15.7.4 and \textit{Python} 3.11. All experiments involving timing of scans or functions were run sequentially as the only load on the machine. 
+Tracker specific parameters are specified in \autoref{sec:impl-parameters} and were not altered throughout testing. The tracker uses the same measurement model parameters as the simulator in all experiments. The hardware used in the experiments was an \textit{M3 16GB MacBook Air} running \textit{macOS} 15.7.4 and \textit{Python} 3.11. The tracker improvement runs had the machine to themselves. The other sets ran three at a time, so their run times compare only within a set. 
 \medskip
 
 The default values of the tracker runs are listed in \autoref{tab:exp-defaults}. Stationary vessels are filtered out before tracking. The reason is twofold: fewer vessels allow for running bigger tracking scenarios and dense harbors with close stationary vessels require a more accurate sensor model to provide an interesting tracking problem.
