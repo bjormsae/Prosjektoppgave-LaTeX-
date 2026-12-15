@@ -155,8 +155,8 @@ The geometry runs compare the N-vector tracker (N) with a planar baseline (B). T
 Version & Change \\
 \midrule
 O & The 2024 implementation \cite{ais_imm_pmbm} with two one-line fixes so that it runs on today's data. \\
-S & Unclustered: the tracker of this work without clustering and recycling. This means it carries only one list of global hypotheses. \\
-C & Clustered: S with clustering (Section~\ref{sec:impl-clustering}), without recycling \\
+U & Unclustered: the tracker of this work without clustering and recycling. This means it carries only one list of global hypotheses. \\
+C & Clustered: U with clustering (Section~\ref{sec:impl-clustering}), without recycling \\
 R & Clustered + recycling: C with recycling (Section~\ref{sec:impl-recycling}); the tracker of every other run \\
 \bottomrule
 \end{tabularx}
@@ -172,9 +172,9 @@ R & Clustered + recycling: C with recycling (Section~\ref{sec:impl-recycling}); 
 \toprule
 Answers & Motivation & Varies & Fixed & Seeds & Runs & Results \\
 \midrule
-Tracker improvement (\textit{Scale}) & What does each change to the code buy in run time and accuracy? & Radius: 12--200~km, clutter: $10^{-9}$, $10^{-8}$, $10^{-7}$, code version O, S, C, R (Table~\ref{tab:exp-versions}) & Bergen center; 30 scans; flat plane geometry; online only; stopping conditions$^a$ & 1 & 28 + 9 & \ref{sec:res-scale} \\
+Tracker improvement (\textit{Scale}) & What does each change to the code buy in run time and accuracy? & Radius: 12--200~km, clutter: $10^{-9}$, $10^{-8}$, $10^{-7}$, code version O, U, C, R (Table~\ref{tab:exp-versions}) & Bergen center; 30 scans; flat plane geometry; online only; stopping conditions$^a$ & 1 & 28 + 9 & \ref{sec:res-scale} \\
 \addlinespace
-Single scan profile (\textit{Scale}) & Where does the time go each scan? & The scale runs' points (R); C at 50~km, $10^{-9}$, $10^{-8}$, $10^{-7}$; S at 50~km, $10^{-9}$ & As the scale runs; 12 scans; phase timers & 1 & 14 & \ref{sec:res-phases} \\
+Single scan profile (\textit{Scale}) & Where does the time go each scan? & The scale runs' points (R); C at 50~km, $10^{-9}$, $10^{-8}$, $10^{-7}$; U at 50~km, $10^{-9}$ & As the scale runs; 12 scans; phase timers & 1 & 14 & \ref{sec:res-phases} \\
 \addlinespace
 Revisit time (\textit{Continuity}, \textit{Scale}, \textit{Geometry}) & Does the tracker degrade with revisit time? Does the geometry matter there? & Revisit 120, 300, 600, 900~s, number of scans & Skagerrak, Stad; total time 240~min; both geometries; warm-up 5 scans & 5 & 80 & \ref{sec:res-geometry}, \ref{sec:res-revisit} \\
 \addlinespace

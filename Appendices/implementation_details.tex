@@ -70,9 +70,9 @@ The sets of runs in \autoref{tab:exp-runs} are defined as campaigns in \texttt{i
 \toprule
 Set of runs & Command \\
 \midrule
-Tracker improvement (S, C, R) & \texttt{integration/run\_campaign.py --campaign study1 --workers 1} \\
+Tracker improvement (U, C, R) & \texttt{integration/run\_campaign.py --campaign study1 --workers 1} \\
 Tracker improvement (O) & On \texttt{original-2024}, in its own worktree: \texttt{replay/run\_points.py} on the \texttt{study1} output folder \\
-Single scan profile & \texttt{integration/profile\_scale.py --scenario bergen --exclude-stationary --interval 120 --radius R --clutter C}; add \texttt{--recycle 0} for C, \texttt{--stock --mode baseline} for S \\
+Single scan profile & \texttt{integration/profile\_scale.py --scenario bergen --exclude-stationary --interval 120 --radius R --clutter C}; add \texttt{--recycle 0} for C, \texttt{--stock} for U \\
 Revisit time & \texttt{integration/run\_campaign.py --campaign study3a --workers 3} \\
 N-vector (Mid-coast) & \texttt{integration/run\_campaign.py --campaign study3b --workers 1} \\
 Stationary filter off & \texttt{integration/run\_campaign.py --campaign study5 --workers 3} \\
