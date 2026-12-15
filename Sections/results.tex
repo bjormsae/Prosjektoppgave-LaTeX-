@@ -7,11 +7,11 @@ This chapter presents the results of \autoref{sec:experiments} ordered by the th
 \subsection{Scale}
 \label{sec:res-scale}
 
-How our tracker performs with respect to scale is tested two ways. First we compare our tracker with the original 2024 one, both on run time and accuracy. We use different versions of our tracker to evaluate the effect of clustering and recycling on increasingly larger and more cluttered scenes. We then analyze our tracker based on which parts of the tracking cycle takes the most time in different scenarios. Together these also show some of the limitations of the tracker.
+How our tracker performs with respect to scale is tested two ways. First we compare our tracker with the original 2024 one, both on run time and accuracy. We use different versions of our tracker to evaluate the effect of clustering and recycling on increasingly larger and more cluttered scenes. We then analyze our tracker based on which parts of the tracking cycle take the most time in different scenarios. Together these also show some of the limitations of the tracker.
 
 \subsubsection{Run time}
 
-We first look at the difference in run time between the tracker variants of \autoref{tab:exp-versions}. Comparing the original tracker (O), with our stock tracker (S), we see some significant improvements. At 12~km we measure a 12x speed up while at 100~km we measure a 38x speed up. Significant is also the reduced memory usage. Two of the runs by the original tracker ran out of memory and were stopped by the operating system. Comparing the stock tracker to the clustered (C), we see a noticeable speed-up after about 100 measurements. At 200~km we measure an 8.7x speed up. The clustered PMBM does however suffer if the clutter intensity is increased. At $10^{-8}$ 50~km, the clustered tracker runs about as fast as the stock one. This was partly the motivation for introducing recycling (R). Keep in mind that the recycled tracker also runs clustering.  We see that the recycled tracker runs about as fast as the clustered one on the lowest clutter intensity $10^{-9}$. However, it outperforms the clustered tracker on clutter rates above $10^{-9}$ and is the only tracker version to complete the entire test.
+We first look at the difference in run time between the tracker variants of \autoref{tab:exp-versions}. Comparing the original tracker (O) with our unclustered tracker (U), we see some significant improvements. At 12~km we measure a 12$\times$ speed-up while at 100~km we measure a 38$\times$ speed-up. Significant is also the reduced memory usage. Two of the runs by the original tracker ran out of memory and were stopped by the operating system. Comparing the unclustered tracker to the clustered (C), we see a noticeable speed-up after about 100 measurements. At 200~km we measure an 8.7$\times$ speed-up. The clustered PMBM does however suffer if the clutter intensity is increased. At $10^{-8}$ 50~km, the clustered tracker runs about as fast as the unclustered one. This was partly the motivation for introducing recycling (R). The recycled tracker (R) is the clustered tracker with recycling added, so it also runs clustering. We see that the recycled tracker runs about as fast as the clustered one on the lowest clutter intensity $10^{-9}$. However, it outperforms the clustered tracker on clutter rates above $10^{-9}$ and is the only tracker version to complete the entire test.
 
 \begin{table}[htbp]
 \centering
@@ -20,7 +20,7 @@ We first look at the difference in run time between the tracker variants of \aut
 \small
 \begin{tabular}{r l r r r r r r}
 \toprule
-Radius & Clutter [m$^{-2}$] & Meas. & Vessels & O & S & C & R \\
+Radius & Clutter [m$^{-2}$] & Meas. & Vessels & O & U & C & R \\
 \midrule
 12 km & $10^{-9}$ & 20 & 21 & 0.84 & 0.069 & 0.067 & 0.062 \\
 25 km & $10^{-9}$ & 38 & 40 & 1.97 & 0.093 & 0.109 & 0.129 \\
@@ -39,21 +39,21 @@ Radius & Clutter [m$^{-2}$] & Meas. & Vessels & O & S & C & R \\
 
 \smallskip
 \footnotesize
-$^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the operating system for lack of memory during the second scan. \\ $^c$ Median 1.9~s; one scan took 53~s. \\ $^d$ Projected over one hour: S at 118~s per scan after 8 scans, C at 171~s per scan after 6.
+$^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the operating system for lack of memory during the second scan. \\ $^c$ Median 1.9~s; one scan took 53~s. \\ $^d$ Projected over one hour: U at 118~s per scan after 8 scans, C at 171~s per scan after 6.
 \end{table}
 
-\autoref{fig:res-scale-time} shows the run time of all $10^{-9}$ clutter runs, plotted as a function of measurements per scan. We sort the runs by the tracker version and plot on logarithmic scales to fit them all. Comparing the lines of (O) and (S) versus (C) and (R), we see that the clustered versions seem to scale linearly with the number of measurement, while the non-clustered don't. Looking at \autoref{tab:res-ladder} we see that this only holds at the lowest clutter setting. Possible explanations for this are presented in \autoref{sec:res-phases}.
+\autoref{fig:res-scale-time} shows the run time of all $10^{-9}$ clutter runs, plotted as a function of measurements per scan. We sort the runs by the tracker version and plot on logarithmic scales to fit them all. Comparing the lines of (O) and (U) versus (C) and (R), we see that the clustered versions seem to scale linearly with the number of measurements, while the non-clustered don't. Looking at \autoref{tab:res-ladder} we see that this only holds at the lowest clutter setting. Possible explanations for this are presented in \autoref{sec:res-phases}.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.62\textwidth]{Images/res_scale_time.pdf}
+    \includegraphics[width=0.57\textwidth]{Images/res_scale_time.pdf}
     \caption{Same runs as \autoref{tab:res-ladder} with run time per scan against measurements per scan at clutter $10^{-9}$~m$^{-2}$. Both axes are logarithmic.}
     \label{fig:res-scale-time}
 \end{figure}
 
 \subsubsection{Accuracy}
 
-\autoref{tab:res-missed} shows missed target percentage of the same runs as \autoref{tab:res-ladder}. We use the missed target percentage to evaluate accuracy since GOSPA makes little sense when comparing different vessel counts. The table shows at least two interesting things. Firstly, clustering improves accuracy, especially for low clutter scenes. Apart from the outlier at 12~km, the clustered tracker performs better than the stock and original. The difference is greatest at the largest scenes. This makes sense, considering the stock tracker has to fit all ambiguities into a single list of 100 hypotheses. Secondly, the recycling also adds a lot in terms of accuracy. The tracker with clustering and recycling performs the best across the board, even at the lowest clutter scenes. The biggest difference between recycling and just clustering is however at the $10^{-8}$ intensity. The clustered tracker going from 24\,\% to 30\,\% missed, when the recycled tracker goes from 11\,\% to 9\,\%, indicates that the clustered tracker suffers from managing the size of groups (\autoref{sec:impl-clustering}) in cluttered environments. The recycled tracker does however have its limits, indicated by the results at $10^{-7}$.
+\autoref{tab:res-missed} shows missed target percentage of the same runs as \autoref{tab:res-ladder}. We use the missed target percentage to evaluate accuracy since GOSPA makes little sense when comparing different vessel counts. The table shows at least two interesting things. Firstly, clustering improves accuracy, especially for low clutter scenes. Apart from the outlier at 12~km, the clustered tracker performs better than the unclustered and original. The difference is greatest at the largest scenes. This makes sense, considering the unclustered tracker has to fit all ambiguities into a single list of 100 hypotheses. Secondly, recycling improves accuracy further. At $10^{-9}$ the tracker with clustering and recycling has the lowest missed share in every row, but the differences to the clustered tracker are small (0.2--1.7 percentage points) and come from a single seed. The clear difference between recycling and just clustering is at the $10^{-8}$ intensity. The clustered tracker goes from 24\,\% to 30\,\% missed, while the recycled tracker goes from 11\,\% to 9\,\%. We believe the clustered tracker suffers from the size of the groups (\autoref{sec:impl-clustering}) in cluttered environments. Clutter chains many clusters into one group, and the group must fit the ambiguity of all of them into 100 hypotheses, so the right hypotheses get cut. The recycled tracker does however have its limits, indicated by the results at $10^{-7}$.
 
 \begin{table}[htbp]
 \centering
@@ -62,7 +62,7 @@ $^a$ The second scan was still running after 10~min. \\ $^b$ Stopped by the oper
 \small
 \begin{tabular}{r l r r r r}
 \toprule
-Radius & Clutter [m$^{-2}$] & O & S & C & R \\
+Radius & Clutter [m$^{-2}$] & O & U & C & R \\
 \midrule
 12 km & $10^{-9}$ & 6.7 & 6.9 & 8.1 & 6.7 \\
 25 km & $10^{-9}$ & 5.9 & 6.0 & 5.9 & 5.7 \\
@@ -94,7 +94,7 @@ By timing the different function calls of the tracker we gain insight into where
 We see from \autoref{fig:res-phase-shares} that the runs at $10^{-9}$ clutter are quite similar. From the 12~km radius to the 200~km one, the tracker spends about the same share of time doing the same type of work. These are the same type of runs where the run time scales linearly (\autoref{fig:res-scale-time}), indicating that clustered tracker manages to effectively break the scene into independent problems. Moving on to the higher clutter cases of tracker R, we see that two phases begin increasing their share. These two are the Poisson components and the Murty algorithm. The increase in the Poisson phase indicates that the tracker is recycling an increased share of measurements. The relative decrease in ``children'' and ``predict'' further strengthens this claim. Between $10^{-8}$ and $10^{-7}$ clutter, there is an increase in the Murty-phase. The increase in measurement density gives larger group sizes and therefore larger association problems.
 \medskip
 
-The effect of recycling becomes clear when comparing the clustered tracker (C), with the clustered and recycling one (R). As the clutter rate is increased, we see that Murty dominates more and more for tracker C. The large amount of uniform clutter chains clusters into large groups at association time leading to Murty dominating. This shows up in run time, but also in accuracy (\autoref{tab:res-missed}). The cap of 100 hypotheses can potentially lead to large truncations when many clusters are merged. The discrepancy between R and C mainly shows up at higher clutter, as their $10^{-9}$ runs are similar. Here, the effect of clustering alone also shows when we compare with the stock tracker (S).
+The effect of recycling becomes clear when comparing the clustered tracker (C), with the clustered and recycling one (R). As the clutter rate is increased, we see that Murty dominates more and more for tracker C. The large amount of uniform clutter chains clusters into large groups at association time leading to Murty dominating. This shows up in run time, but also in accuracy (\autoref{tab:res-missed}). The cap of 100 hypotheses can potentially lead to large truncations when many clusters are merged. The discrepancy between R and C mainly shows up at higher clutter, as their $10^{-9}$ runs are similar. Here, the effect of clustering alone also shows when we compare with the unclustered tracker (U).
 
 % =====================================================================
 \subsection{Geometry}
@@ -104,7 +104,7 @@ We move on to evaluation of the N-vector geometry. This section looks at the dif
 
 \subsubsection{Windows of 35--40~km}
 
-To test the effect of varying revisit time, we first tested both geometries on the two smaller windows ``Stad'' (40~km) and ``Skagerrak'' (35~km). 2, 5, 10 and 15 minutes were tested, and the results with respect to continuity is covered in \autoref{sec:res-revisit}. In the case of geometry, the results showed no measurable difference between the two geometries. In 39 of the 40 runs, both geometries gave the same estimates, at most 18~cm apart. The single run that differed, had one association go differently, resulting in a difference in GOSPA of 2.7~m (0.16\,\%).
+To test the effect of varying revisit time, we first tested both geometries on the two smaller windows ``Stad'' (40~km) and ``Skagerrak'' (35~km). 2, 5, 10 and 15 minutes were tested, and the results with respect to continuity are covered in \autoref{sec:res-revisit}. In the case of geometry, the results showed no measurable difference between the two geometries. In 39 of the 40 pairs of runs, both geometries gave the same estimates, at most 18~cm apart. The single pair that differed had one association go differently, resulting in a difference in GOSPA of 2.7~m (0.16\,\%).
 
 \subsubsection{A 250~km window}
 
@@ -162,7 +162,7 @@ None of the experiments we ran managed to find cases where the geometry matters.
 \subsection{Moored vessels}
 \label{sec:res-moored}
 
-To see if the tracker's behavior differs if moored vessels are kept, we include one comparison. We compare with and without the stationary-filter across three windows. The results are summarized in \autoref{tab:res-moored}. Bergen shows the least difference between the runs. ``Missed'' and ``tracks/vessel'' remain about the same. The switching rate is worse when filtering is enabled, but with a sticky matching up to 1~km, it makes sense in very close harbors. The biggest difference shows up in track purity and run time. Run time is no surprise and part of the reason why we chose to filter by default. Purity is also the metric that consistently improves the most across all the windows. This is somewhat expected. The sensor standard deviation is 300~m, which means that we should not expect the tracker to be able to differentiate between closely spaced targets in a harbor. This means that vessels are updated with each other's measurements all the time and the metric loses parts of its value.
+To see if the tracker's behavior differs if moored vessels are kept, we include one comparison. We compare with and without the stationary-filter across three windows. The results are summarized in \autoref{tab:res-moored}. Bergen shows the least difference between the runs. ``Missed'' and ``tracks/vessel'' remain about the same. The switching rate is higher when filtering is enabled, most likely because keeping the moored vessels adds 78 easy, stationary vessels to the denominator. The biggest difference shows up in track purity and run time. Run time is no surprise and part of the reason why we chose to filter by default. Purity is also the metric that consistently improves the most across all the windows. This is somewhat expected. The sensor standard deviation is 300~m, which means that we should not expect the tracker to be able to differentiate between closely spaced targets in a harbor. This means that vessels are updated with each other's measurements all the time and the metric loses parts of its value.
 
 \begin{table}[htbp]
 \centering
@@ -186,13 +186,13 @@ Stad & removed & 27 & 2.6 & 15.7 & 0.92 & 1.33 & 0.20 \\
 \end{tabular}
 \end{table}
 
-The other windows behave slightly differently from Bergen, and show tracking improvement across all metrics. Overall the results lie within the expected range and the decision to filter out vessels by default stands.
+The other windows behave slightly differently from Bergen, and show tracking improvement across all metrics. Overall the results lie within the expected range. Removing the moored vessels makes the problem easier, so our evaluation is optimistic in harbors.
 
 % =====================================================================
 \subsection{Online and lagged estimates}
 \label{sec:res-estimates}
 
-We proposed two estimators in \autoref{sec:impl-estimation}, one online and one lagged. In this section we compare the two estimators across all eight windows. \autoref{tab:res-scenes} compares the two estimators across all the defined metrics. The lagged, smoothed (Lag) estimator performs equally or better than the online one (On) in every single metric across all scenes. This is somewhat expected considering ``Lag'' uses both hindsight and smoothing to improve estimates. We suspect that the improvement in localization error (RMSE) is mainly due to the smoothing, while the decrease in false tracks is due to hindsight. Switches and tracks per vessel also see significant improvements while missed vessels and purity see more modest gains.
+\autoref{sec:impl-estimation} described two estimators, one online and one lagged. In this section we compare the two estimators across the eight windows other than Mid-coast. \autoref{tab:res-scenes} compares the two estimators across all the defined metrics. The lagged, smoothed (Lag) estimator performs equally or better than the online one (On) in every single metric across all scenes. This is somewhat expected considering ``Lag'' uses both hindsight and smoothing to improve estimates. We suspect that the improvement in localization error (RMSE) is mainly due to the smoothing, while the decrease in false tracks is due to hindsight. Switches and tracks per vessel also see significant improvements while missed vessels and purity see more modest gains.
 
 \begin{table}[htbp]
 \centering
@@ -275,7 +275,7 @@ The lagged estimator does however not solve the continuity problem completely. \
 \subsection{Continuity: revisit time}
 \label{sec:res-revisit}
 
-So far we have only evaluated the validity of estimates at relatively short revisit times (2 minutes). As stated in the introduction, this is not realistic for satellite based tracking. This section compares the online and lagged estimates on the runs where we varied revisit time. \autoref{tab:res-revisit} shows a comparison of the continuity metrics along the missed and false share. The difference between the two estimators is biggest at the smaller revisit times. At 15 and 30 minutes, none of the estimators perform very well. This should not come as a big surprise since assuming constant velocity over 15 or 30 minutes makes little sense for a large portion of the vessel we are aiming to track. We discuss potential remedies in \autoref{sec:disc-continuity}.
+So far we have only evaluated the validity of estimates at relatively short revisit times (2 minutes). As stated in the introduction, this is not realistic for satellite-based tracking. This section compares the online and lagged estimates on the runs where we varied revisit time. \autoref{tab:res-revisit} shows a comparison of the continuity metrics alongside the missed and false shares. The difference between the two estimators is biggest at the smaller revisit times. At 15 and 30 minutes, none of the estimators perform very well. This should not come as a big surprise since assuming constant velocity over 15 or 30 minutes makes little sense for a large portion of the vessels we are aiming to track. We discuss potential remedies in \autoref{sec:disc-continuity}.
 
 \begin{table}[htbp]
 \centering
@@ -305,7 +305,7 @@ Mid-coast & 300 s & 7.9 & 5.8 & 5.3 & 2.2 & 72.7 & 57.6 & 0.60 & 0.61 \\
 \end{table}
 
 \newpage
-To see how the lagged estimates struggle with long revisit times we include \autoref{fig:res-view-revisit}. It shows the same Stad scenario with a revisit time of 2 and 15 minutes. While some switches are present in the tight fairways, the tracks on the left look usable. On the right however, we see less quality tracks. Many tracks initiate too late, switch to other vessels or are entirely made up. This offers far less value in a surveillance setting and can be highly misleading if solely depended on.
+To see how the lagged estimates struggle with long revisit times we include \autoref{fig:res-view-revisit}. It shows the same Stad scenario with a revisit time of 2 and 15 minutes. While some switches are present in the tight fairways, the tracks on the left look usable. On the right however, we see lower-quality tracks. Many tracks initiate too late, switch to other vessels or are entirely made up. This offers far less value in a surveillance setting and can be highly misleading if relied on alone.
 
 \begin{figure}[htbp]
     \centering
