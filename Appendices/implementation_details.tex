@@ -51,21 +51,32 @@ Cheaper copies, deferred re-centering, Murty stops at infeasible partitions & Se
 
 \subsection{Reproduction}
 \label{app:reproduction}
-% source: README.md and integration/run_campaign.py of the code repo at b6e1d45 (tag report-freeze).
+% source: README.md and integration/run_campaign.py of the code repo at b6e1d45 (tag report-freeze); D12 for the workers.
 
-\begin{itemize}
-    \item Code: every run of Chapter~\ref{sec:results} was made at commit \texttt{b6e1d45} (tag \texttt{report-freeze}); the 2024 code is on the branch \texttt{original-2024}. \TODO{repository link; commit of the report at hand-in}
-    \item Layout: \texttt{AIS-IMM-PMBM/} holds the tracker, \texttt{AIS\_SIM/} the simulator and \texttt{integration/} the wiring, the experiments and the tests. The \texttt{README.md} lists every script with its options, and \texttt{docs/} describes the tracker and the geometry.
-    \item Setup: Python 3.11 with the packages of \texttt{requirements.txt}. The AIS data of Section~\ref{sec:sim-truth} is not in git. Commands are run from the repository's root with \texttt{venv/bin/python}.
-    \item One run: \texttt{integration/run\_experiment.py}, with the settings at the top of the file; \texttt{SCENARIO} picks one of the named windows. Each run is saved as one file with its settings, the truth, the measurements, both estimates and the metrics of each scan.
-    \item The runs of Table~\ref{tab:exp-runs}:
-    \begin{itemize}\raggedright
-        \item \texttt{integration/run\_campaign.py --campaign NAME}, where \texttt{NAME} is \texttt{study1} (tracker improvement, with \texttt{--workers 1}), \texttt{study3a} (revisit time), \texttt{study3b} (Mid-coast), \texttt{study5} (moored vessels kept) or \texttt{study4a} (different scenes). Output: one run file per run in \path{integration/output/campaign/}$\langle$campaign$\rangle$, with \texttt{runs.csv} and \texttt{summary.csv}.
-        \item \texttt{integration/run\_campaign.py --rerun RUN.npz} repeats one run from its file.
-        \item Single scan profiles: \texttt{integration/profile\_scale.py --scenario bergen --exclude-stationary --interval 120 --radius R --clutter C}, with \texttt{--recycle 0} for C and \texttt{--stock --mode baseline} for S.
-        \item The 2024 code (O), on \texttt{original-2024}: \texttt{replay/run\_points.py} on the folder of \texttt{study1}.
-    \end{itemize}
-    \item Viewer: \texttt{integration/viewer.py RUN.npz} replays a saved run without running the tracker, with the online or the lagged estimate; the map figures of Chapter~\ref{sec:results} are exported from it.
-    \item Tests: \texttt{venv/bin/python -m unittest discover -s integration/tests}.
-    \item The tables and figures of Chapter~\ref{sec:results} are computed from the run files alone. \TODO{give the analysis and figure scripts a permanent home and name them here}
-\end{itemize}
+The code is available at \TODO{GitHub repository link}. Every run in \autoref{sec:results} was made at commit \texttt{b6e1d45} (tag \texttt{report-freeze}), and the 2024 code is kept on the branch \texttt{original-2024}. The repository has three parts: the tracker (\texttt{AIS-IMM-PMBM/}), the simulator (\texttt{AIS\_SIM/}) and the experiments with their tests (\texttt{integration/}). The \texttt{README.md} lists every script and its options.
+\medskip
+
+The code runs on Python 3.11 with the packages in \texttt{requirements.txt}. The AIS data of \autoref{sec:sim-truth} is not part of the repository and must be placed in \texttt{AIS\_SIM/Data/}. All commands are run from the root of the repository with \texttt{venv/bin/python}. A single run is made with \texttt{integration/run\_experiment.py}, where the settings are edited at the top of the file and \texttt{SCENARIO} selects one of the named windows. Each run is saved as one file holding its settings, the ground truth, the measurements, both estimates and the metrics of each scan. A saved run can be inspected in the viewer, \texttt{integration/viewer.py RUN.npz}, without running the tracker again.
+\medskip
+
+The sets of runs in \autoref{tab:exp-runs} are defined as campaigns in \texttt{integration/run\_campaign.py}, and the commands for each set are listed in \autoref{tab:app-commands}. A campaign writes one file per run to \path{integration/output/campaign/}$\langle$name$\rangle$, together with a summary of the metrics over seeds. A single run can be repeated from its file with \texttt{--rerun RUN.npz}. The tracker improvement runs were run one at a time so that their run times are not affected by other jobs, while the other campaigns ran three at a time.
+
+\begin{table}[htbp]
+\centering
+\caption{Commands for the sets of runs in \autoref{tab:exp-runs}, run from the root of the code repository.}
+\label{tab:app-commands}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X}
+\toprule
+Set of runs & Command \\
+\midrule
+Tracker improvement (S, C, R) & \texttt{integration/run\_campaign.py --campaign study1 --workers 1} \\
+Tracker improvement (O) & On \texttt{original-2024}, in its own worktree: \texttt{replay/run\_points.py} on the \texttt{study1} output folder \\
+Single scan profile & \texttt{integration/profile\_scale.py --scenario bergen --exclude-stationary --interval 120 --radius R --clutter C}; add \texttt{--recycle 0} for C, \texttt{--stock --mode baseline} for S \\
+Revisit time & \texttt{integration/run\_campaign.py --campaign study3a --workers 3} \\
+N-vector (Mid-coast) & \texttt{integration/run\_campaign.py --campaign study3b --workers 3} \\
+Stationary filter off & \texttt{integration/run\_campaign.py --campaign study5 --workers 3} \\
+Different scenes & \texttt{integration/run\_campaign.py --campaign study4a --workers 3} \\
+\bottomrule
+\end{tabularx}
+\end{table}
