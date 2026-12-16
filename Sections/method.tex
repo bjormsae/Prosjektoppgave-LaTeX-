@@ -44,7 +44,7 @@ Before going into details of how we modified the PMBM, we present an overview of
 \algphase{B}{Existing tracks}
 \State each leaf: predict, gate, branch (a child per gated measurement and a missed child) \label{alg:scan-branch} \Comment{\Rtag{gate}\enspace\Stag{algNv}{sec:impl-nvector}}
 \algphase{C}{Data association}
-\State group the clusters and new Bernoullis that share a measurement \Comment{\Stag{algCl}{sec:impl-clustering}}
+\State group the clusters and new Bernoullis that share a measurement \label{alg:scan-group} \Comment{\Stag{algCl}{sec:impl-clustering}}
 \ForAll{groups, independently}
   \State priors $\gets$ the best $H_{max}$ of the product of the clusters' hypotheses \label{alg:scan-priors} \Comment{\Rtag{R2}\enspace\Stag{algCl}{sec:impl-clustering}}
   \State Murty: the $\max(1, \lfloor H_{max} w_a \rfloor)$ best assignments for each prior $a$ \label{alg:scan-murty} \Comment{\Rtag{R3}}
@@ -70,7 +70,7 @@ Before going into details of how we modified the PMBM, we present an overview of
 \subsection{N-vector integration}
 \label{sec:impl-nvector}
 % source: NVECTOR.md s3.1-3.10 (anchors, predict, innovation, initiation, birth, smoother), s4.1 (gating), s6 (verification); method.md s4
-To avoid introducing bugs we implement the geometry of \autoref{sec:nvector} in a way that leaves most of the existing filter untouched. In addition to the planar state already defined in the filter, we add an N-vector anchor. Every Gaussian, Bernoulli or Poisson component gets one. The anchor defines the origin of its own local North-East frame. The local position is then the positional error state of \autoref{sec:nvector}. The local plane is azimuthal-equidistant, so the distance of an offset from the anchor equals the arc length on the sphere. Between scans the anchor is moved onto the mean, so the anchor is the position estimate. The Kalman update equations and the state layout of the 2024 code stay unchanged. With the added anchor we implement the exact prediction as outlined in \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}.
+To avoid introducing bugs we implement the geometry of \autoref{sec:nvector} in a way that leaves most of the existing filter untouched. In addition to the planar state already defined in the filter, we add an N-vector anchor. Every Gaussian, Bernoulli or Poisson component gets one. The anchor defines the origin of its own local North-East frame, and the local position is the positional error state of \autoref{sec:nvector}. Between scans the anchor is moved onto the mean, so the anchor is the position estimate. With the added anchor we implement the exact prediction as outlined in \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}. The Kalman update equations and the state layout of the 2024 code stay unchanged.
 \medskip
 
 New Bernoullis need one extra step. \autoref{sec:pmbm-update} uses moment matching to combine Gaussians from several Poisson components that gate the same measurement. Here, each component carries its own local frame and is therefore first updated in its own frame. The updated components are then moved into a common frame at the measurement before the mixture is matched.
@@ -90,23 +90,20 @@ This is the recommended approach since the computation is numerically well condi
 \subsection{Clustering}
 \label{sec:impl-clustering}
 
-\textcite{clustered_pmbm} present what they describe as the first clustered PMBM filter. They rebuild the clusters at each time step from the current gating only. They note that it is computationally efficient but ``discards possible target dependencies lingering from past time steps''. In this work we keep these dependencies and use the available measurement history of the track tree. Clusters persist between scans and are split only when their track trees share no measurement, so the split is exact given the preceding reductions. Since our track tree is limited in depth, conflict cannot linger forever, allowing clusters to split. This effectively makes the clustering strength a tunable parameter through the maximum tree depth. As far as we know, this is a novel approach when applied to the PMBM.
+Each cluster runs its own MBM independently, with probabilities normalized within each cluster. As discussed in \autoref{sec:pmbm-clustering}, this has two benefits: we need fewer hypotheses per cluster, and the association becomes far cheaper. In one scan, the clusters go through four stages (part \textbf{C} of \autoref{alg:scan}). The clusters from the previous scan are kept. Clusters that gate a common measurement are merged into a temporary group (steps~\ref{alg:scan-group} and~\ref{alg:scan-priors}). Data association and the reductions \textbf{R3}--\textbf{R7} then run once per group. Finally, each group is split back into clusters by measurement history (step~\ref{alg:scan-split}). This section describes the merging and the splitting, and ends with how our approach differs from earlier clustered PMBM filters.
 \medskip
 
-Each cluster runs its own MBM independently, with probabilities normalized within each cluster. As discussed earlier, there are two immediate benefits from using clustering for tracking. We don't need as many hypotheses per cluster and the association becomes far cheaper. The two operations concerning clusters are merging and splitting, where the latter is the difficult part. This section describes in detail how these two operations are implemented in the PMBM.
-\medskip
-
-For this section we define the term group. It is a temporary entity, which exists only through the data association step. A group consists of all clusters and new Bernoullis whose hypotheses need to be considered in the same data association. Clusters become part of the same group if they gate the same measurement. A cluster gating a measurement means that at least one leaf node in a track tree gates the same measurement. This effect is transitive, as seen in \autoref{fig:clustering_chaining}. A consequence is then that clusters nowhere near each other can be connected through intermediate clusters. Cluster borders being shown as ellipses in \autoref{fig:clustering_chaining} is a simplification, as it is actually the union of leaf node gates over all track trees part of the cluster.
+A group consists of all clusters and new Bernoullis whose hypotheses need to be considered in the same data association. Clusters become part of the same group if they gate the same measurement. A cluster gating a measurement means that at least one leaf node in one of its track trees gates the measurement. The grouping also works through intermediate clusters. This means that if cluster $A$ shares a measurement with $B$, and $B$ shares one with $C$, all three end up in the same group, even though $A$ and $C$ share none (\autoref{fig:clustering_chaining}). Formally, the groups are the connected components of a graph with the clusters and new Bernoullis as nodes, linked when they share a gated measurement. This is the way we ensure that all clusters competing for measurements become part of the same association problem. A consequence is that clusters nowhere near each other can be connected through intermediate clusters. Cluster borders being shown as ellipses in \autoref{fig:clustering_chaining} is a simplification, as it is actually the union of leaf node gates over all track trees part of the cluster.
 
 \begin{figure}[htp]
     \centering
-    \includegraphics[width=0.8\textwidth]{Images/fig11_chaining.pdf}
+    \includegraphics[width=0.75\textwidth]{Images/fig11_chaining.pdf}
     \caption{Illustrative figure showing the formation of three groups: $G_1$, $G_2$ and $G_3$. Clusters are linked through gating the same measurements (solid black $X$), but also other gated measurements (gray $X$) must be part of the group.}
     \label{fig:clustering_chaining}
 \end{figure}
 
 \subsubsection{Merging}
-Whenever multiple clusters enter the same group, they are merged. Conditioned on the previous cycle's gates, clusters are independent. This means that merging them is simply a Cartesian product over each cluster's hypotheses. Each cluster contains a list of global hypotheses and their respective weights. When clusters are merged, we simply multiply the weights (add the log weights) and make this a new global hypothesis with the combined leaf nodes from the track trees. Assuming each cluster has $H_{max}$ global hypotheses, the combined group has $H_{max}^k$ hypotheses, where $k$ is the number of clusters being merged. These are then pruned down to at most $H_{max}$ before running the association. This is reduction \textbf{R2} from \autoref{alg:scan}. Merging of multiple clusters is done one by one, and pruning is done after each cluster is merged. Thus, at most $H_{max}^2$ global hypotheses exist at one given moment. The merging of global hypotheses from two clusters is shown in \autoref{fig:clustering_merge}.
+Whenever multiple clusters enter the same group, they are merged. Going into the current scan, the clusters were independent. This means that every combination of their global hypotheses is a global hypothesis of the group, with a weight equal to the product of their weights (\autoref{fig:clustering_merge}). Only the best $H_{max}$ combinations are kept (reduction \textbf{R2} in \autoref{alg:scan}). With more than two clusters, we merge one at a time and prune after each. This gives the same result as pruning the full product, but reduces the memory footprint. Merging $M$ clusters into a single group means that up to $H_{max}^M$ global hypotheses get truncated into only $H_{max}$. This can lead to large losses of probability mass and means that managing the size of groups should be of high priority.
 
 \begin{figure}[htp]
     \centering
@@ -116,25 +113,17 @@ Whenever multiple clusters enter the same group, they are merged. Conditioned on
 \end{figure}
 
 \subsubsection{Data association and reduction}
-Prior to splitting, data association (\textbf{R3}) is performed and reductions \textbf{R4}--\textbf{R7} are made to the posterior. This is done to only carry the most probable hypotheses forward, but also serves a second purpose. By removing low probability components, we reduce the chance of tracks competing for the same measurements, enabling more efficient cluster splitting. We list the reductions here for completeness.
-
-\begin{enumerate}
-    \item[\textbf{R3}] Murty's algorithm finds the $\max(1, \lfloor H_{max} w_a \rfloor)$ most probable associations for each prior global hypothesis $a$ with weight $w_a$.
-    \item[\textbf{R4}] Of the resulting global hypotheses, only the best $H_{max}$ are kept.
-    \item[\textbf{R5}] Leaves which no kept hypothesis uses are removed. The resulting parent nodes without children are then removed recursively up to the root.
-    \item[\textbf{R6}] Leaves with existence probability $r < 10^{-6}$ are also removed.
-    \item[\textbf{R7}] The track tree depth is capped at $D_{max}$. The root's children are removed, attaching the grandchildren instead whenever the cap is reached.
-\end{enumerate}
+After merging, data association and the reductions \textbf{R3} - \textbf{R7} of \autoref{alg:scan} are performed on the group. They keep only the most probable hypotheses, but also serve a second purpose. By removing low probability components, we reduce the chance of tracks competing for the same measurements, so the group splits into smaller clusters. An important implementation detail is therefore that \textbf{R5} and \textbf{R6} also remove old Bernoullis that do not have any children. This means that the old measurements are removed if no recent Bernoullis support them.
 
 \subsubsection{Splitting}
-After association, we are left with a single big group where unlikely posterior components have been removed. The goal is now to identify which tracks within the group are entangled and which ones are not. We form tracks into independent clusters by the same idea used in the merging (\autoref{fig:clustering_chaining}). 
+After the reductions, the group is split back into clusters. Tracks can only influence each other through measurements they have competed for, so we split on the measurement history of the track trees, not only on the current gates. Each Bernoulli in a track tree either uses a measurement or is a missed detection, and each measurement has a unique ID from its N-vector and time. The split then follows four steps:
+\begin{enumerate}
+    \item For each track tree, collect the IDs of the measurements used anywhere in the tree, back to the depth cap (\textbf{R7}).
+    \item Link two track trees if they share an ID.
+    \item Make each connected component of these links a new cluster.
+    \item New lists of global hypotheses are formed, one for each cluster. Their respective weights are computed by the marginal of the group's global hypotheses (\autoref{fig:clustering_split_hyp}).
+\end{enumerate}
 \medskip
-
-Just as with the merging, tracks are only entangled by measurement conflicts. The only difference is that we need to consider all available measurement history when splitting. Each Bernoulli in the track tree is either tied to a measurement or a missed detection. Each measurement is hashed by its location and timestamp such that a specific ID tells us if two Bernoullis have used the same measurement. This way, we can say that two track trees are entangled if any Bernoulli in track tree one uses the same measurement as a Bernoulli in track tree two. Just as with merging, the reformation of clusters is also transitive, as seen in \autoref{fig:clustering_split}. The figure also captures how tracks can be connected without having recent measurement conflict.
-\medskip
-\clearpage
-
-To complete the reformation of clusters, the global hypotheses need to be marginalized over the new clusters. This is the inverse of the merging from earlier, and illustrated in \autoref{fig:clustering_split_hyp}. For simplicity, the figure only splits two independent tracks, but in general we just sum over tracks independent to each given cluster.
 
 \begin{figure}[htp]
     \centering
@@ -143,14 +132,25 @@ To complete the reformation of clusters, the global hypotheses need to be margin
     \label{fig:clustering_split}
 \end{figure}
 
-Two main reasons make this cluster splitting scheme powerful. The first is that the splitting is exact given the previous reductions. No approximations happen in the splitting itself, meaning the splitting will be fair as long as the reductions are fair. This leads directly to the other strength of the splitting rule. The average cluster size and aggressiveness of cluster splitting is tunable, based on the approximations done before it. It is also tunable via the track tree depth, adjusting how long the tracker remembers past measurement conflicts before they are forgotten.
+Step 2 works through chains in the same way as the grouping, and in a way they are the exact same operation. The difference is that grouping works on the gates of new measurements and the cluster reformation works on the measurement history of the track trees. In \autoref{fig:clustering_split}, $T_1$ and $T_2$ both use $z_2^{k-3}$ (orange), and $T_2$ and $T_3$ both use $z_3^{k-1}$ (blue). All three trees therefore form one cluster, even though $T_1$ and $T_3$ share no measurement and the conflict between $T_1$ and $T_2$ lies three scans back. Once the depth cap removes the $t_{k-3}$ level from both trees, the shared measurement is forgotten and $T_1$ becomes a cluster of its own. That is unless the two trees have competed for a measurement since.
+\medskip
+
+Step 4 is the inverse of the merging, and is illustrated in \autoref{fig:clustering_split_hyp}. We are now splitting the global hypothesis list of the group into one per reformed cluster. This is done by marginalizing out the tracks outside each cluster. For simplicity, the figure only splits two independent tracks, but in general we sum over the hypotheses of the tracks outside each new cluster.
+\medskip
+
+The reductions cut combinations of hypotheses, which is what lets the group split. After the split, however, the new clusters are independent, meaning they allow every combination of their hypotheses. A cut combination therefore comes back whenever each of its parts survives in some other kept combination. In \autoref{fig:clustering_split_hyp}, $(a_3, b_2)$ was cut, but $a_3$ and $b_2$ are both kept, so the new clusters allow $(a_3, b_2)$ again, with weight $0.05 \cdot 0.20 = 0.01$. The split never removes a hypothesis that was kept, but it can bring back combinations that were cut.
 
 \begin{figure}[htp]
     \centering
-    \includegraphics[width=0.5\textwidth]{Images/fig7_split_marginal_v2.pdf}
-    \caption{Splitting the joint global hypotheses of two tracks $T_a$ and $T_b$ into independent hypotheses. Each cell in the matrix corresponds to a global hypothesis. Sum over the leaves of the independent track to obtain the marginal hypothesis.}
+    \includegraphics[width=0.5\textwidth]{Images/fig7_split_marginal_v3.pdf}
+    \caption{Splitting the joint global hypotheses of two tracks $T_a$ and $T_b$ into their respective global hypotheses. Each cell in the matrix corresponds to a global hypothesis. Sum over the leaves of the independent track to obtain the marginal hypothesis. The combination $(a_3, b_2)$ was cut before the split, but since $a_3$ and $b_2$ both survive, the new clusters allow it again.}
     \label{fig:clustering_split_hyp}
 \end{figure}
+
+How large the clusters become is controlled by the reductions before the split. This is because they control how many hypotheses are allowed to link tracks and how long they are allowed to linger. The latter is partly controlled by the maximum tree depth, meaning it could serve as a parameter for the clustering.
+
+\subsubsection{Relation to earlier clustered PMBM filters}
+\textcite{clustered_pmbm} present what they describe as the first clustered PMBM filter. They rebuild the clusters at each time step from the current gating only. They note that it is computationally efficient but ``discards possible target dependencies lingering from past time steps''. In this work we keep these dependencies and use the available measurement history of the track tree. Clusters persist between scans and are split only when their track trees share no measurement. Since our track tree is limited in depth, conflict cannot linger forever, allowing clusters to split. As far as we know, this is a novel approach when applied to the PMBM. We have not compared it with rebuilding the clusters at every scan, or tested different maximum tree depths. Both are left for further work.
 
 % =====================================================================
 \subsection{Recycling}
