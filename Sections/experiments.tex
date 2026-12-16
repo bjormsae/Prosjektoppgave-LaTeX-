@@ -152,12 +152,12 @@ The geometry runs compare the N-vector tracker (N) with a planar baseline (B). T
 \small
 \begin{tabularx}{\textwidth}{l X}
 \toprule
-Version & Change \\
+Version & Description \\
 \midrule
-O & The 2024 implementation \cite{ais_imm_pmbm} with two one-line fixes so that it runs on today's data. \\
+O & Original: the 2024 implementation \cite{ais_imm_pmbm} with two one-line fixes so that it runs on today's data. \\
 U & Unclustered: the tracker of this work without clustering and recycling. This means it carries only one list of global hypotheses. \\
-C & Clustered: U with clustering (Section~\ref{sec:impl-clustering}), without recycling \\
-R & Clustered + recycling: C with recycling (Section~\ref{sec:impl-recycling}); the tracker of every other run \\
+C & Clustered: U with clustering only (Section~\ref{sec:impl-clustering}) \\
+R & Clustered + recycling: C with recycling enabled (Section~\ref{sec:impl-recycling}) \\
 \bottomrule
 \end{tabularx}
 \end{table}

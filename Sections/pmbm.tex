@@ -278,7 +278,7 @@ where the old-track block $W_{\mathrm{ot}}$ and the new-track block $W_{\mathrm{
 \end{align}
 \medskip
 
-Murty's algorithm returns the $k$-best assignments, and we need to run the algorithm for each of the current global hypotheses. How many new hypotheses should each global hypothesis then generate? \textcite{garcia_2018_pmbm} weigh $k$ by the probability weight of each global hypothesis by setting $k = \lceil N_h\, w^a \rceil$. This ensures that approximately $N_h$ global hypotheses exist after the association and that more probable hypotheses generate more new ones.
+Murty's algorithm returns the $k$-best assignments, and we need to run the algorithm for each of the current global hypotheses. How many new hypotheses should each global hypothesis then generate? \textcite{garcia_2018_pmbm} weigh $k$ by the probability weight of each global hypothesis by setting $k = \lceil H_{max}\, w^a \rceil$. This ensures that approximately $H_{max}$ global hypotheses exist after the association and that more probable hypotheses generate more new ones.
 
 % =====================================================================
 \subsection{PMBM reduction}
@@ -291,7 +291,7 @@ Murty's algorithm returns the $k$-best assignments, and we need to run the algor
 The PMBM is an algorithm that can make use of all the reductions mentioned in \autoref{sec:complexity}. This section will first list the reductions used by \textcite{garcia_2018_pmbm}. Then we explain how clustering and recycling can be added to the PMBM alongside other possible reductions.
 \medskip
 
-First we cover pruning. In the PPP, birth components are added every scan while undetected objects over time decay by $\PS$ in prediction \eqref{eq:lg_ppp_pred} and $1-\PD$ in update \eqref{eq:upd_ppp_md}. We therefore simply discard components with weights below a threshold. In the MBM, global hypotheses beyond $N_h$ are discarded and weights renormalized. Then local Bernoullis with existence probabilities below a threshold are removed alongside Bernoullis that no global hypothesis references.
+First we cover pruning. In the PPP, birth components are added every scan while undetected objects over time decay by $\PS$ in prediction \eqref{eq:lg_ppp_pred} and $1-\PD$ in update \eqref{eq:upd_ppp_md}. We therefore simply discard components with weights below a threshold. In the MBM, global hypotheses beyond $H_{max}$ are discarded and weights renormalized. Then local Bernoullis with existence probabilities below a threshold are removed alongside Bernoullis that no global hypothesis references.
 \medskip
 
 Merging is partially used in the PMBM by moment matching Poisson components for new target initialization (\autoref{sec:pmbm-update}). While merging is nontrivial in the MBM, it could be used further in the PPP. With recycling or a birth intensity with a lot of components, the number of PPP components can quickly grow. Further merging of similar components could therefore be employed.
@@ -316,7 +316,7 @@ Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmb
 where each cluster $l$ has its own global hypotheses and weights that sum to one. The Poisson intensity is shared by all clusters, since an undetected target can be detected anywhere.
 \medskip
 
-The benefit of clustering is twofold. Smaller cost matrices make Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $N_h$ global hypotheses in each cluster give better accuracy than $N_h$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large scenes with well separated targets.
+The benefit of clustering is twofold. Smaller cost matrices make Murty's algorithm run much faster, which can be a real bottleneck at bigger tracking problems. Secondly, $H_{max}$ global hypotheses in each cluster give better accuracy than $H_{max}$ global hypotheses in the joint MBM. Clustering is therefore special in the sense that it generally improves both cost and accuracy for large scenes with well separated targets.
 
 % =====================================================================
 \subsection{Extracting multi-target estimates}
