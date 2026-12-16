@@ -23,10 +23,10 @@ This chapter gives an overview of the PMBM filter. We will start by defining the
 \end{figure}
 
 \subsection{PMBM density}
-The PMBM density is a union of two independent random finite sets: one Poisson point process (PPP) and one multi-Bernoulli mixture (MBM). The PPP is used for modeling new targets, the dynamics of targets not yet observed and targets forgotten by the MBM. We will come back to the last point when discussing the reduction step. The multi-Bernoulli part (\textbf{MB}M) models targets we have observed at least once, their probability of existence and their state, given they exist. The mixture part (MB\textbf{M}) handles uncertainty in measurement origin by considering multiple global hypotheses. Equation~\eqref{eq:pmbm} shows the factorization into the independent PPP and MBM densities. The sum goes over the disjoint union of undetected ($\mathbf{x}^u_k$) and detected ($\mathbf{x}^d_k$) target sets. That is, we sum over each possible combination of assignments of targets ($\mathbf{x}_k$), into undetected or detected targets.
+The PMBM density is a union of two independent random finite sets: one Poisson point process (PPP) and one multi-Bernoulli mixture (MBM). The PPP is used for modeling new targets, the dynamics of targets not yet observed and targets forgotten by the MBM. We will come back to the last point when discussing the reduction step. The multi-Bernoulli part (\textbf{MB}M) models targets we have observed at least once, their probability of existence and their state, given they exist. The mixture part (MB\textbf{M}) handles uncertainty in measurement origin by considering multiple global hypotheses. Equation~\eqref{eq:pmbm} shows the factorization into the independent PPP and MBM densities. The sum goes over the disjoint union of undetected ($X^u_k$) and detected ($X^d_k$) target sets. That is, we sum over each possible combination of assignments of targets ($X_k$), into undetected or detected targets.
 
 \begin{equation}
-  \mathcal{PMBM}_{k|k}(\mathbf{x}_k) = \sum_{\mathbf{x}^u_k \uplus \mathbf{x}^d_k = \mathbf{x}_k} \mathcal{P}_{k|k}(\mathbf{x}^u_k)\, \mathcal{MBM}_{k|k}(\mathbf{x}^d_k),
+  \mathcal{PMBM}_{k|k}(X_k) = \sum_{X^u_k \uplus X^d_k = X_k} \mathcal{P}_{k|k}(X^u_k)\, \mathcal{MBM}_{k|k}(X^d_k),
   \label{eq:pmbm}
 \end{equation}
 \medskip
@@ -35,12 +35,12 @@ The PMBM density is a union of two independent random finite sets: one Poisson p
 Equation~\eqref{eq:ppp} shows the set density of the PPP. $\lambda^u_{k|k}(x)$ is the Poisson intensity, which tells us where we expect new or undetected targets. It is normal to parameterize the Poisson intensity by Gaussian mixtures. One for the undetected targets, as shown in \eqref{eq:ppp_gm}, and one for the birth process, similar, but not repeated.
 
 \begin{equation}
-  \mathcal{P}_{k|k}(\mathbf{x}^u_k) = e^{-\int \lambda^u_{k|k}(x)\,\mathrm{d}x} \prod_{x \in \mathbf{x}^u_k} \lambda^u_{k|k}(x),
+  \mathcal{P}_{k|k}(X^u_k) = e^{-\int \lambda^u_{k|k}(x)\,\mathrm{d}x} \prod_{x \in X^u_k} \lambda^u_{k|k}(x),
   \label{eq:ppp}
 \end{equation}
 
 \begin{equation}
-  \lambda^u_{k|k}(x) = \sum_{h=1}^{H_{k|k}} w^{u,h}_{k|k}\, \mathcal{N}\big(x;\, \mu^{u,h}_{k|k},\, P^{u,h}_{k|k}\big),
+  \lambda^u_{k|k}(x) = \sum_{h=1}^{J_{k|k}} w^{u,h}_{k|k}\, \mathcal{N}\big(x;\, \mu^{u,h}_{k|k},\, P^{u,h}_{k|k}\big),
   \label{eq:ppp_gm}
 \end{equation}
 
@@ -57,7 +57,7 @@ This means that the Gaussian mixture does not have to be a pdf, where the weight
 The MBM holds different hypotheses of states for the detected targets. Multiple hypotheses are needed because of ambiguity of measurement to target association. Also, a target being detected does not mean that it is guaranteed to actually exist, which is handled by the existence probabilities. The MBM set density is shown in \eqref{eq:mbm}, where $\mathcal{A}_{k|k}$ is the set of global hypotheses and $w^{a}_{k|k}$ is the weight of said hypotheses. Each global hypothesis weight is proportional to a product of local hypothesis weights and the weight of global hypotheses must sum to one \eqref{eq:weights}. Just as in \eqref{eq:pmbm}, each global hypothesis is a union of independent Bernoulli random finite sets. This yields the same ``sum of combinations'' formula, but with $n$ sets instead of two.
 
 \begin{equation}
-  \mathcal{MBM}_{k|k}(\mathbf{x}^d_k) = \sum_{a \in \mathcal{A}_{k|k}} w^{a}_{k|k} \sum_{\mathbf{x}^1 \uplus \cdots \uplus \mathbf{x}^{n} = \mathbf{x}^d_k} \prod_{i=1}^{n} \mathcal{B}^{i,a^i}_{k|k}(\mathbf{x}^i), 
+  \mathcal{MBM}_{k|k}(X^d_k) = \sum_{a \in \mathcal{A}_{k|k}} w^{a}_{k|k} \sum_{X^1 \uplus \cdots \uplus X^{n} = X^d_k} \prod_{i=1}^{n} \mathcal{B}^{i,a^i}_{k|k}(X^i), 
   \label{eq:mbm}
 \end{equation}
 
@@ -71,10 +71,10 @@ The MBM holds different hypotheses of states for the detected targets. Multiple 
 The Bernoulli densities are shown in \eqref{eq:bernoulli}. Within each local hypothesis $a^i$, the target either exists or does not exist. This is handled by that target's existence probability within the local hypothesis ($r^{i,a^i}_{k|k}$). Given a target exists, it is distributed according to $p^{i,a^i}_{k|k}(x)$, within the specific local hypothesis.
 
 \begin{equation}
-  \mathcal{B}^{i,a^i}_{k|k}(\mathbf{x}) =
+  \mathcal{B}^{i,a^i}_{k|k}(X) =
   \begin{cases}
-    1 - r^{i,a^i}_{k|k}, & \mathbf{x} = \emptyset, \\
-    r^{i,a^i}_{k|k}\, p^{i,a^i}_{k|k}(x), & \mathbf{x} = \{x\}, \\
+    1 - r^{i,a^i}_{k|k}, & X = \emptyset, \\
+    r^{i,a^i}_{k|k}\, p^{i,a^i}_{k|k}(x), & X = \{x\}, \\
     0, & \text{otherwise},
   \end{cases}
   \label{eq:bernoulli}
@@ -96,14 +96,14 @@ As seen in \eqref{eq:pred_ppp}, PPP prediction consists of predicting the undete
   \label{eq:pred_ppp}
 \end{equation}
 
-Applying the linear Gaussian motion model and assuming constant $\PS$ gives the predicted density shown in \eqref{eq:lg_ppp_pred}. Each of the ${H_{k-1|k-1}}$ undetected components is predicted by the standard Kalman filter prediction and their weights are multiplied by the probability of survival. 
+Applying the linear Gaussian motion model and assuming constant $\PS$ gives the predicted density shown in \eqref{eq:lg_ppp_pred}. Each of the $J_{k-1|k-1}$ undetected components is predicted by the standard Kalman filter prediction and their weights are multiplied by the probability of survival. 
 
 \begin{equation}
 \begin{split}
   \lambda^u_{k|k-1}(x) = \lambda^b_k(x)
-    &+ \sum_{h=1}^{H_{k-1|k-1}} \PS\, w^{u,h}_{k-1|k-1} \\
+    &+ \sum_{h=1}^{J_{k-1|k-1}} \PS\, w^{u,h}_{k-1|k-1} \\
     &\times \mathcal{N}\big(x;\, F \mu^{u,h}_{k-1|k-1},\,
-      F P^{u,h}_{k-1|k-1} F^{\mathsf{T}} + Q\big),
+      F P^{u,h}_{k-1|k-1} F^\top + Q\big),
 \end{split}
 \label{eq:lg_ppp_pred}
 \end{equation}
@@ -126,7 +126,7 @@ When applying linear Gaussian and constant $\PS$ assumptions, the integral simpl
   w^{i,a^i}_{k|k-1} &= w^{i,a^i}_{k-1|k-1}, \\
   r^{i,a^i}_{k|k-1} &= \PS\, r^{i,a^i}_{k-1|k-1}, \\
   p^{i,a^i}_{k|k-1}(x) &= \mathcal{N}\big(x;\, F \mu^{i,a^i}_{k-1|k-1},\,
-    F P^{i,a^i}_{k-1|k-1} F^{\mathsf{T}} + Q\big).
+    F P^{i,a^i}_{k-1|k-1} F^\top + Q\big).
 \end{align*}
 
 \subsection{PMBM update}
@@ -177,8 +177,8 @@ Using constant $\PD$, linear Gaussian assumptions, and the measurement model $h(
 
 \begin{align*}
   \hat z^{u,h}_{k|k-1} &= H \mu^{u,h}_{k|k-1}, \\
-  S^{u,h}_k &= H P^{u,h}_{k|k-1} H^{\mathsf{T}} + R, \\
-  K^{u,h}_k &= P^{u,h}_{k|k-1} H^{\mathsf{T}} \big(S^{u,h}_k\big)^{-1}, \\
+  S^{u,h}_k &= H P^{u,h}_{k|k-1} H^\top + R, \\
+  K^{u,h}_k &= P^{u,h}_{k|k-1} H^\top \big(S^{u,h}_k\big)^{-1}, \\
   \tilde\mu^{h,j}_k &= \mu^{u,h}_{k|k-1} + K^{u,h}_k \big(z^j_k - \hat z^{u,h}_{k|k-1}\big), \\
   \tilde P^{h}_k &= \big(I - K^{u,h}_k H\big) P^{u,h}_{k|k-1}.
 \end{align*}
@@ -198,7 +198,7 @@ The posterior density in \eqref{eq:upd_ppp_d_p} is now a Gaussian mixture with w
   \mu^{i,2}_{k|k} &= \sum_{h \in \mathcal{H}^j} \beta^{h,j}_k\, \tilde\mu^{h,j}_k, \\
   P^{i,2}_{k|k} &= \sum_{h \in \mathcal{H}^j} \beta^{h,j}_k
     \Big[\tilde P^{h}_k + \big(\tilde\mu^{h,j}_k - \mu^{i,2}_{k|k}\big)
-    \big(\tilde\mu^{h,j}_k - \mu^{i,2}_{k|k}\big)^{\mathsf{T}}\Big].
+    \big(\tilde\mu^{h,j}_k - \mu^{i,2}_{k|k}\big)^\top\Big].
 \end{align*}
 \medskip
 
@@ -240,8 +240,8 @@ Under linear Gaussian assumptions and constant $\PD$, this is a standard Kalman 
 
 \begin{align*}
   \hat z^{i,a^i}_{k|k-1} &= H \mu^{i,a^i}_{k|k-1}, \\
-  S^{i,a^i}_k &= H P^{i,a^i}_{k|k-1} H^{\mathsf{T}} + R, \\
-  K^{i,a^i}_k &= P^{i,a^i}_{k|k-1} H^{\mathsf{T}} \big(S^{i,a^i}_k\big)^{-1}, \\
+  S^{i,a^i}_k &= H P^{i,a^i}_{k|k-1} H^\top + R, \\
+  K^{i,a^i}_k &= P^{i,a^i}_{k|k-1} H^\top \big(S^{i,a^i}_k\big)^{-1}, \\
   w^{i,(a^i,j)}_{k|k} &= w^{i,a^i}_{k|k-1}\, r^{i,a^i}_{k|k-1}\, \PD\,
     \mathcal{N}\big(z^j_k;\, \hat z^{i,a^i}_{k|k-1},\, S^{i,a^i}_k\big), \\
   r^{i,(a^i,j)}_{k|k} &= 1, \\
@@ -308,10 +308,10 @@ While not implemented in \textcite{garcia_2018_pmbm}, recycling fits perfectly i
 \label{sec:pmbm-clustering}
 % Rule: Section sec:complexity already introduces clustering (exact given the gates, clusters grow
 % through past ambiguity). Here only the PMBM-specific statement. Merge and split rules: Section sec:impl-clustering.
-Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmbm}, but it is a standard reduction of MHT \cite{reid_mht}. In \autoref{sec:complexity} we argued that tracks that do not share any measurement history or gate the same measurements can be treated independently. Formally this can be stated as the MBM factorizing into $L$ independent MBMs, one per cluster \eqref{eq:mbm_clusters}.
+Clustering is not part of the standard PMBM implementation \cite{garcia_2018_pmbm}, but it is a standard reduction of MHT \cite{reid_mht}. In \autoref{sec:complexity} we argued that tracks that do not share any measurement history or gate the same measurements can be treated independently. Formally this can be stated as the MBM factorizing into $M$ independent MBMs, one per cluster \eqref{eq:mbm_clusters}.
 
 \begin{equation}
-  \mathcal{MBM}_{k|k}(\mathbf{x}^d_k) = \sum_{\mathbf{x}^{1} \uplus \cdots \uplus \mathbf{x}^{L} = \mathbf{x}^d_k} \prod_{l=1}^{L} \mathcal{MBM}^{l}_{k|k}(\mathbf{x}^{l}),
+  \mathcal{MBM}_{k|k}(X^d_k) = \sum_{X^{1} \uplus \cdots \uplus X^{M} = X^d_k} \prod_{l=1}^{M} \mathcal{MBM}^{l}_{k|k}(X^{l}),
   \label{eq:mbm_clusters}
 \end{equation}
 where each cluster $l$ has its own global hypotheses and weights that sum to one. The Poisson intensity is shared by all clusters, since an undetected target can be detected anywhere.

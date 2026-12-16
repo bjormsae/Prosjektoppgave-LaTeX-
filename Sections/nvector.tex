@@ -5,7 +5,7 @@ We aim to develop a tracker that can cover large geographical areas. This chapte
 
 \subsection{N-vector as a position representation}
 \label{sec:nvector-representation}
-When tracking objects on Earth over large distances, we require some way of representing global position. One of the most popular representations is latitude/longitude. However, this representation suffers from singularities at the poles and is discontinuous at the date line. An alternative representation is N-vector \parencite{k_gade_2010}, the outward unit normal to the Earth's surface at the position. Like \textcite{b_gade_2024}, we model the Earth as a sphere using its mean radius $r = 6371$~km. The n-vector then points from the center $O$ to the position, as the blue arrow $n^E$ in \autoref{fig:nvector_frame} shows. It is expressed in the Earth-fixed frame $E$ of the figure, where $z^E$ points to the North Pole and $x^E$ goes through the point where the equator and the zero meridian cross. The tangent plane at the position is used in \autoref{sec:tracking_n_vector}. N-vectors do not suffer from discontinuities or singularities, and many problems can be solved by simple vector algebra \parencite{k_gade_2010}.
+When tracking objects on Earth over large distances, we require some way of representing global position. One of the most popular representations is latitude/longitude. However, this representation suffers from singularities at the poles and is discontinuous at the date line. An alternative representation is N-vector \parencite{k_gade_2010}, the outward unit normal to the Earth's surface at the position. Like \textcite{b_gade_2024}, we model the Earth as a sphere using its mean radius $r_{\mathrm{Earth}} = 6371$~km. The n-vector then points from the center $O$ to the position, as the blue arrow $n^E$ in \autoref{fig:nvector_frame} shows. It is expressed in the Earth-fixed frame $E$ of the figure, where $z^E$ points to the North Pole and $x^E$ goes through the point where the equator and the zero meridian cross. The tangent plane at the position is used in \autoref{sec:tracking_n_vector}. N-vectors do not suffer from discontinuities or singularities, and many problems can be solved by simple vector algebra \parencite{k_gade_2010}.
 
 \begin{figure}[htbp]
     \centering
@@ -17,7 +17,7 @@ When tracking objects on Earth over large distances, we require some way of repr
 %\begin{itemize}
 %    \item The operations used in the rest of the chapter: the angle between two n-vectors (the $\operatorname{atan2}$ form, accurate for small angles), the local North-East frame at a point, and the conversions between n-vectors and local North-East offsets (the examples in \cite{ffi_nvector}).
 %    \item The local axes at $n^E$, needed in Section~\ref{sec:nvector-transport}: $\hat{E} = \operatorname{unit}(k^E \times n^E)$, $\hat{N} = n^E \times \hat{E}$, with $k^E$ the direction of the North pole (code: \texttt{nvector\_utils.axes}; check the form against \cite{k_gade_2010} or \cite{ffi_nvector} before citing). A vector $v^E$ in the tangent plane has North-East components $v^N = [\hat{N}\ \hat{E}]^{\mathsf{T}} v^E$.
-%    \item Spherical Earth with mean radius $r = 6371$~km; the ellipsoid changes distances by about 0.3\,\%, ignored as in \cite{b_gade_2024}.
+%    \item Spherical Earth with mean radius $r_{\mathrm{Earth}} = 6371$~km; the ellipsoid changes distances by about 0.3\,\%, ignored as in \cite{b_gade_2024}.
 %\end{itemize}
 
 \subsection{Tracking using N-vector}
@@ -58,9 +58,9 @@ The measurement and predicted position are assumed close enough so that their di
 Using the 2D innovation $\epsilon^N_k$ we can do a standard Kalman filter update calculation. The resulting states, $\widehat{\delta p}_{k \vert k}$ and $\widehat{\delta v}_{k \vert k}$, can be thought of as the estimated error in position and velocity. For completeness the equations will be stated explicitly.
 
 \begin{align}
-S_k &= H P_{k|k-1} H^T + R^N_k, \\[4pt]
+S_k &= H P_{k|k-1} H^\top + R^N_k, \\[4pt]
 \label{eq:innovation_cov}
-K_k &= P_{k|k-1} H^T S_k^{-1}, \\[4pt]
+K_k &= P_{k|k-1} H^\top S_k^{-1}, \\[4pt]
 \begin{bmatrix}
 \widehat{\delta p}_{k|k} \\
 \widehat{\delta v}_{k|k}
@@ -85,22 +85,22 @@ Using the error estimates $\widehat{\delta p}_{k \vert k}$ and $\widehat{\delta 
 Prediction is done using a constant velocity model along the curvature of the Earth. The predicted N-vector is given by \eqref{eq:great_circle_prediction} while the velocity is unchanged. Since the vessel may move far, the velocity and covariance are still expressed in the old tangent plane at $n^E_{k \vert k}$. We must therefore re-express the velocity and the covariance in the local North-East frame of the new predicted point $n^E_{k+1 \vert k}$ (\autoref{sec:nvector-transport}).
 
 \begin{equation}
-    n^{E}_{k+1|k} = n^{E}_{k|k} \cdot \cos \left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r} \right)
+    n^{E}_{k+1|k} = n^{E}_{k|k} \cdot \cos \left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r_{\mathrm{Earth}}} \right)
  +
-\operatorname{unit}\!\left(v^{E}_{k|k}\right) \cdot \sin\left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r} \right)
+\operatorname{unit}\!\left(v^{E}_{k|k}\right) \cdot \sin\left( \frac{\lvert v_{k|k}\rvert \cdot \Delta t}{r_{\mathrm{Earth}}} \right)
 \label{eq:great_circle_prediction}
 \end{equation}
 \begin{equation*}
     v^N_{k+1 \vert k} = v^N_{k \vert k} \: (\text{re-expressed in the new N-frame, centered at } n^E_{k+1 \vert k})
 \end{equation*}
 
-Here $v^E_{k|k} = v_N \hat{N}^E + v_E \hat{E}^E$ is the velocity $v^N_{k|k} = [v_N,\ v_E]^\top$ expressed in $E$ \eqref{eq:ne_axes}. Its length $\lvert v_{k|k}\rvert$, the speed, is the same in every frame. $r$ is the mean radius of the Earth.
+Here $v^E_{k|k} = v_N \hat{N}^E + v_E \hat{E}^E$ is the velocity $v^N_{k|k} = [v_N,\ v_E]^\top$ expressed in $E$ \eqref{eq:ne_axes}. Its length $\lvert v_{k|k}\rvert$, the speed, is the same in every frame. $r_{\mathrm{Earth}}$ is the mean radius of the Earth.
 \medskip
 
 The covariance $P_{k+1 \vert k}$ is also predicted. This is done by the standard Kalman filter prediction with the standard constant velocity matrix $F$.
 
 \begin{align}
-    P'_{k+1 \vert k} &= F P_{k \vert k} F^T + Q^N , \quad
+    P'_{k+1 \vert k} &= F P_{k \vert k} F^\top + Q^N , \quad
     F = \begin{bmatrix}
         I & \Delta t I \\
         0 & I
@@ -125,7 +125,7 @@ To see why the correction is needed we imagine a target moving East at high lati
     \centering
     % generated by Code/fig_frame_turn.py
     \includegraphics[width=\textwidth]{Images/nvector_frame_turn.pdf}
-    \caption{The North-East frame turning along a great circle prediction. (a) The great circle (blue) from $n^E_{k|k}$ to $n^E_{k+1|k}$, with the North and East axes and the direction of travel $t$ (red) at both points. The direction of North (dashed), points in different directions. (b) The plane of the great circle seen from the side. $\nu^E$ is the axis perpendicular to the great circle. $t = \nu^E \times n^E$ is the tangent direction at each point.}
+    \caption{The North-East frame turning along a great circle prediction. (a) The great circle (blue) from $n^E_{k|k}$ to $n^E_{k+1|k}$, with the North and East axes and the direction of travel $t$ (red) at both points. The direction of North (dashed), points in different directions. (b) The plane of the great circle seen from the side. $c^E$ is the axis perpendicular to the great circle. $t = c^E \times n^E$ is the tangent direction at each point.}
     \label{fig:nvector_frame_turn}
 \end{figure}
 \medskip
@@ -137,33 +137,33 @@ We denote the direction of the North Pole, the $z^E$-axis in \autoref{fig:nvecto
     \label{eq:ne_axes}
 \end{equation}
 
-We can also construct the vector perpendicular to the plane of the great circle $\nu^E$ by crossing the posterior at time $k$ ($n^E_{k|k}$) and its great circle prediction ($n^E_{k+1|k}$). 
+We can also construct the vector perpendicular to the plane of the great circle $c^E$ by crossing the posterior at time $k$ ($n^E_{k|k}$) and its great circle prediction ($n^E_{k+1|k}$). 
 
 \begin{equation}
-    \nu^E = \operatorname{unit}\big(n^E_{k|k} \times n^E_{k+1|k}\big)
+    c^E = \operatorname{unit}\big(n^E_{k|k} \times n^E_{k+1|k}\big)
     \label{eq:circle_axis}
 \end{equation}
 
-The direction of travel tangent vector $t^E$, can then be found for both points by noting that the tangent vector must be perpendicular to the N-vector and $\nu^E$. See \eqref{eq:circle_direction} and \autoref{fig:nvector_frame_turn} (b).
+The direction of travel tangent vector $t^E$, can then be found for both points by noting that the tangent vector must be perpendicular to the N-vector and $c^E$. See \eqref{eq:circle_direction} and \autoref{fig:nvector_frame_turn} (b).
 
 \begin{equation}
-    t^E_k = \nu^E \times n^E_{k|k}, \qquad t^E_{k+1} = \nu^E \times n^E_{k+1|k}.
+    t^E_k = c^E \times n^E_{k|k}, \qquad t^E_{k+1} = c^E \times n^E_{k+1|k}.
     \label{eq:circle_direction}
 \end{equation}
 
 We now have the travel directions before ($t^E_k$) and after ($t^E_{k+1}$) and their local North-East frames. Since all are unit vectors, we remember that the dot product of two unit vectors equals the cosine of the angle between them. Also remember that $\sin(x) = \cos(90^\circ - x)$. \autoref{fig:nvector_heading} illustrates the two frames.
 
 \begin{equation}
-    \big(\hat{N}^E_{k}\big)^T t^E_{k} = \cos\alpha_k, \quad
-    \big(\hat{E}^E_{k}\big)^T t^E_{k} = \cos\big(90^\circ - \alpha_k\big) = \sin\alpha_k
+    \big(\hat{N}^E_{k}\big)^\top t^E_{k} = \cos\alpha_k, \quad
+    \big(\hat{E}^E_{k}\big)^\top t^E_{k} = \cos\big(90^\circ - \alpha_k\big) = \sin\alpha_k
     \label{eq:projections}
 \end{equation}
 
 Equation~\eqref{eq:projections} also holds for the predicted states, leading to the two angles $\alpha_k$ and $\alpha_{k+1}$ being found by \eqref{eq:headings}. Since the direction of travel is the same, any difference in $\alpha$ must be due to a rotation of the local North-East frame. 
 
 \begin{equation}
-    \alpha_k = \operatorname{atan2}\Big(\big(\hat{E}^E_{k}\big)^T t^E_{k},\ \big(\hat{N}^E_{k}\big)^T t^E_{k}\Big), \qquad
-    \alpha_{k+1} = \operatorname{atan2}\Big(\big(\hat{E}^E_{k+1}\big)^T t^E_{k+1},\ \big(\hat{N}^E_{k+1}\big)^T t^E_{k+1}\Big).
+    \alpha_k = \operatorname{atan2}\Big(\big(\hat{E}^E_{k}\big)^\top t^E_{k},\ \big(\hat{N}^E_{k}\big)^\top t^E_{k}\Big), \qquad
+    \alpha_{k+1} = \operatorname{atan2}\Big(\big(\hat{E}^E_{k+1}\big)^\top t^E_{k+1},\ \big(\hat{N}^E_{k+1}\big)^\top t^E_{k+1}\Big).
     \label{eq:headings}
 \end{equation}
 
@@ -186,7 +186,7 @@ Having found the rotation of the local frame $\Delta\psi = \alpha_{k+1} - \alpha
 Since the covariance is a $4 \times 4$ matrix, we construct the corresponding block diagonal matrix $\mathcal{T} = \operatorname{blkdiag}(T, T)$. Velocity and covariance are then finally re-expressed by \eqref{eq:final_rotation}. Here the velocity is rotated while the covariance is re-expressed by the standard transformation of a tensor.
 
 \begin{equation}
-    v^N_{k+1|k} = T\, v^N_{k|k}, \qquad P_{k+1|k} = \mathcal{T} \big(F P_{k|k} F^T + Q^N\big)\mathcal{T}^T
+    v^N_{k+1|k} = T\, v^N_{k|k}, \qquad P_{k+1|k} = \mathcal{T} \big(F P_{k|k} F^\top + Q^N\big)\mathcal{T}^\top
     \label{eq:final_rotation}
 \end{equation}
 
@@ -214,7 +214,7 @@ It is easy to compute angles between N-vectors so we just need to translate the 
 
 \begin{equation}
     \label{eq:n_vec_test}
-    \rho = \frac{\sqrt{\gamma\lambda_{\max}(S)}}{r}
+    \rho = \frac{\sqrt{\gamma\lambda_{\max}(S)}}{r_{\mathrm{Earth}}}
 \end{equation}
 
 The dot product of two N-vectors, one corresponding to a new or existing target and one corresponding to a measurement can then be computed and compared to $\cos(\rho)$. If smaller, the measurement cannot come from this target, if greater, we compute the exact Mahalanobis gate.

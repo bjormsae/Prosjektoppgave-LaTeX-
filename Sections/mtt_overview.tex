@@ -63,7 +63,7 @@ We start by defining the problem and what makes it difficult (\autoref{sec:formu
 % =====================================================================
 \subsection{Problem formulation}
 \label{sec:formulation}
-We adopt the detection-based point-target formulation common in the radar literature. The goal is to estimate the states of an unknown and time-varying number of targets from a sequence of sets of point detections. The states must be estimated and stitched together in a way that preserves target identity across scans. Let $X_k = \{\mathbf{x}_k^{1},\dots,\mathbf{x}_k^{N_k}\}$ denote the set of target states at time $k$. It consists of the targets that survived from time $k-1$ and the targets born at time $k$,
+We adopt the detection-based point-target formulation common in the radar literature. The goal is to estimate the states of an unknown and time-varying number of targets from a sequence of sets of point detections. The states must be estimated and stitched together in a way that preserves target identity across scans. Let $X_k = \{x_k^{1},\dots,x_k^{N_k}\}$ denote the set of target states at time $k$. It consists of the targets that survived from time $k-1$ and the targets born at time $k$,
 \begin{equation}
     X_k = S_k \cup B_k.
 \end{equation}
@@ -74,11 +74,11 @@ At each time $k$ the sensor returns a set of measurements
 where $O_k$ contains the target-generated measurements and $C_k$ the clutter (false alarms), i.e.\ detections that do not originate from any target. The origin of each measurement is unknown to the tracker. We make the following assumptions:
 
 \begin{enumerate}
-    \item \textbf{Dynamics.} Each target in $X_{k-1}$ survives to time $k$ with probability $\PS(\mathbf{x})$. Given it survives, it then evolves independently of the other targets according to the Markov transition density $f(\mathbf{x}_k \mid \mathbf{x}_{k-1})$. The surviving targets form $S_k$.
-    \item \textbf{Birth.} The newborn targets $B_k$ form a random finite set, independent of $S_k$ and independent across time. The number of newborn targets $|B_k|$ follows a cardinality distribution $\rho^b(n)$, and given $|B_k| = n$, their states are drawn i.i.d.\ from a state density $p^b(\mathbf{x})$.
-    \item \textbf{Detection.} Each target is detected with probability $\PD(\mathbf{x})$, independently of the other targets. A detected target generates exactly one measurement with likelihood $h(\mathbf{z} \mid \mathbf{x})$, and measurements are conditionally independent given the target states.
+    \item \textbf{Dynamics.} Each target in $X_{k-1}$ survives to time $k$ with probability $\PS(x)$. Given it survives, it then evolves independently of the other targets according to the Markov transition density $f(x_k \mid x_{k-1})$. The surviving targets form $S_k$.
+    \item \textbf{Birth.} The newborn targets $B_k$ form a random finite set, independent of $S_k$ and independent across time. The number of newborn targets $|B_k|$ follows a cardinality distribution $\rho^b(n)$, and given $|B_k| = n$, their states are drawn i.i.d.\ from a state density $p^b(x)$.
+    \item \textbf{Detection.} Each target is detected with probability $\PD(x)$, independently of the other targets. A detected target generates exactly one measurement with likelihood $h(z \mid x)$, and measurements are conditionally independent given the target states.
     \item \textbf{Point targets.} Each target generates at most one measurement per time step, and each measurement originates from at most one target.
-    \item \textbf{Clutter.} The clutter $C_k$ forms a random finite set, independent of the targets and of $O_k$ and independent across time. The number of clutter measurements $|C_k|$ follows a cardinality distribution $\rho^c(n)$, and given $|C_k| = n$, the measurements are drawn i.i.d.\ from a spatial density $p^c(\mathbf{z})$ over the measurement space.
+    \item \textbf{Clutter.} The clutter $C_k$ forms a random finite set, independent of the targets and of $O_k$ and independent across time. The number of clutter measurements $|C_k|$ follows a cardinality distribution $\rho^c(n)$, and given $|C_k| = n$, the measurements are drawn i.i.d.\ from a spatial density $p^c(z)$ over the measurement space.
 \end{enumerate}
 \medskip
 
@@ -148,10 +148,10 @@ Estimation and identity & Identity & Best hypothesis, existence threshold\newlin
 The reason why we need to model the sensor ties back to the measurement origin ambiguity. The idea is that if the tracker knows how measurements are likely generated, it will be better equipped to make good decisions regarding their origin and target existence. To achieve this, we look back at the problem formulation and see that we need to model three things: how states relate to measurements, probability of detection and how clutter is generated.
 \medskip
 
-Firstly, given a present target, how is a measurement generated? That is, we need to specify the measurement likelihood $h(\mathbf{z} \mid \mathbf{x})$. One common choice is to model it through a measurement function and additive noise, $\mathbf{z} = g(\mathbf{x}) + \mathbf{w}$. This structure gives, along with other assumptions, the closed-form Kalman filter equations. Other structures are possible, but will affect the choice of filter and optimality of the recursion.
+Firstly, given a present target, how is a measurement generated? That is, we need to specify the measurement likelihood $h(z \mid x)$. One common choice is to model it through a measurement function and additive noise, $z = g(x) + w$. This structure gives, along with other assumptions, the closed-form Kalman filter equations. Other structures are possible, but will affect the choice of filter and optimality of the recursion.
 \medskip
 
-Secondly, we need the probability of a target generating a measurement, $P_D(\mathbf{x})$. This probability can vary based on the target's location and/or other parameters such as weather conditions. Assuming $P_D(\mathbf{x})$ to be independent of the state is a common simplification, partly because it is also a condition for the multi-target filtering equations to have closed-form solutions \cite{garcia_2018_pmbm}. 
+Secondly, we need the probability of a target generating a measurement, $\PD(x)$. This probability can vary based on the target's location and/or other parameters such as weather conditions. Assuming $\PD(x)$ to be independent of the state is a common simplification, partly because it is also a condition for the multi-target filtering equations to have closed-form solutions \cite{garcia_2018_pmbm}. 
 \medskip
 
 Finally, we need to model how the clutter $C_k$ is generated. The Poisson point process is a common choice \cite{garcia_2018_pmbm}. It can be parameterized by a spatial intensity, which offers a lot of modelling freedom. Clutter maps \cite{clutter_maps} estimate such a spatial intensity online.
@@ -160,13 +160,13 @@ Finally, we need to model how the clutter $C_k$ is generated. The Poisson point 
 The motion model aims to address three points from the problem formulation. Measurements only arrive at some times $k$ and targets are not guaranteed to generate measurements (missed detections). We also need to differentiate target measurements from clutter and each other. A mechanism to predict a target's state forwards in time in order to make predictions of where we expect measurements to appear is therefore needed. The filter's job is then to tell us how to weigh the prediction versus the measurement.
 \medskip
 
-The state evolves according to the Markov transition density $f(\mathbf{x}_k \mid \mathbf{x}_{k-1})$, thus assuming that the future state is only dependent on its current state. As with the sensor model, it is common to model this density as a prediction function with additive noise, $\mathbf{x}_{k} = d(\mathbf{x}_{k-1}) + \mathbf{n}_k$. With a linear $d$ and Gaussian noise, the prediction has a closed form.
+The state evolves according to the Markov transition density $f(x_k \mid x_{k-1})$, thus assuming that the future state is only dependent on its current state. As with the sensor model, it is common to model this density as a prediction function with additive noise, $x_{k} = d(x_{k-1}) + \eta_k$. With a linear $d$ and Gaussian noise, the prediction has a closed form.
 \medskip
 
 Common choices for motion models in the tracking literature include the linear constant velocity (CV) and Singer acceleration models or the non-linear coordinated turn (CT) model \cite{motion_models}. Multiple models can be combined by introducing a Markov process between them. The resulting recursion is approximated by interacting multiple models (IMM) algorithms \cite{imm}, which have been applied to various tracking algorithms \cite{imm_ipda, imm_mht, ais_imm_pmbm, imm_vimmjipda}. A problem with using the classic motion models for predicting far into the future is that their positional uncertainty grows quickly with the time between scans. Long-term maritime vessel motion prediction is a field of research by itself. \textcite{long_term_pred} use the Ornstein-Uhlenbeck process to reduce the predicted uncertainty at long time horizons, while developments in deep learning in recent years and the large amount of public AIS data have led to data-driven approaches \cite{long_term_pred_trans, long_term_pred_rec}. Learned models can in principle be used in filtering as long as they output a predicted covariance alongside the predicted state.
 \medskip
 
-As previously stated, the choice of filter is highly dependent on the motion and measurement models. Linear models and Gaussian noise make the Kalman filter the exact solution of the recursion \cite{kalman}. Non-linear functions with additive noise, $\mathbf{x}_{k} = d(\mathbf{x}_{k-1}) + \mathbf{n}_k$, can be handled by the extended Kalman filter or the unscented Kalman filter \cite{UKF}. The general Bayesian recursion with transition density $f(\mathbf{x}_k \mid \mathbf{x}_{k-1})$ and measurement likelihood $h(\mathbf{z} \mid \mathbf{x})$, can be approximated by the particle filter \cite{particle_filter}.
+As previously stated, the choice of filter is highly dependent on the motion and measurement models. Linear models and Gaussian noise make the Kalman filter the exact solution of the recursion \cite{kalman}. Non-linear functions with additive noise, $x_{k} = d(x_{k-1}) + \eta_k$, can be handled by the extended Kalman filter or the unscented Kalman filter \cite{UKF}. The general Bayesian recursion with transition density $f(x_k \mid x_{k-1})$ and measurement likelihood $h(z \mid x)$, can be approximated by the particle filter \cite{particle_filter}.
 
 \subsubsection{Gating}
 \autoref{fig:gating} shows three targets and three measurements. Part of the tracking problem is to match potential targets to incoming measurements. Looking at the figure, most would say that it is not clear whether $x^1$ or $x^2$ produced $z^1$. However, we can be quite sure that $x^3$ did not produce $z^1$ or $z^2$. Gating tells the tracker to not even consider these unlikely associations.
@@ -222,7 +222,7 @@ Data association is aimed at two difficulties of the MTT problem. Origin uncerta
 Firstly, how many association hypotheses to keep? This choice comes down to computational cost versus accuracy. Single hypothesis trackers are simpler and usually faster than multi hypothesis, but at the cost of having to simplify real measurement ambiguity. A single hypothesis can be kept in different ways. Either you can keep the single most probable association (hard decision) or you can weight different measurements by association probabilities (soft/marginal decision). The number of hypotheses to keep in a multi hypothesis tracker usually comes down to the same cost versus accuracy tradeoff.
 \medskip
 
-Secondly, how is the optimality of an association defined? An assignment is only optimal in regard to some measure, usually called the association cost. This is the cost of associating target $i$ to measurement $j$. The most common cost is kinematic likelihood. The kinematic likelihood $\ell_k^i(\mathbf{z}^j)$ is the density of measurement $\mathbf{z}$ under the hypothesis that it came from a given target, found by averaging the measurement likelihood $h(\mathbf{z} \mid \mathbf{x})$ over the target's predicted state density $p_{k|k-1}(\mathbf{x})$. The kinematic likelihood is then compared to a clutter and new-target density so all options for a measurement are considered. The image-based tracking community has used modified association costs, such as the added appearance features of deepSORT \cite{deepSORT} or learned costs \cite{learnable_graph_match}. These approaches could be extended to satellite imaging such as SAR.
+Secondly, how is the optimality of an association defined? An assignment is only optimal in regard to some measure, usually called the association cost. This is the cost of associating target $i$ to measurement $j$. The most common cost is kinematic likelihood. The kinematic likelihood $\ell_k^i(z^j)$ is the density of measurement $z$ under the hypothesis that it came from a given target, found by averaging the measurement likelihood $h(z \mid x)$ over the target's predicted state density $p_{k|k-1}(x)$. The kinematic likelihood is then compared to a clutter and new-target density so all options for a measurement are considered. The image-based tracking community has used modified association costs, such as the added appearance features of deepSORT \cite{deepSORT} or learned costs \cite{learnable_graph_match}. These approaches could be extended to satellite imaging such as SAR.
 \medskip
 
 Lastly, is the problem solved exactly or approximately? The problem statement constrains a single measurement to a single target. This is a one to one optimal assignment problem that is solved by known algorithms. The Hungarian algorithm \cite{hungarian} finds the single best assignment while Murty's algorithm \cite{Murty} finds the $k$-best assignments. This is useful in the multi hypothesis case. Refined implementations of the Hungarian have computational complexity $O(n^3)$. Murty's algorithm is $O(k n^4)$ in its original form and $O(k n^3)$ with later optimizations, making them a potential bottleneck if the problems grow too large. Another approach is to approximate the solution of the assignment problem to some degree of certainty. \textcite{gibbs_glmb} used Gibbs sampling to handle data association in a GLMB filter implementation, while \textcite{loopy_belief_prop} used belief propagation to approximate the marginal association probabilities.
@@ -236,7 +236,7 @@ The unknown and changing number of targets means we need to model three things. 
 The general birth process is described similarly as the clutter generating process. Common choices for birth models therefore also include the Poisson point process with either a Gaussian mixture intensity or constant intensity \cite{garcia_2018_pmbm}. Multi-Bernoulli birth is also an option which assumes at most one target can be spawned from each birth component \cite{mbm_filter}. Both models come from the modern random finite set (RFS) formulations of the tracking problem while classic trackers use heuristics to initiate and terminate targets (\autoref{tab:existence}). A common issue with modelling birth is that you need to know a priori where targets are likely to appear. \textcite{adaptive_birth} aim to mitigate this issue by using an adaptive birth intensity.
 \medskip
 
-Target death is modeled through the probability of survival ($P_S(\mathbf{x})$). Its job is to terminate erroneous tracks or targets that have moved out of the area. Missed detections usually contribute more to track termination than the probability of survival. However, since $P_D(\mathbf{x})$ can be zero for occluded vessels or outside the surveillance area, $P_S(\mathbf{x})$ is needed to terminate these tracks. Classic trackers use the same heuristic approach outlined in \autoref{tab:existence}.
+Target death is modeled through the probability of survival ($\PS(x)$). Its job is to terminate erroneous tracks or targets that have moved out of the area. Missed detections usually contribute more to track termination than the probability of survival. However, since $\PD(x)$ can be zero for occluded vessels or outside the surveillance area, $\PS(x)$ is needed to terminate these tracks. Classic trackers use the same heuristic approach outlined in \autoref{tab:existence}.
 \medskip
 
 Modern trackers model existence using one of two approaches. Option one is an existence probability that tells you the probability that the target exists, given the hypothesis. The other option is to make two hypotheses of binary existence (either the target exists or it does not). The existence probability is then encoded in the hypothesis probabilities themselves. Many classic trackers, such as GNN, JPDA and the original MHT, do not carry existence probabilities, but initiate and terminate based on the heuristics listed in \autoref{tab:existence}.
@@ -405,55 +405,55 @@ Classic TOMHT does not keep the global hypotheses between scans, but reforms the
 So far we have kept the MTT discussion fairly general, which has enabled a broad overview of the solution space. However, to choose the starting approach for this project, we make some further modelling assumptions.
 
 \subsubsection{Motion model}
-The motion model used in this project is the planar CV-model. The model is linear, which combined with a linear sensor model gives the Kalman filter equations. It is also a common starting point in tracking applications. We use the planar model since the aim is to track marine vessels on the Earth's surface and thus their elevation is assumed zero. To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\mathbf{\dot{x}} = \mathbf{Ax} + \mathbf{Gn}$ where $\mathbf{x}$ is the state vector and $\mathbf{n}$ is the process noise. The vectors and matrices are defined as the following.
+The motion model used in this project is the planar CV-model. The model is linear, which combined with a linear sensor model gives the Kalman filter equations. It is also a common starting point in tracking applications. We use the planar model since the aim is to track marine vessels on the Earth's surface and thus their elevation is assumed zero. To derive the discrete time model we start with a model using continuous white noise acceleration. It can be written as $\dot{x} = Ax + G\eta$ where $x$ is the state vector and $\eta$ is the process noise. The vectors and matrices are defined as the following.
 
 \[
 \begin{array}{c@{\qquad\qquad}c@{\qquad\qquad}c}
-\mathbf{x} = \begin{bmatrix} \mathbf{p} \\ \mathbf{v} \end{bmatrix}
+x = \begin{bmatrix} p \\ v \end{bmatrix}
 &
-\mathbf{A} = \begin{bmatrix}
-\mathbf{0}_2 & \mathbf{I}_2 \\
-\mathbf{0}_2 & \mathbf{0}_2
+A = \begin{bmatrix}
+0_2 & I_2 \\
+0_2 & 0_2
 \end{bmatrix}
 &
-\mathbf{G} = \begin{bmatrix}
-\mathbf{0}_2 \\
-\mathbf{I}_2
+G = \begin{bmatrix}
+0_2 \\
+I_2
 \end{bmatrix}
 \end{array}
 \]
-where $\mathbf{p} = [p_N,\ p_E]^\top$ is the position and $\mathbf{v} = [v_N,\ v_E]^\top$ is the velocity. The noise $\mathbf{n}$ is defined as
+where $p = [p_N,\ p_E]^\top$ is the position and $v = [v_N,\ v_E]^\top$ is the velocity. The noise $\eta$ is defined as
 \[
-\mathbf{n} \sim \mathcal{N}(\mathbf{0}, \mathbf{D}\delta(t - \tau)), \qquad \text{where } \mathbf{D} = \sigma_a^2 \mathbf{I}_2.
+\eta \sim \mathcal{N}(0, D\delta(t - \tau)), \qquad \text{where } D = \sigma_a^2 I_2.
 \]
-The continuous-time model can then be discretized using LTI theory and Van Loan's formula \cite{VanLoan}. The resulting discrete-time model is shown below. Here, $T$ is the sampling time.
+The continuous-time model can then be discretized using LTI theory and Van Loan's formula \cite{VanLoan}. The resulting discrete-time model is shown below. Here, $\Delta t$ is the sampling time.
 \[
-\mathbf{x}_{k} = \mathbf{F} \mathbf{x}_{k-1} + \mathbf{q}_{k-1}, \qquad \mathbf{q}_{k-1} \sim \mathcal{N}(\mathbf{0}, \mathbf{Q}),
+x_{k} = F x_{k-1} + q_{k-1}, \qquad q_{k-1} \sim \mathcal{N}(0, Q),
 \]
 \[
 \begin{array}{c@{\qquad\qquad}c}
-\mathbf{F} = \begin{bmatrix}
-\mathbf{I}_2 & T\mathbf{I}_2 \\
-\mathbf{0}_2 & \mathbf{I}_2
+F = \begin{bmatrix}
+I_2 & \Delta t\,I_2 \\
+0_2 & I_2
 \end{bmatrix}
 &
-\mathbf{Q} = \sigma_a^2
+Q = \sigma_a^2
 \begin{bmatrix}
-\dfrac{T^3}{3}\mathbf{I}_2 & \dfrac{T^2}{2}\mathbf{I}_2 \\[3mm]
-\dfrac{T^2}{2}\mathbf{I}_2 & T\,\mathbf{I}_2
+\dfrac{\Delta t^3}{3}I_2 & \dfrac{\Delta t^2}{2}I_2 \\[3mm]
+\dfrac{\Delta t^2}{2}I_2 & \Delta t\,I_2
 \end{bmatrix}
 \end{array}
 \]
 
 \subsubsection{Measurement model}
-All measurement models used in this project are direct position measurements based on overhead detections. Here we state the general assumptions, while \autoref{sec:sim-sensors} argues for the details and choices of parameters. Using the state vector $\mathbf{x} = \begin{bmatrix} \mathbf{p}^\top & \mathbf{v}^\top \end{bmatrix}^\top$, we obtain the measurement model
+All measurement models used in this project are direct position measurements based on overhead detections. Here we state the general assumptions, while \autoref{sec:sim-sensors} argues for the details and choices of parameters. Using the state vector $x = \begin{bmatrix} p^\top & v^\top \end{bmatrix}^\top$, we obtain the measurement model
 
 \[
-\mathbf{z} = H\mathbf{x} + \mathbf{w} , \quad H = \begin{bmatrix} \mathbf{I}_2 & \mathbf{0}_2 \end{bmatrix}
+z = Hx + w , \quad H = \begin{bmatrix} I_2 & 0_2 \end{bmatrix}
 \]
-and the noise $\mathbf{w}$ zero-mean Gaussian with covariance $\mathbf{R}$.
+and the noise $w$ zero-mean Gaussian with covariance $R$.
 \[
-\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \mathbf{R})
+w \sim \mathcal{N}(0, R)
 \]
 The probability of detection is assumed constant.
 

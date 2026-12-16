@@ -47,7 +47,7 @@ Before going into details of how we modified the PMBM, we present an overview of
 \State group the clusters and new Bernoullis that share a measurement \label{alg:scan-group} \Comment{\Stag{algCl}{sec:impl-clustering}}
 \ForAll{groups, independently}
   \State priors $\gets$ the best $H_{max}$ of the product of the clusters' hypotheses \label{alg:scan-priors} \Comment{\Rtag{R2}\enspace\Stag{algCl}{sec:impl-clustering}}
-  \State Murty: the $\max(1, \lfloor H_{max} w_a \rfloor)$ best assignments for each prior $a$ \label{alg:scan-murty} \Comment{\Rtag{R3}}
+  \State Murty: the $\max(1, \lfloor H_{max} w^a \rfloor)$ best assignments for each prior $a$ \label{alg:scan-murty} \Comment{\Rtag{R3}}
   \State keep the best $H_{max}$ hypotheses \label{alg:scan-best} \Comment{\Rtag{R4}}
   \State remove the leaves no kept hypothesis uses \label{alg:scan-unused} \Comment{\Rtag{R5}}
   \State remove leaves with $r < 10^{-6}$ from every hypothesis \label{alg:scan-leaves} \Comment{\Rtag{R6}}
@@ -81,7 +81,7 @@ The coarse gating test of \autoref{sec:nvector-gating} is run as one matrix prod
 
 Finally, every conversion between an N-vector and a local North-East offset (e.g. updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to Earth's large radius). To preserve floating point precision we compute these angles using \eqref{eq:impl-angle}.
 \begin{equation}
-    \theta = \operatorname{atan2}\big(\lVert a \times b \rVert,\ a^T b\big),
+    \theta = \operatorname{atan2}\big(\lVert a \times b \rVert,\ a^\top b\big),
     \label{eq:impl-angle}
 \end{equation}
 This is the recommended approach since the computation is numerically well conditioned at all angles \cite{ffi_nvector, k_gade_2010}.
@@ -199,7 +199,7 @@ We already mentioned how the original 2024 code did not scale to hundreds of mea
 
 % source: method.md s3, s3.1 (constant R, per second, Poisson gate, exact assignment, ordering)
 \textbf{Modelling changes.}
-Two modelling changes were made. Firstly, the 2024 code gave the birth rate per scan. This was changed to ``per second'' to make the model consistent when revisit time varies. Secondly, when gating measurements against a Poisson component, the 2024 code used only the position block of its covariance $P$, without the measurement noise $R$. This was not discovered and made no difference before attempting to implement recycling. Without the full innovation covariance $S = HPH^{\mathsf{T}} + R$, the recycled targets did not consistently gate their own vessel's detections.
+Two modelling changes were made. Firstly, the 2024 code gave the birth rate per scan. This was changed to ``per second'' to make the model consistent when revisit time varies. Secondly, when gating measurements against a Poisson component, the 2024 code used only the position block of its covariance $P$, without the measurement noise $R$. This was not discovered and made no difference before attempting to implement recycling. Without the full innovation covariance $S = HPH^\top + R$, the recycled targets did not consistently gate their own vessel's detections.
 \medskip
 
 \textbf{Comparison and reproducibility.} Murty's algorithm solves a sequence of assignment problems. The 2024 code solved each with an $\epsilon$-auction, which is approximate. We replaced it with an exact solver, which made it possible to meaningfully compare with and without the N-vector geometry. The 2024 code also kept new Bernoullis in a Python set. The ordering decides ties in the assignment, so switching to a deterministic ordering made runs reproducible.
@@ -226,7 +226,7 @@ Parameter & Value & Why \\
 Detection probability $\PD$ & 0.9 & Sensor \\
 Measurement noise $\sigma$ & 300~m & Sensor \\
 Clutter intensity & set by run & Sensor \\
-Process noise $q$ & $0.1^2$~m$^2$/s$^3$ & Within the range recommended by \textcite{process_noise} \\
+Process noise $\sigma_a^2$ & $0.1^2$~m$^2$/s$^3$ & Within the range recommended by \textcite{process_noise} \\
 Survival & 0.99999 per s & Set from the AIS truth \\
 Initial intensity & Vessels at scan 0 (from truth) & Needs no tuning \\
 Birth rate & Vessels entering per second (from truth) & Needs no tuning \\

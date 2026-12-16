@@ -1,0 +1,87 @@
+\section*{Notation}
+\addcontentsline{toc}{section}{Notation}
+\label{sec:notation}
+
+\autoref{tab:notation} lists the main symbols of the report and the chapter where each is introduced. Symbols used only within a single derivation or section are defined where they appear and are not listed. A few letters are reused for different quantities, for example $h$, which in Chapter~\ref{sec:pmbm} is both the measurement likelihood $h(z \mid x)$ and the index of a Poisson component. The meaning is then clear from the context.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Symbols and conventions}
+\label{tab:notation}
+\begin{tabular}{l p{0.68\textwidth} c}
+\toprule
+Symbol & Meaning & Ch. \\
+\midrule
+\multicolumn{3}{l}{\emph{Conventions}} \\
+$(\cdot)_{k|k-1}$ & Predicted to scan $k$ & \ref{sec:mtt-overview} \\
+$(\cdot)_{k|k}$ & Updated at scan $k$ & \ref{sec:mtt-overview} \\
+$(\cdot)^E$ & Expressed in the Earth-fixed frame & \ref{sec:nvector} \\
+$(\cdot)^N$ & Expressed in the local North-East frame & \ref{sec:nvector} \\
+$(\cdot)^\top$ & Transpose & \\
+$X_k$ & Capital letters are sets, here the set of target states at scan $k$ & \ref{sec:mtt-overview} \\
+$x$, $F$ & Vectors and matrices & \\
+$i$ & Index of a track & \ref{sec:pmbm} \\
+$j$ & Index of a measurement $z^j$ & \ref{sec:pmbm} \\
+$h$ & Index of a Poisson component & \ref{sec:pmbm} \\
+\addlinespace
+\multicolumn{3}{l}{\emph{Models}} \\
+$t_k$ & Time of scan $k$ & \ref{sec:mtt-overview} \\
+$\Delta t$ & Time between scans & \ref{sec:mtt-overview} \\
+$v = [v_N,\ v_E]^\top$ & Velocity, with North and East components & \ref{sec:mtt-overview} \\
+$F$ & Transition matrix of the constant-velocity model & \ref{sec:mtt-overview} \\
+$Q$ & Process noise covariance & \ref{sec:mtt-overview} \\
+$H$ & Measurement matrix & \ref{sec:mtt-overview} \\
+$R$ & Measurement noise covariance & \ref{sec:mtt-overview} \\
+$\sigma$ & Measurement noise standard deviation & \ref{sec:mtt-overview} \\
+$P_{\mathrm{D}}$ & Probability of detection & \ref{sec:mtt-overview} \\
+$P_{\mathrm{S}}$ & Probability of survival & \ref{sec:mtt-overview} \\
+$\lambda^c$ & Clutter intensity & \ref{sec:mtt-overview} \\
+\addlinespace
+\multicolumn{3}{l}{\emph{PMBM}} \\
+$\lambda^u$ & Intensity of undetected targets & \ref{sec:pmbm} \\
+$r$ & Existence probability of a Bernoulli & \ref{sec:pmbm} \\
+$P$ & State covariance & \ref{sec:pmbm} \\
+$S$ & Innovation covariance & \ref{sec:pmbm} \\
+$a^i$ & Local hypothesis of track $i$ & \ref{sec:pmbm} \\
+$a$ & Global hypothesis & \ref{sec:pmbm} \\
+$w^a$ & Weight of global hypothesis $a$ & \ref{sec:pmbm} \\
+$H_{max}$ & Maximum number of global hypotheses (per cluster) & \ref{sec:pmbm} \\
+\addlinespace
+\multicolumn{3}{l}{\emph{Geometry}} \\
+$n^E$ & N-vector: the position, as the unit normal to the Earth's surface & \ref{sec:nvector} \\
+$\hat N^E$ & North unit vector at a position & \ref{sec:nvector} \\
+$\hat E^E$ & East unit vector at a position & \ref{sec:nvector} \\
+$r_{\mathrm{Earth}}$ & Mean radius of the Earth, 6371~km & \ref{sec:nvector} \\
+$\gamma$ & Gate threshold & \ref{sec:nvector} \\
+\addlinespace
+\multicolumn{3}{l}{\emph{Implementation}} \\
+$L$ & Lag of the lagged, smoothed estimate & \ref{sec:implementation} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Abbreviations.}
+\label{tab:abbreviations}
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}X}
+\toprule
+AIS & Automatic identification system & MTT & Multi-target tracking \\
+CT & Coordinated turn & NRD & Navigation radar detector \\
+CV & Constant velocity & PHD, CPHD & (Cardinalized) probability hypothesis density \\
+EO & Electro-optical & PMB & Poisson multi-Bernoulli \\
+FOV & Field of view & PMBM & Poisson multi-Bernoulli mixture \\
+GLMB, LMB & (Generalized) labeled multi-Bernoulli & PPP & Poisson point process \\
+GNN & Global nearest neighbor & RFS & Random finite set \\
+GOSPA & Generalized optimal subpattern assignment & RMSE & Root mean square error \\
+HO, TO & Hypothesis-oriented, track-oriented & RTS & Rauch-Tung-Striebel \\
+IMM & Interacting multiple model & SAR & Synthetic aperture radar \\
+JPDA, JIPDA & Joint (integrated) probabilistic data association & TOMHT & Track-oriented MHT \\
+KL & Kullback-Leibler & UKF & Unscented Kalman filter \\
+MB, MBM & Multi-Bernoulli, multi-Bernoulli mixture & & \\
+MHT & Multiple hypothesis tracking & & \\
+\bottomrule
+\end{tabularx}
+\end{table}

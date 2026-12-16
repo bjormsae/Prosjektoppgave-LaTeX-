@@ -43,13 +43,13 @@ All sensors are also modelled to have circular (spherical-cap) fields of view. T
 EO sensors offer the simplest measurement model in this work\footnote{Naming this measurement model EO seems somewhat arbitrary because of how simple the model ended up being. It can be argued that we should have called it ``direct position measurement'', but the naming comes from the class of sensors we aim to model.}. Real electro-optical sensors are complex, but we simply assume direct position measurements with homogeneous noise. The linear model is now stated for completeness.
 
 \[
-z = Hx + \mathbf{w}, \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
+z = Hx + w, \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
 \]
-with the noise $\mathbf{w}$ defined as
+with the noise $w$ defined as
 \[
-\mathbf{w} \sim \mathcal{N}(\mathbf{0}, \mathbf{R}),
+w \sim \mathcal{N}(0, R),
 \]
-where $\mathbf{R} = \sigma^2_{EO}\mathbf{I}_2$ is the measurement noise covariance matrix defined in the local North-East frame. We chose to model EO with $\PD = 0.9$ and $\sigma_{EO} = 300$~m. The exact values were chosen to lie within the realm of possibility of a real sensor and make for a fair tracking problem. The clutter rate was treated as a variable throughout experimentation.
+where $R = \sigma^2_{EO}I_2$ is the measurement noise covariance matrix defined in the local North-East frame. We chose to model EO with $\PD = 0.9$ and $\sigma_{EO} = 300$~m. The exact values were chosen to lie within the realm of possibility of a real sensor and make for a fair tracking problem. The clutter rate was treated as a variable throughout experimentation.
 
 \subsubsection{Synthetic Aperture Radar (SAR)}
 SAR is a type of radar that can be affixed to either satellites or aircraft, moving above the Earth's surface. As with EO, the underlying sensors are very complex and research fields of their own. Here however, we will again be using very simple models for the detections and assume only position is returned. 
@@ -70,13 +70,13 @@ Since the azimuth shift is a known deterministic phenomenon, it can be compensat
 Moving away from the exact compensation, there are two other ways we could incorporate azimuth shift in the measurement model. One alternative is to increase the noise of each measurement based on the absolute velocity of each vessel. It is generally easier to get a good estimate of how fast something is moving than to estimate the direction as well. This yields the measurement model below and is the measurement model chosen in the simulator. The measurement function stays linear, but the noise covariance now depends on the state through the vessel's speed. The model is therefore no longer linear-Gaussian, and the Kalman filter is no longer exact. It must therefore be validated against real sensors and tested in various conditions.
 
 \[
-z = Hx + \mathbf{w}(\mathbf{v}), \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
+z = Hx + w(v), \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
 \]
-with the noise $\mathbf{w}(\mathbf{v})$ defined as
+with the noise $w(v)$ defined as
 \[
-\mathbf{w}(\mathbf{v}) \sim \mathcal{N}(\mathbf{0}, \mathbf{R}(\mathbf{v})),
+w(v) \sim \mathcal{N}(0, R(v)),
 \]
-where $\mathbf{R}(\mathbf{v}) = \sigma^2(\mathbf{v})\,\mathbf{I}_2$ is the measurement noise covariance matrix, $\mathbf{v}$ is the vessel velocity and $\sigma^2(\mathbf{v}) = \sigma^2_{SAR} + (c_{SAR} \lVert \mathbf{v} \rVert)^2$. We chose $\PD = 0.80$, $\sigma_{SAR} = 50$~m and $c_{SAR} = 50$~s. The clutter rate was set to $10^{-7}$~m$^{-2}$. The model was not tested so parameters have little validity, but a vessel at 5~m/s gets about 255~m of SAR noise per axis, and one at 10~m/s about 500~m.
+where $R(v) = \sigma^2(v)\,I_2$ is the measurement noise covariance matrix, $v$ is the vessel velocity and $\sigma^2(v) = \sigma^2_{SAR} + (c_{SAR} \lVert v \rVert)^2$. We chose $\PD = 0.80$, $\sigma_{SAR} = 50$~m and $c_{SAR} = 50$~s. The clutter rate was set to $10^{-7}$~m$^{-2}$. The model was not tested so parameters have little validity, but a vessel at 5~m/s gets about 255~m of SAR noise per axis, and one at 10~m/s about 500~m.
 \medskip
 
 The last approach is to just uniformly increase the measurement noise across all measurements. This keeps the filter linear and is in many ways the ``safest'', but it will reduce the value of measurements where the vessel is at low velocity. It also results in a very similar model as EO, so we chose the state-dependent version instead.
@@ -85,20 +85,20 @@ The last approach is to just uniformly increase the measurement noise across all
 NRD is a satellite-borne detector, which tracks and locates the radar signals from civilian navigation radars \cite{nrd_ffi}. We again assume a pure position measurement. What is special about NRD is that it can report the uncertainty of the measurement alongside each measurement. This means $R$ can be individual to each measurement. In our model, the uncertainty increases with the distance from the center of the sensor's field of view. One strength with NRD is that since it only detects radar signals, false positives are almost non-existent. This means that the measurements can be assumed to have a clutter intensity of almost zero. The measurement model, stated for completeness is then:
 
 \[
-z_i = Hx + \mathbf{w}_i, \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
+z_i = Hx + w_i, \quad H = \begin{bmatrix} I & 0 \end{bmatrix}
 \]
-with the noise $\mathbf{w}_i$ defined as
+with the noise $w_i$ defined as
 \[
-\mathbf{w}_i \sim \mathcal{N}(\mathbf{0}, \mathbf{R}_i),
+w_i \sim \mathcal{N}(0, R_i),
 \]
-where $\mathbf{R}_i = \sigma^2(d)\,\mathbf{I}_2$ is the measurement noise covariance matrix, $d$ is the distance from the center of the field of view and $\sigma^2(d) = \sigma^2_{NRD} + (c_{NRD} d)^2$. We chose $\PD = 1$, $\sigma_{NRD} = 100$~m and $c_{NRD} = 0.01$. The clutter rate was set to $10^{-14}$~m$^{-2}$. Same as for SAR, these parameters are not tested but would yield noise of about 510~m at 50~km from the center and about 1000~m at 100~km. Before NRD is used in the tracker, $\PD$ must be set below one. A tracker with $\PD = 1$ causes a single missed detection to set $r = 0$ \eqref{eq:upd_mbm_md_r}. NRD also only sees vessels with a transmitting radar, so its effective $\PD$ is below one and varies between vessels.
+where $R_i = \sigma^2(d)\,I_2$ is the measurement noise covariance matrix, $d$ is the distance from the center of the field of view and $\sigma^2(d) = \sigma^2_{NRD} + (c_{NRD} d)^2$. We chose $\PD = 1$, $\sigma_{NRD} = 100$~m and $c_{NRD} = 0.01$. The clutter rate was set to $10^{-14}$~m$^{-2}$. Same as for SAR, these parameters are not tested but would yield noise of about 510~m at 50~km from the center and about 1000~m at 100~km. Before NRD is used in the tracker, $\PD$ must be set below one. A tracker with $\PD = 1$ causes a single missed detection to set $r = 0$ \eqref{eq:upd_mbm_md_r}. NRD also only sees vessels with a transmitting radar, so its effective $\PD$ is below one and varies between vessels.
 
 
 % =====================================================================
 \subsection{Clutter on a sphere}
 \label{sec:clutter_sphere}
 
-In this work we assume a uniform clutter model (\autoref{sec:model-this-work}). It is parameterized by the clutter intensity $\lambda_c$, which is the expected number of clutter measurements per unit area/volume. Each clutter measurement is independent, and uniformly distributed within the measurement area. In a rectangular measurement area the generation of a clutter measurement is trivial.
+In this work we assume a uniform clutter model (\autoref{sec:model-this-work}). It is parameterized by the clutter intensity $\lambda^c$, which is the expected number of clutter measurements per unit area/volume. Each clutter measurement is independent, and uniformly distributed within the measurement area. In a rectangular measurement area the generation of a clutter measurement is trivial.
 
 \begin{equation*}
     x = \mathcal{U}(\text{min}_x, \text{max}_x) \quad y = \mathcal{U}(\text{min}_y, \text{max}_y)
@@ -113,10 +113,10 @@ We would now like to sample uniform clutter on the surface of a sphere, the meas
     \label{fig:spherical_cap}
 \end{figure}
 
-The first part of sampling clutter is to sample the number of clutter measurements, or the cardinality of the Poisson point process if you want. We denote this number $m_k$ and sample it from a Poisson distribution $m_k \sim \text{Po}(\lambda_c A)$. The surface area $A$ of a spherical cap, can be parameterized a few different ways, but using the Earth's radius $r$ and $\theta_{max}$ is the most natural in this case. The area is then
+The first part of sampling clutter is to sample the number of clutter measurements, or the cardinality of the Poisson point process if you want. We denote this number $m_k$ and sample it from a Poisson distribution $m_k \sim \text{Po}(\lambda^c A)$. The surface area $A$ of a spherical cap, can be parameterized a few different ways, but using the Earth's radius $r_{\mathrm{Earth}}$ and $\theta_{max}$ is the most natural in this case. The area is then
 
 \begin{equation*}
-    A = 2 \pi r^2 (1 - \cos(\theta_{max})).
+    A = 2 \pi r_{\mathrm{Earth}}^2 (1 - \cos(\theta_{max})).
 \end{equation*}
 
 We then want the clutter measurements to be uniformly distributed on the spherical cap. The derivation is explained in detail in \parencite{clutter_sphere}, so we will only touch over the main points and resulting equations here. 
