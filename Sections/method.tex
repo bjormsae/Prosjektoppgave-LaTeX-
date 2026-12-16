@@ -9,7 +9,7 @@
 %    \item Order: starting point, one scan (the map of the chapter), n-vector integration, clustering, recycling, estimation, other changes and deviations, parameters.
 %\end{itemize}
 
-For this project, we build upon an existing tracker and don't develop one from scratch. The chosen tracker is the AIS-IMM-PMBM filter from \textcite{ais_imm_pmbm}. It was chosen because it was available, written in Python and already part of the Autosit project \cite{autosit}. This chapter is an explanation of the tracker we implemented and how it was done. \autoref{sec:impl-start} talks about the existing PMBM we built our solution upon. \autoref{sec:impl-scan} outlines a single scan of the implemented tracker. \autoref{sec:impl-nvector} covers how the N-vector geometry  outlined in \autoref{sec:nvector} was adapted to the existing PMBM. \autoref{sec:impl-clustering} motivates and explains our novel approach to clustering, which in combination with simple recycling (\autoref{sec:impl-recycling}), makes for a tracker that scales to large cluttered scenes. \autoref{sec:impl-estimation} covers the two estimators we have tested. \autoref{sec:impl-deviations} covers smaller changes made to the existing tracker and \autoref{sec:impl-parameters} lists the parameters of the tracker.
+For this project, we build upon an existing tracker and do not develop one from scratch. The chosen tracker is the AIS-IMM-PMBM filter from \textcite{ais_imm_pmbm}. It was chosen because it was available, written in Python and already part of the Autosit project \cite{autosit}. This chapter is an explanation of the tracker we implemented and how it was done. \autoref{sec:impl-start} talks about the existing PMBM we built our solution upon. \autoref{sec:impl-scan} outlines a single scan of the implemented tracker. \autoref{sec:impl-nvector} covers how the N-vector geometry outlined in \autoref{sec:nvector} was adapted to the existing PMBM. \autoref{sec:impl-clustering} motivates and explains our novel approach to clustering, which in combination with simple recycling (\autoref{sec:impl-recycling}), makes for a tracker that scales to large cluttered scenes. \autoref{sec:impl-estimation} covers the two estimators we have tested. \autoref{sec:impl-deviations} covers smaller changes made to the existing tracker and \autoref{sec:impl-parameters} lists the parameters of the tracker.
 
 % =====================================================================
 \subsection{Starting point}
@@ -18,7 +18,7 @@ For this project, we build upon an existing tracker and don't develop one from s
 The AIS-IMM-PMBM implementation was built to fuse AIS data with radar or lidar measurements. It also uses the IMM framework to better predict maneuvering vessels. We will drop both of these additions and use the bare PMBM filter in this project. AIS is partly dropped because it is used as ground truth in the measurement simulator. Another reason is that we are trying to determine if a PMBM filter can be utilized for surveillance in a non-cooperative setting. AIS can be added back later for improved performance if the purely radar-based PMBM is deemed adequate. The IMM is mainly dropped to simplify the system. An exact coordinated-turn prediction on the sphere would need its own counterpart of \autoref{sec:tracking_n_vector} and \autoref{sec:nvector-transport}, which \textcite{b_gade_2024} do not provide. Without the exact CT-model we would have a harder time evaluating the benefit of the N-vector geometry.
 \medskip
 
-The 2024 PMBM filter uses the HO-TO hybrid formulation (\autoref{sec:families}). Bernoullis form track trees and weights are cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at 10, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murty's k-best assignment algorithm. Having a full PMBM with its data structures and modules gives us a solid foundation to build our tracker upon.
+The 2024 PMBM filter uses the HO-TO hybrid formulation (\autoref{sec:families}). Bernoullis form track trees with log weights cumulatively added down the tree. A global hypothesis is a list of references to Bernoulli leaf nodes in the track trees. At most one leaf node per track tree can be selected within a global hypothesis. The track tree depth is capped at 10, so if the limit is reached, the children of the root node are removed and the grandchildren attached instead. Data association is handled by Murty's k-best assignment algorithm. Having a full PMBM with its data structures and modules gives us a solid foundation to build our tracker upon.
 \medskip
 
 While valuable as a working starting point, initial testing showed that the implementation would not scale very well. The PMBM was written for small research scenarios, something which became apparent when the tracker crashed beyond about 40 measurements per scan. This was due to storing indexes as eight-bit integers and was easily fixed. The run time, however, still grew too fast with the size of the scene. This motivated the speed-ups (Appendix~\ref{app:speedups}), the clustering and the recycling of this chapter.
@@ -27,7 +27,7 @@ While valuable as a working starting point, initial testing showed that the impl
 \subsection{One scan of the implemented tracker}
 \label{sec:impl-scan}
 
-Before going into details of how we modified the PMBM, we present an overview of the algorithm. \autoref{alg:scan} presents a single scan of our tracker, in the order that the code is run. We split the algorithm into five parts. These are; \textbf{A}: undetected targets, \textbf{B}: existing tracks, \textbf{C}: data association and clustering, \textbf{D}: recycling, \textbf{E}: extracting estimates. We also mark where we have made choices that differ from or expand upon the PMBM described in \autoref{sec:pmbm}. This includes N-vector integration (green, \autoref{sec:impl-nvector}), our approach to clustering and recycling (blue, \autoref{sec:impl-clustering}, \autoref{sec:impl-recycling}) and an estimator that includes smoothing (purple, \autoref{sec:impl-estimation}). The reductions used to keep the algorithm tractable are also indicated by R1 through R9. R2, R8 and R9 come with the clustering and recycling; the others are standard reductions or inherited from the 2024 code, with their values in \autoref{tab:impl-parameters}.
+Before going into details of how we modified the PMBM, we present an overview of the algorithm. \autoref{alg:scan} presents a single scan of our tracker, in the order that the code is run. We split the algorithm into five parts. These are: \textbf{A}: undetected targets, \textbf{B}: existing tracks, \textbf{C}: data association and clustering, \textbf{D}: recycling, \textbf{E}: extracting estimates. We also mark where we have made choices that differ from or expand upon the PMBM described in \autoref{sec:pmbm}. This includes N-vector integration (green, \autoref{sec:impl-nvector}), our approach to clustering and recycling (blue, \autoref{sec:impl-clustering}, \autoref{sec:impl-recycling}) and an estimator that includes smoothing (purple, \autoref{sec:impl-estimation}). The reductions used to keep the algorithm tractable are also indicated by R1 through R9. R2, R8 and R9 come with the clustering and recycling; the others are standard reductions or inherited from the 2024 code, with their values in \autoref{tab:impl-parameters}.
 
 % source: TRACKER.md s0-s6 (steps, order, thresholds); method.md s4 (lagged estimate, rule B, L = 5)
 \begin{algorithm}[htbp]
@@ -79,7 +79,7 @@ New Bernoullis need one extra step. \autoref{sec:pmbm-update} uses moment matchi
 The coarse gating test of \autoref{sec:nvector-gating} is run as one matrix product per scan using NumPy. It is computed between the anchors of all leaves and the N-vectors of all measurements, and likewise for the Poisson components.
 \medskip
 
-Finally, every conversion between an N-vector and a local North-East offset (updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to Earth's large radius). To preserve floating point precision we compute these angles using \eqref{eq:impl-angle}.  
+Finally, every conversion between an N-vector and a local North-East offset (e.g. updating using a measurement) needs the angle between two N-vectors. This angle can be recovered by the inverse cosine of the dot product, but these angles are usually quite small (due to Earth's large radius). To preserve floating point precision we compute these angles using \eqref{eq:impl-angle}.
 \begin{equation}
     \theta = \operatorname{atan2}\big(\lVert a \times b \rVert,\ a^T b\big),
     \label{eq:impl-angle}
@@ -113,7 +113,7 @@ Whenever multiple clusters enter the same group, they are merged. Going into the
 \end{figure}
 
 \subsubsection{Data association and reduction}
-After merging, data association and the reductions \textbf{R3} - \textbf{R7} of \autoref{alg:scan} are performed on the group. They keep only the most probable hypotheses, but also serve a second purpose. By removing low probability components, we reduce the chance of tracks competing for the same measurements, so the group splits into smaller clusters. An important implementation detail is therefore that \textbf{R5} and \textbf{R6} also remove old Bernoullis that do not have any children. This means that the old measurements are removed if no recent Bernoullis support them.
+After merging, data association and the reductions \textbf{R3}--\textbf{R7} of \autoref{alg:scan} are performed on the group. They keep only the most probable hypotheses, but also serve a second purpose. By removing low probability components, we reduce the chance of tracks competing for the same measurements, so the group splits into smaller clusters. An important implementation detail is therefore that \textbf{R5} and \textbf{R6} also remove old Bernoullis that do not have any children. This means that the old measurements are removed if no recent Bernoullis support them.
 
 \subsubsection{Splitting}
 After the reductions, the group is split into new clusters. The split does not undo the merge, and the new clusters do not need to match the clusters that entered the group. Tracks can only influence each other through measurements they have competed for, so we split on the measurement history of the track trees, not only on the current gates. Each Bernoulli in a track tree either uses a measurement or is a missed detection, and each measurement has a unique ID from its N-vector and time. The split then follows four steps:
@@ -128,14 +128,14 @@ After the reductions, the group is split into new clusters. The split does not u
 \begin{figure}[htp]
     \centering
     \includegraphics[width=0.8\textwidth]{Images/fig12_history_chaining.pdf}
-    \caption{Three track trees connected by measurement history. All three go into the same cluster even though they don't all share a common measurement.}
+    \caption{Three track trees connected by measurement history. All three go into the same cluster even though they do not all share a common measurement.}
     \label{fig:clustering_split}
 \end{figure}
 
 Step 2 works through chains in the same way as the grouping, and in a way they are the exact same operation. The difference is that grouping works on the gates of new measurements and the split works on the measurement history of the track trees. In \autoref{fig:clustering_split}, $T_1$ and $T_2$ both use $z_2^{k-3}$ (orange), and $T_2$ and $T_3$ both use $z_3^{k-1}$ (blue). All three trees therefore form one cluster, even though $T_1$ and $T_3$ share no measurement and the conflict between $T_1$ and $T_2$ lies three scans back. Once the depth cap removes the $t_{k-3}$ level from both trees, the shared measurement is forgotten and $T_1$ becomes a cluster of its own. That is unless the two trees have competed for a measurement since.
 \medskip
 
-For the weights, step 4 is the inverse of the merging, and is illustrated in \autoref{fig:clustering_split_hyp}. We are now splitting the global hypothesis list of the group into one per new cluster. This is done by marginalizing out the tracks outside each cluster. For simplicity, the figure only splits two independent tracks, but in general we sum over the hypotheses of the tracks outside each new cluster.
+For the weights, step 4 is the inverse of the merging, and is illustrated in \autoref{fig:clustering_split_hyp}. We are now splitting the global hypothesis list of the group into one per new cluster. This is done by marginalizing out the tracks outside each cluster. For simplicity, the figure only splits two tracks, but in general we sum over the hypotheses of the tracks outside each new cluster.
 \medskip
 
 The reductions cut combinations of hypotheses, which is what lets the group split. After the split, however, the new clusters are independent, meaning they allow every combination of their hypotheses. A cut combination therefore comes back whenever each of its parts survives in some other kept combination. In \autoref{fig:clustering_split_hyp}, $(a_3, b_2)$ was cut, but $a_3$ and $b_2$ are both kept, so the new clusters allow $(a_3, b_2)$ again, with weight $0.05 \cdot 0.20 = 0.01$. The split never removes a hypothesis that was kept, but it can bring back combinations that were cut.
@@ -156,13 +156,13 @@ How large the clusters become is controlled by the reductions before the split. 
 \subsection{Recycling}
 \label{sec:impl-recycling}
 
-We introduced the idea of recycling in \autoref{sec:complexity} and why it can be difficult to implement generally in \autoref{sec:pmbm-reduction}. We do not attempt to implement general recycling in this tracker, but will rather investigate if recycling can be effective in a far simpler special case.
+We introduced the idea of recycling in \autoref{sec:complexity} and explained why it can be difficult to implement generally in \autoref{sec:pmbm-reduction}. We do not attempt to implement general recycling in this tracker, but will rather investigate if recycling can be effective in a far simpler special case.
 \medskip
 
-Recycling is simple if a cluster contains a single Bernoulli with a single hypothesis. The straightforward argument can then be made that this Bernoulli can become a Poisson component with weight equal to the existence probability $r$ as shown by \textcite{williams_2012_recycling}. This is therefore the rule we will implement. At first glance, the potential gain for using such a narrow rule might seem slim, but these singleton-clusters appear whenever no other clusters gate a measurement. This means that the measurement is either from clutter or from a previous undetected (new) target. In the case of clutter it is cheaper to put the probability mass into the Poisson intensity and in the case of a new target, we can simply wait for more evidence before confirming it. Either way, we have now developed a system where random scattered measurements must show consistency over some time before being allowed to remain in the MBM. We show in \autoref{sec:results} that this form of recycling can keep clutter from chaining large clusters in high clutter environments.
+Recycling is simple if a cluster contains a single Bernoulli with a single hypothesis. The straightforward argument can then be made that this Bernoulli can become a Poisson component with weight equal to the existence probability $r$ as shown by \textcite{williams_2012_recycling}. This is therefore the rule we will implement. At first glance, the potential gain for using such a narrow rule might seem slim, but these singleton-clusters appear whenever no other clusters gate a measurement. This means that the measurement is either from clutter or from a previously undetected (new) target. In the case of clutter it is cheaper to put the probability mass into the Poisson intensity and in the case of a new target, we can simply wait for more evidence before confirming it. Either way, we have now developed a system where random scattered measurements must show consistency over some time before being allowed to remain in the MBM. We show in \autoref{sec:results} that this form of recycling can keep clutter from chaining large clusters in high clutter environments.
 \medskip
 
-We choose to recycle Bernoullis with $r < 0.2$. As mentioned before, recycling can operate with much higher thresholds than pruning. This is because the probability mass is moved, not lost.
+We choose to recycle Bernoullis with $r < 0.2$. As mentioned in \autoref{sec:pmbm_recycling}, recycling can operate with much higher thresholds than pruning. This is because the probability mass is moved, not lost.
 
 
 % =====================================================================
@@ -174,7 +174,7 @@ We compare two estimators in this work, one online and one lagged, smoothed. The
 The online estimate is presented after each measurement update. Each cluster takes its most likely hypothesis at time $k$ and reports Bernoullis with existence probability $r > 0.5$ as targets. This is estimator one from \autoref{sec:pmbm-estimation} with $\Gamma_{\mathrm{e}} = 0.5$. The threshold makes sense since $r$ greater than fifty percent means that the tracker believes that the target is more likely than not to exist, given the hypothesis. Target identity is tied to the root of the track tree having a unique integer ID.
 
 \subsubsection{Lagged, smoothed estimate}
-Online estimates are useful for real-time information, but later information may cause competing hypotheses to become more likely at that previous time. This approach of deferring estimation until further evidence has arrived can be combined with smoothing to obtain more stable tracks.
+Online estimates are useful for real-time information, but later information may cause competing hypotheses to become more likely at that previous time. We can therefore defer estimation for $L$ scans, so new measurements can settle some of the ambiguities. This approach can be combined with smoothing to obtain more stable tracks.
 \medskip
 
 \begin{figure}[htp]
@@ -184,7 +184,7 @@ Online estimates are useful for real-time information, but later information may
     \label{fig:lagged_estimate}
 \end{figure}
 
-The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter; the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother \cite{rts_smoothing} using the states from the same history. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
+The approach is outlined in \autoref{fig:lagged_estimate} and defined by a single parameter: the lag $L$. The best estimate at time $t_k$ is the online estimate, as presented just above. Our lagged, smoothed estimate for this track at time $t_{k-L}$ then becomes the current online estimate's $L$-th ancestor. This Bernoulli's state is also smoothed by a Rauch-Tung-Striebel (RTS) smoother \cite{rts_smoothing} using the states from the same history. The lagged, smoothed estimate is stored alongside the online one, not replacing it, for comparison reasons.
 \medskip
 
 One benefit of smoothing along the track tree is that we know the states follow from each other. Smoothing an arbitrary online track risks that the global hypothesis has changed drastically along that track. The Bernoullis would then come from different parts of the track tree and have no direct relation to each other.
@@ -230,21 +230,21 @@ Process noise $q$ & $0.1^2$~m$^2$/s$^3$ & Within the range recommended by \textc
 Survival & 0.99999 per s & Set from the AIS truth \\
 Initial intensity & Vessels at scan 0 (from truth) & Needs no tuning \\
 Birth rate & Vessels entering per second (from truth) & Needs no tuning \\
-Birth and initial density & One Gaussian at the center of the FOV, scaled to fit & Simple, partly inherited. \\
+Birth and initial density & One Gaussian at the center of the FOV, scaled to fit & Simple, partly inherited \\
 Initial velocity std & 5~m/s per axis & Short sweep \\
 \addlinespace
 \multicolumn{3}{l}{\emph{Reductions}} \\
 \addlinespace
-Gate $\gamma$ & $3.5^2$ & inherited \\
-Hypotheses per cluster & 100 & inherited \\
-Tree depth & 10 scans & inherited \\
-Bernoulli removal & $r < 10^{-6}$ & inherited \\
-Poisson truncation & $w < 10^{-5}$ & inherited \\
+Gate $\gamma$ & $3.5^2$ & Inherited \\
+Hypotheses per cluster $H_{max}$ & 100 & Inherited \\
+Tree depth & 10 scans & Inherited \\
+Bernoulli removal & $r < 10^{-6}$ & Inherited \\
+Poisson truncation & $w < 10^{-5}$ & Inherited \\
 Recycling & $r < 0.2$ & Short sweep \\
 \addlinespace
 \multicolumn{3}{l}{\emph{Estimation}} \\
 \addlinespace
-Confirmation & $r > 0.5$ & inherited \\
+Confirmation & $r > 0.5$ & Inherited \\
 Lag $L$ & 5 scans, smoothed & Short sweep \\
 \bottomrule
 \end{tabularx}

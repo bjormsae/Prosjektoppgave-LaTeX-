@@ -297,6 +297,7 @@ First we cover pruning. In the PPP, birth components are added every scan while 
 Merging is partially used in the PMBM by moment matching Poisson components for new target initialization (\autoref{sec:pmbm-update}). While merging is nontrivial in the MBM, it could be used further in the PPP. With recycling or a birth intensity with a lot of components, the number of PPP components can quickly grow. Further merging of similar components could therefore be employed.
 
 \subsubsection{Recycling}
+\label{sec:pmbm_recycling}
 
 While not implemented in \textcite{garcia_2018_pmbm}, recycling fits perfectly into the PMBM because of the undetected target intensity. Low probability targets can be moved to a cheaper representation and must gate new measurements before being considered targets again. Since probability mass is moved instead of cut, recycling can operate with significantly higher thresholds than pruning \cite{williams_2012_recycling}. While the idea sounds great in theory, it suffers from the same complicating factors discussed around estimation in \autoref{sec:anatomy-identity} and merging in \autoref{sec:complexity}. In order to move a target we first need to define the target and moving it constitutes some merging of its representation. This is not simple when targets are represented by multiple hypotheses in the MBM. \textcite{williams_2012_recycling} defines recycling for a filter where each track is a single Bernoulli, and does not treat the multi-hypothesis case.
 \medskip
